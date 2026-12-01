@@ -66,34 +66,41 @@
                 @endif
 
                 @if($complaint->order)
+                @php
+                    $resolvedProd = $complaint->resolveTargetProduct();
+                    $resolvedItem = $complaint->resolveTargetOrderItem();
+                    $displayUnits = $resolvedProd
+                        ? $complaint->order->stockUnits->where('product_id', $resolvedProd->id)->values()
+                        : $complaint->order->stockUnits;
+                @endphp
                 <hr>
                 <div class="mb-4">
                     <h6 class="fw-bold mb-3"><i class="fas fa-shopping-bag text-primary me-2"></i>{{ __('Pesanan Terkait:') }} {{ $complaint->order->order_ref }}</h6>
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <span class="text-muted small">{{ __('Produk') }}</span>
-                            <div class="fw-semibold">{{ $complaint->order->product->name ?? '-' }}</div>
+                            <span class="text-muted small">{{ __('Produk Dikomplain') }}</span>
+                            <div class="fw-semibold">{{ $resolvedProd->name ?? '-' }}</div>
                         </div>
                         <div class="col-md-4">
                             <span class="text-muted small">{{ __('Kuantitas') }}</span>
-                            <div class="fw-semibold">{{ $complaint->order->quantity }} Pcs</div>
+                            <div class="fw-semibold">{{ $resolvedItem ? $resolvedItem->quantity : $complaint->order->quantity }} Pcs</div>
                         </div>
                         <div class="col-md-4">
-                            <span class="text-muted small">{{ __('Total Pembayaran') }}</span>
-                            <div class="fw-semibold text-success">{{ $complaint->order->formatted_total }}</div>
+                            <span class="text-muted small">{{ __('Nilai Item') }}</span>
+                            <div class="fw-semibold text-success">Rp {{ number_format($complaint->calculateRefundableAmount(), 0, ',', '.') }}</div>
                         </div>
                     </div>
                 </div>
                 @endif
 
                 {{-- Digital Stock details --}}
-                @if($complaint->order && $complaint->order->stockUnits && $complaint->order->stockUnits->count() > 0)
+                @if($complaint->order && isset($displayUnits) && $displayUnits->count() > 0)
                 <hr>
                 <div class="mb-0">
                     <h6 class="fw-bold mb-3 text-success"><i class="fas fa-key me-2"></i>{{ __('Kredensial Akun (Unit Stok):') }}</h6>
                     <div class="bg-light text-body rounded-3 p-3 text-break" style="max-height: 300px; overflow-y: auto; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; border: 1px solid rgba(0,0,0,0.05);">
-@foreach($complaint->order->stockUnits as $unit)
-<b>Unit #{{ $unit->id }} (Status: {{ $unit->stock_status }}):</b>
+@foreach($displayUnits as $unit)
+<b>Unit #{{ $unit->id }} (Status: {{ $unit->stock_status }}{{ $unit->is_replaced ? ' | Pengganti' : '' }}):</b>
 {{ $unit->raw_text }}
 @if(!$loop->last)
 
@@ -137,8 +144,13 @@
                     <hr>
                     @php
                         $order = $complaint->order;
-                        $isWarrantyActive = $order && $order->is_warranty_active;
-                        $warrantyExpiresAt = $order ? $order->warranty_expires_at : null;
+                        $targetItemForWarranty = $complaint->resolveTargetOrderItem();
+                        $isWarrantyActive = $order
+                            ? ($targetItemForWarranty ? $order->isWarrantyActiveForItem($targetItemForWarranty) : $order->is_warranty_active)
+                            : false;
+                        $warrantyExpiresAt = $order
+                            ? ($targetItemForWarranty ? $order->getWarrantyExpiresAtForItem($targetItemForWarranty) : $order->warranty_expires_at)
+                            : null;
                     @endphp
 
                     @if($complaint->reopen_count < 3)

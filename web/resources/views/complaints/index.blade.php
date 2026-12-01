@@ -42,10 +42,11 @@
                 </thead>
                 <tbody>
                     @foreach($complaints as $complaint)
+                    @php $targetProdName = $complaint->resolveTargetProduct()?->name ?? __('Produk'); @endphp
                     <tr>
                         <td class="px-4 fw-bold text-primary font-monospace small">{{ $complaint->complaint_ref }}</td>
                         <td class="font-monospace small">{{ $complaint->order_ref_snapshot }}</td>
-                        <td class="small text-body">{{ Str::limit($complaint->order?->items?->first()?->product?->name ?? __('Produk'), 30) }}</td>
+                        <td class="small text-body">{{ Str::limit($targetProdName, 30) }}</td>
                         <td>
                             @php
                                 $statusBadge = match($complaint->status) {
@@ -61,7 +62,7 @@
                                 {{ $statusBadge['label'] }}
                             </span>
                         </td>
-                        <td class="text-secondary small text-nowrap">{{ $complaint->created_at->format('d M Y H:i') }}</td>
+                        <td class="text-secondary small text-nowrap">{{ $complaint->created_at?->format('d M Y H:i') ?? '-' }}</td>
                         <td class="text-end px-4">
                             <a href="{{ route('customer.complaints.show', $complaint->id) }}" class="btn btn-sm btn-tonal rounded-pill px-3 fw-semibold" title="{{ __('Lihat Detail') }}">
                                 {{ __('Detail') }} <i class="fas fa-arrow-right ms-1"></i>
@@ -96,10 +97,10 @@
                             aria-controls="customerComplaintCollapse-{{ $complaint->id }}">
                         <div class="min-w-0 flex-grow-1">
                             <div class="fw-bold text-body text-truncate" style="font-size: 0.84rem;">
-                                <span class="font-monospace text-primary">{{ $complaint->complaint_ref }}</span> · {{ $complaint->order?->items?->first()?->product?->name ?? __('Produk') }}
+                                <span class="font-monospace text-primary">{{ $complaint->complaint_ref }}</span> · {{ $complaint->resolveTargetProduct()?->name ?? __('Produk') }}
                             </div>
                             <div class="text-secondary text-truncate" style="font-size: 0.72rem;">
-                                <span class="font-monospace">{{ $complaint->order_ref_snapshot }}</span> · {{ $complaint->created_at->format('d M, H:i') }}
+                                <span class="font-monospace">{{ $complaint->order_ref_snapshot }}</span> · {{ $complaint->created_at?->format('d M, H:i') ?? '-' }}
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -114,7 +115,7 @@
                 <div class="collapse" id="customerComplaintCollapse-{{ $complaint->id }}" data-bs-parent="#customerComplaintsAccordion">
                     <div class="m3-collapsible-body">
                         <div class="small text-secondary mb-2">
-                            <i class="far fa-clock me-1"></i>{{ $complaint->created_at->format('d M Y, H:i') }}
+                            <i class="far fa-clock me-1"></i>{{ $complaint->created_at?->format('d M Y, H:i') ?? '-' }}
                         </div>
                         <a href="{{ route('customer.complaints.show', $complaint->id) }}" class="btn btn-sm btn-tonal m3-compact-action-btn w-100">
                             <span>{{ __('Lihat Detail') }}</span>

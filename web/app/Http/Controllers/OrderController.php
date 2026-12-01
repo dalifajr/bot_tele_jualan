@@ -192,18 +192,25 @@ class OrderController extends Controller
 
         \App\Services\TelegramService::notifySellerNewComplaint($complaint);
 
-        // Notify ONLY the specific seller who owns the complained product
+        // Notify ONLY the specific seller who owns the complained product (avoid duplicate if owner is admin)
+        $notifiedUserIds = [];
         if ($targetSellerId) {
             $seller = \App\Models\User::find($targetSellerId);
             if ($seller) {
                 $seller->notify(new \App\Notifications\ComplaintNotification($complaint, 'new'));
+                $notifiedUserIds[] = (int) $seller->id;
             }
         }
         
-        // Notify admins
-        \App\Models\User::where('role', 'admin')->get()->each(function ($admin) use ($complaint) {
-            $admin->notify(new \App\Notifications\ComplaintNotification($complaint, 'new'));
+        // Notify admins (skip if already notified as product owner)
+        \App\Models\User::where('role', 'admin')->get()->each(function ($admin) use ($complaint, &$notifiedUserIds) {
+            if (!in_array((int) $admin->id, $notifiedUserIds, true)) {
+                $admin->notify(new \App\Notifications\ComplaintNotification($complaint, 'new'));
+                $notifiedUserIds[] = (int) $admin->id;
+            }
         });
+
+        \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, $targetSellerId ? (int) $targetSellerId : null);
 
         return redirect()->back()->with('success', __('Komplain / klaim garansi berhasil diajukan. Kami akan segera meninjau keluhan Anda.'));
     }

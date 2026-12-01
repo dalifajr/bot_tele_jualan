@@ -1313,11 +1313,13 @@ class SellerController extends Controller
     // ==========================================
     // COMPLAINTS MANAGEMENT
     // ==========================================
-    public function complaints()
+    public function complaints(Request $request)
     {
         $sellerId = Auth::id();
+        $statusFilter = trim((string) $request->query('status', ''));
+        $search = trim((string) $request->query('search', ''));
 
-        $complaints = \App\Models\ComplaintCase::where(function ($q) use ($sellerId) {
+        $baseQuery = \App\Models\ComplaintCase::where(function ($q) use ($sellerId) {
             $q->where('seller_id', $sellerId)
               ->orWhere(function ($legacy) use ($sellerId) {
                   $legacy->whereNull('seller_id')
@@ -1325,12 +1327,32 @@ class SellerController extends Controller
                              $sq->where('seller_id', $sellerId);
                          });
               });
-        })
-        ->with(['customer', 'order', 'product'])
-        ->orderBy('created_at', 'desc')
-        ->paginate(15);
+        });
 
-        return view('seller.complaints.index', compact('complaints'));
+        $statusCounts = (clone $baseQuery)->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        if ($statusFilter !== '' && in_array($statusFilter, ['new', 'review', 'refund_requested', 'done', 'rejected'], true)) {
+            $baseQuery->where('status', $statusFilter);
+        }
+
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
+                $q->where('complaint_ref', 'like', "%{$search}%")
+                    ->orWhere('order_ref_snapshot', 'like', "%{$search}%")
+                    ->orWhere('customer_username_snapshot', 'like', "%{$search}%")
+                    ->orWhere('complaint_text', 'like', "%{$search}%");
+            });
+        }
+
+        $complaints = $baseQuery
+            ->with(['customer', 'order', 'product', 'orderItem.product'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('seller.complaints.index', compact('complaints', 'statusFilter', 'search', 'statusCounts'));
     }
 
     public function showComplaint($id)
@@ -1352,21 +1374,28 @@ class SellerController extends Controller
         ->findOrFail($id);
 
         $targetProduct = $complaint->resolveTargetProduct();
-        $productId = $targetProduct?->id ?? 0;
+        $targetOrderItem = $complaint->resolveTargetOrderItem();
+        $refundableAmount = $complaint->calculateRefundableAmount();
 
-        $availableStocks = \App\Models\StockUnit::where('seller_id', $sellerId)
-            ->where('product_id', $productId)
-            ->where('is_sold', false)
-            ->whereNull('sold_order_id')
-            ->where(function($q) {
-                $q->where('stock_status', 'ready')->orWhereNull('stock_status');
-            })
-            ->get();
+        $resolutionService = app(\App\Services\ComplaintResolutionService::class);
+        $orderTargetUnits = $resolutionService->getOrderUnitsForComplaint($complaint, (int) $sellerId);
+        $vccService = $orderTargetUnits->first()?->vcc_service;
+        $stockInfo = $resolutionService->getAvailableReplacementStocks($complaint, false, (int) $sellerId, $vccService);
 
+        $availableStocks = $stockInfo['stocks'];
         $availableStockCount = $availableStocks->count();
-        $randomStock = $availableStockCount > 0 ? $availableStocks->random() : null;
+        $randomStock = $availableStockCount > 0 ? $availableStocks->first() : null;
 
-        return view('seller.complaints.show', compact('complaint', 'availableStockCount', 'randomStock'));
+        return view('seller.complaints.show', compact(
+            'complaint',
+            'availableStocks',
+            'availableStockCount',
+            'randomStock',
+            'orderTargetUnits',
+            'targetProduct',
+            'targetOrderItem',
+            'refundableAmount'
+        ));
     }
 
     public function updateComplaintStatus(Request $request, $id)
@@ -1388,17 +1417,57 @@ class SellerController extends Controller
             'status' => 'required|string|in:review,done,rejected,refund,replacement',
             'rejected_reason' => 'required_if:status,rejected|nullable|string|max:500',
             'refund_note' => 'required_if:status,done,refund|nullable|string|max:500',
+            'replacement_mode' => 'nullable|string|in:stock,manual',
             'replacement_data' => 'nullable|string',
             'replacement_stock_id' => 'nullable|integer',
+            'problem_stock_id' => 'nullable|integer',
         ], [
             'rejected_reason.required_if' => 'Alasan penolakan wajib diisi jika status ditolak.',
             'refund_note.required_if' => 'Catatan penyelesaian/refund wajib diisi.',
         ]);
 
         if ($request->status === 'replacement') {
-            if (!$request->filled('replacement_stock_id') && !$request->filled('replacement_data')) {
-                return back()->withErrors(['replacement_data' => 'Data akun pengganti wajib diisi jika tidak ada stok otomatis.']);
+            $mode = $request->input('replacement_mode');
+            if (!$mode) {
+                $mode = $request->filled('replacement_stock_id') ? 'stock' : 'manual';
             }
+
+            if ($mode === 'stock' && !$request->filled('replacement_stock_id')) {
+                return back()->with('error', __('Silakan pilih stok pengganti atau gunakan mode input manual.'))->withInput();
+            }
+            if ($mode === 'manual' && !trim((string) $request->input('replacement_data', ''))) {
+                return back()->withErrors(['replacement_data' => 'Data akun pengganti manual wajib diisi.'])->withInput();
+            }
+
+            $res = app(\App\Services\ComplaintResolutionService::class)->executeReplacement(
+                (int) $complaint->id,
+                [
+                    'mode' => $mode,
+                    'replacement_stock_id' => $request->input('replacement_stock_id'),
+                    'problem_stock_id' => $request->input('problem_stock_id'),
+                    'replacement_data' => $request->input('replacement_data'),
+                    'refund_note' => $request->input('refund_note'),
+                ],
+                (int) $sellerId,
+                false,
+                (int) $sellerId
+            );
+
+            if (!$res['ok']) {
+                return redirect()->back()->with('error', $res['error'] ?? __('Gagal mengganti akun.'))->withInput();
+            }
+
+            $complaint = $res['complaint'];
+            \App\Services\TelegramService::notifyComplaintStatusUpdate($complaint);
+
+            $customer = \App\Models\User::find($complaint->customer_id);
+            if ($customer) {
+                $customer->notify(new \App\Notifications\ComplaintNotification($complaint, 'status_update'));
+            }
+
+            \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, (int) $sellerId);
+
+            return redirect()->route('seller.complaints.show', $complaint->id)->with('success', __('Akun pengganti berhasil dikirim dan komplain ditandai selesai.'));
         }
 
         $updateData = [
@@ -1414,45 +1483,30 @@ class SellerController extends Controller
             $updateData['closed_at'] = now();
         } elseif ($request->status === 'refund') {
             $updateData['status'] = 'refund_requested';
+            $updateData['refund_requested_at'] = now();
             $updateData['refund_note'] = "Permintaan refund ke admin: " . $request->refund_note;
-            // Di sini kita bisa menambahkan notifikasi khusus ke admin untuk melakukan refund.
-        } elseif ($request->status === 'replacement') {
-            $updateData['status'] = 'done';
-            $updateData['refund_note'] = "Mengirimkan akun pengganti.";
-            $updateData['closed_at'] = now();
-            
-            // Proses penggantian akun
-            $newStockId = $request->input('replacement_stock_id');
-            $replacementData = $request->input('replacement_data');
-            
-            if ($newStockId) {
-                $stock = \App\Models\StockUnit::where('id', $newStockId)
-                    ->where('seller_id', $sellerId)
-                    ->where('is_sold', false)
-                    ->first();
-                if ($stock) {
-                    $stock->update([
-                        'is_sold' => true,
-                        'sold_order_id' => $complaint->order_id,
-                        'sold_at' => now(),
-                        'stock_status' => 'sold'
-                    ]);
-                    $updateData['refund_note'] .= "\nAkun Pengganti: \n" . $stock->raw_text;
-                }
-            } else {
-                $updateData['refund_note'] .= "\nAkun Pengganti (Manual): \n" . $replacementData;
-            }
         }
 
         $complaint->update($updateData);
         
         \App\Services\TelegramService::notifyComplaintStatusUpdate($complaint);
 
+        // Notify admins when seller escalates refund request to admin
+        if ($request->status === 'refund') {
+            $sellerName = Auth::user()->display_name ?? Auth::user()->full_name ?? Auth::user()->username ?? 'Seller';
+            $adminMsg = "{$sellerName} mengajukan permintaan refund ke Admin untuk komplain {$complaint->complaint_ref} (pesanan {$complaint->order_ref_snapshot}): {$request->refund_note}";
+            \App\Models\User::where('role', 'admin')->get()->each(function ($admin) use ($complaint, $adminMsg) {
+                $admin->notify(new \App\Notifications\ComplaintNotification($complaint, 'refund_requested', $adminMsg));
+            });
+        }
+
         // Notify the customer in the web app
         $customer = \App\Models\User::find($complaint->customer_id);
         if ($customer) {
             $customer->notify(new \App\Notifications\ComplaintNotification($complaint, 'status_update'));
         }
+
+        \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, (int) $sellerId);
 
         // Put an audit log entry
         \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
@@ -1464,7 +1518,7 @@ class SellerController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('seller.complaints.index')->with('success', __('Status komplain berhasil diperbarui.'));
+        return redirect()->route('seller.complaints.show', $complaint->id)->with('success', __('Status komplain berhasil diperbarui.'));
     }
 
     // ==========================================

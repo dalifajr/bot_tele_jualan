@@ -60,14 +60,20 @@ class NavigationBadgeComposer
                 ];
 
                 if ($auth->role === 'admin') {
-                    $badges['adminComplaintsCount'] = ComplaintCase::whereIn('status', ['open', 'customer_replied'])->count();
+                    $badges['adminComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])->count();
                     $badges['adminOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])->count();
                     $badges['pendingPayoutsCount'] = WithdrawalRequest::where('status', 'pending')->count();
                     $badges['pendingLoginsCount'] = TelegramLoginToken::where('status', 'pending')->count();
                 } elseif ($auth->role === 'seller') {
-                    $badges['sellerComplaintsCount'] = ComplaintCase::whereIn('status', ['open', 'customer_replied'])
-                        ->whereHas('order.items.product', function ($q) use ($auth) {
-                            $q->where('creator_id', $auth->id);
+                    $badges['sellerComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])
+                        ->where(function ($q) use ($auth) {
+                            $q->where('seller_id', $auth->id)
+                                ->orWhere(function ($legacy) use ($auth) {
+                                    $legacy->whereNull('seller_id')
+                                        ->whereHas('order.stockUnits', function ($sq) use ($auth) {
+                                            $sq->where('seller_id', $auth->id);
+                                        });
+                                });
                         })->count();
                     $badges['sellerOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])
                         ->whereHas('items.product', function ($q) use ($auth) {
@@ -75,7 +81,7 @@ class NavigationBadgeComposer
                         })->count();
                 } else {
                     $badges['customerComplaintsCount'] = ComplaintCase::where('customer_id', $auth->id)
-                        ->whereIn('status', ['seller_replied'])
+                        ->whereIn('status', ['review', 'refund_requested'])
                         ->count();
 
                     $customerPendingLogins = 0;
@@ -116,5 +122,25 @@ class NavigationBadgeComposer
         }
 
         $view->with($data);
+    }
+
+    /**
+     * Invalidate cached sidebar badges for relevant complaint actors (customer, seller, admins).
+     */
+    public static function clearComplaintBadges(?int $customerId = null, ?int $sellerId = null): void
+    {
+        if ($customerId) {
+            foreach (['user', 'seller', 'admin'] as $role) {
+                Cache::forget('nav:badges:u:' . $customerId . ':r:' . $role);
+            }
+        }
+        if ($sellerId) {
+            foreach (['seller', 'admin'] as $role) {
+                Cache::forget('nav:badges:u:' . $sellerId . ':r:' . $role);
+            }
+        }
+        \App\Models\User::where('role', 'admin')->pluck('id')->each(function ($adminId) {
+            Cache::forget('nav:badges:u:' . $adminId . ':r:admin');
+        });
     }
 }

@@ -2583,39 +2583,70 @@ class AdminController extends Controller
     // ==========================================
     // COMPLAINTS MANAGEMENT
     // ==========================================
-    public function complaints()
+    public function complaints(Request $request)
     {
-        // For simplicity, we just fetch all complaints ordered by newest.
-        $complaints = \App\Models\ComplaintCase::with(['customer', 'order'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+        $statusFilter = trim((string) $request->query('status', ''));
+        $search = trim((string) $request->query('search', ''));
+
+        $query = \App\Models\ComplaintCase::with(['customer', 'order', 'product', 'seller', 'orderItem.product']);
+
+        if ($statusFilter !== '' && in_array($statusFilter, ['new', 'review', 'refund_requested', 'done', 'rejected'], true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('complaint_ref', 'like', "%{$search}%")
+                    ->orWhere('order_ref_snapshot', 'like', "%{$search}%")
+                    ->orWhere('customer_username_snapshot', 'like', "%{$search}%")
+                    ->orWhere('complaint_text', 'like', "%{$search}%");
+            });
+        }
+
+        $complaints = $query->orderBy('created_at', 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
+        $statusCounts = \App\Models\ComplaintCase::selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
             
-        return view('admin.complaints.index', compact('complaints'));
+        return view('admin.complaints.index', compact('complaints', 'statusFilter', 'search', 'statusCounts'));
     }
 
     public function showComplaint($id)
     {
-        $complaint = \App\Models\ComplaintCase::with(['customer', 'product', 'seller', 'orderItem.product.creator', 'order.items.product.creator', 'order.stockUnits.seller'])->findOrFail($id);
+        $complaint = \App\Models\ComplaintCase::with(['customer', 'product', 'seller', 'orderItem.product.creator', 'order.items.product.creator', 'order.stockUnits.seller', 'order.stockUnits.product'])->findOrFail($id);
 
         $targetProduct = $complaint->resolveTargetProduct();
         $targetSeller = $complaint->resolveTargetSeller();
-        $productId = $targetProduct?->id ?? 0;
-        $sellerId = $targetSeller?->id ?? 0;
         $refundableAmount = $complaint->calculateRefundableAmount();
 
-        $availableStocks = \App\Models\StockUnit::where('seller_id', $sellerId)
-            ->where('product_id', $productId)
-            ->where('is_sold', false)
-            ->whereNull('sold_order_id')
-            ->where(function($q) {
-                $q->where('stock_status', 'ready')->orWhereNull('stock_status');
-            })
-            ->get();
+        $resolutionService = app(\App\Services\ComplaintResolutionService::class);
+        $orderTargetUnits = $resolutionService->getOrderUnitsForComplaint($complaint);
+        $vccService = $orderTargetUnits->first()?->vcc_service;
+        $stockInfo = $resolutionService->getAvailableReplacementStocks($complaint, true, null, $vccService);
 
+        $availableStocks = $stockInfo['stocks'];
         $availableStockCount = $availableStocks->count();
-        $randomStock = $availableStockCount > 0 ? $availableStocks->random() : null;
+        $randomStock = $availableStockCount > 0 ? $availableStocks->first() : null;
+        $stockSource = $stockInfo['primary_source'];
+        $sellerStockCount = $stockInfo['seller_stock_count'];
+        $adminStockCount = $stockInfo['admin_stock_count'];
 
-        return view('admin.complaints.show', compact('complaint', 'availableStockCount', 'randomStock', 'targetProduct', 'targetSeller', 'refundableAmount'));
+        return view('admin.complaints.show', compact(
+            'complaint',
+            'availableStocks',
+            'availableStockCount',
+            'randomStock',
+            'stockSource',
+            'sellerStockCount',
+            'adminStockCount',
+            'orderTargetUnits',
+            'targetProduct',
+            'targetSeller',
+            'refundableAmount'
+        ));
     }
 
     public function updateComplaintStatus(Request $request, $id)
@@ -2626,8 +2657,10 @@ class AdminController extends Controller
             'status' => 'required|string|in:review,done,rejected,refund,replacement,refund_wallet,refund_external',
             'rejected_reason' => 'required_if:status,rejected|nullable|string|max:500',
             'refund_note' => 'required_if:status,done,refund,refund_external|nullable|string|max:500',
+            'replacement_mode' => 'nullable|string|in:stock,manual',
             'replacement_data' => 'nullable|string',
             'replacement_stock_id' => 'nullable|integer',
+            'problem_stock_id' => 'nullable|integer',
             'cancel_order' => 'nullable|boolean',
         ], [
             'rejected_reason.required_if' => 'Alasan penolakan wajib diisi jika status ditolak.',
@@ -2635,9 +2668,47 @@ class AdminController extends Controller
         ]);
 
         if ($request->status === 'replacement') {
-            if (!$request->filled('replacement_stock_id') && !$request->filled('replacement_data')) {
-                return back()->withErrors(['replacement_data' => 'Data akun pengganti wajib diisi jika tidak ada stok otomatis.']);
+            $mode = $request->input('replacement_mode');
+            if (!$mode) {
+                $mode = $request->filled('replacement_stock_id') ? 'stock' : 'manual';
             }
+
+            if ($mode === 'stock' && !$request->filled('replacement_stock_id')) {
+                return back()->with('error', __('Silakan pilih stok pengganti dari gudang atau beralih ke mode input manual.'))->withInput();
+            }
+            if ($mode === 'manual' && !trim((string) $request->input('replacement_data', ''))) {
+                return back()->withErrors(['replacement_data' => 'Data akun pengganti manual wajib diisi.'])->withInput();
+            }
+
+            $res = app(\App\Services\ComplaintResolutionService::class)->executeReplacement(
+                (int) $complaint->id,
+                [
+                    'mode' => $mode,
+                    'replacement_stock_id' => $request->input('replacement_stock_id'),
+                    'problem_stock_id' => $request->input('problem_stock_id'),
+                    'replacement_data' => $request->input('replacement_data'),
+                    'refund_note' => $request->input('refund_note'),
+                ],
+                (int) \Illuminate\Support\Facades\Auth::id(),
+                true
+            );
+
+            if (!$res['ok']) {
+                return redirect()->back()->with('error', $res['error'] ?? __('Gagal mengganti akun.'))->withInput();
+            }
+
+            $complaint = $res['complaint'];
+            \App\Services\TelegramService::notifyComplaintStatusUpdate($complaint);
+
+            $customer = \App\Models\User::find($complaint->customer_id);
+            if ($customer) {
+                $customer->notify(new \App\Notifications\ComplaintNotification($complaint, 'status_update'));
+            }
+
+            $targetSeller = $complaint->resolveTargetSeller();
+            \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, $targetSeller ? (int) $targetSeller->id : null);
+
+            return redirect()->route('admin.complaints.show', $complaint->id)->with('success', __('Akun pengganti berhasil dikirim dan komplain ditandai selesai.'));
         }
 
         if (in_array($request->status, ['refund_wallet', 'refund_external'], true)) {
@@ -2750,6 +2821,9 @@ class AdminController extends Controller
                 $customer->notify(new \App\Notifications\ComplaintNotification($complaint, 'status_update'));
             }
 
+            $targetSeller = $complaint->resolveTargetSeller();
+            \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, $targetSeller ? (int) $targetSeller->id : null);
+
             \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
                 'action' => $isWalletRefund ? 'complaint_refund_wallet' : 'complaint_refund_external',
                 'actor_id' => \Illuminate\Support\Facades\Auth::id(),
@@ -2782,29 +2856,6 @@ class AdminController extends Controller
         } elseif ($request->status === 'refund') {
             $updateData['status'] = 'refund_requested';
             $updateData['refund_note'] = "Permintaan refund: " . $request->refund_note;
-        } elseif ($request->status === 'replacement') {
-            $updateData['status'] = 'done';
-            $updateData['refund_note'] = "Mengirimkan akun pengganti.";
-            $updateData['closed_at'] = now();
-            
-            // Proses penggantian akun
-            $newStockId = $request->input('replacement_stock_id');
-            $replacementData = $request->input('replacement_data');
-            
-            if ($newStockId) {
-                $stock = \App\Models\StockUnit::where('id', $newStockId)->where('is_sold', false)->first();
-                if ($stock) {
-                    $stock->update([
-                        'is_sold' => true,
-                        'sold_order_id' => $complaint->order_id,
-                        'sold_at' => now(),
-                        'stock_status' => 'sold'
-                    ]);
-                    $updateData['refund_note'] .= "\nAkun Pengganti: \n" . $stock->raw_text;
-                }
-            } else {
-                $updateData['refund_note'] .= "\nAkun Pengganti (Manual): \n" . $replacementData;
-            }
         }
 
         $complaint->update($updateData);
@@ -2817,6 +2868,9 @@ class AdminController extends Controller
             $customer->notify(new \App\Notifications\ComplaintNotification($complaint, 'status_update'));
         }
 
+        $targetSeller = $complaint->resolveTargetSeller();
+        \App\Http\View\Composers\NavigationBadgeComposer::clearComplaintBadges((int) $complaint->customer_id, $targetSeller ? (int) $targetSeller->id : null);
+
         // Put an audit log entry
         \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
             'action' => 'complaint_update_status',
@@ -2827,7 +2881,7 @@ class AdminController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('admin.complaints.index')->with('success', __('Status komplain berhasil diperbarui.'));
+        return redirect()->route('admin.complaints.show', $complaint->id)->with('success', __('Status komplain berhasil diperbarui.'));
     }
 
     // ==========================================
@@ -3956,29 +4010,31 @@ class AdminController extends Controller
     public function replaceStock($orderId, $stockUnitId)
     {
         $order = \App\Models\Order::findOrFail($orderId);
-        $problemUnit = \App\Models\StockUnit::where('id', $stockUnitId)
-            ->where('sold_order_id', $orderId)
-            ->where('is_sold', true)
-            ->firstOrFail();
-
-        // Find a replacement unit of same product & same seller
-        $newUnit = \App\Models\StockUnit::where('product_id', $problemUnit->product_id)
-            ->where('seller_id', $problemUnit->seller_id)
-            ->where('stock_status', 'ready')
-            ->where('is_sold', false)
-            ->orderBy('id', 'asc')
-            ->first();
-
-        if (!$newUnit) {
-            return redirect()->back()->with('error', __('Stok pengganti dari seller ini tidak tersedia. Silakan gunakan opsi refund.'));
-        }
+        $resolutionService = app(\App\Services\ComplaintResolutionService::class);
 
         try {
             \Illuminate\Support\Facades\DB::beginTransaction();
 
-            // Cooldown for problem unit is seller's cooldown hours
-            $seller = \App\Models\User::find($problemUnit->seller_id);
-            $saveHours = $seller ? ($seller->seller_save_hours ?? 80) : 80;
+            $problemUnit = \App\Models\StockUnit::with('product')
+                ->where('id', $stockUnitId)
+                ->where('sold_order_id', $orderId)
+                ->where('is_sold', true)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Atomically lock a replacement unit of same product, owner (including Admin NULL), and VCC service
+            $newUnit = $resolutionService->findAndLockOrderReplacementUnit($problemUnit);
+
+            if (!$newUnit) {
+                \Illuminate\Support\Facades\DB::rollBack();
+                return redirect()->back()->with('error', __('Stok pengganti yang sesuai tidak tersedia. Silakan gunakan opsi refund.'));
+            }
+
+            // Cooldown for problem unit is seller's cooldown hours (or default save_hours for Admin stock)
+            $seller = $problemUnit->seller_id ? \App\Models\User::find($problemUnit->seller_id) : null;
+            $saveHours = $seller
+                ? (int) ($seller->seller_save_hours ?? 80)
+                : (int) (\App\Models\BotSetting::where('key', 'github_pack.save_hours')->value('value') ?? 80);
 
             // Pull back problem unit to karantina (saved_for_verification)
             $problemUnit->is_sold = false;
@@ -3993,6 +4049,7 @@ class AdminController extends Controller
             // Assign new replacement unit to order and mark it clearly as replaced by Admin
             $newUnit->is_sold = true;
             $newUnit->sold_order_id = $orderId;
+            $newUnit->stock_status = 'sold';
             $newUnit->is_replaced = true;
             $newUnit->replaced_at = now();
             $newUnit->replaced_from_stock_id = $problemUnit->id;
@@ -4149,22 +4206,18 @@ class AdminController extends Controller
             $replacedCount = 0;
             $replacedProductNames = [];
 
+            $resolutionService = app(\App\Services\ComplaintResolutionService::class);
             foreach ($stockUnitIds as $stockUnitId) {
                 $problemUnit = \App\Models\StockUnit::with('product')->where('id', $stockUnitId)
                     ->where('sold_order_id', $orderId)
                     ->where('is_sold', true)
+                    ->lockForUpdate()
                     ->first();
 
                 if (!$problemUnit) continue;
 
-                // Find a replacement unit of same product & same seller
-                $newUnit = \App\Models\StockUnit::where('product_id', $problemUnit->product_id)
-                    ->where('seller_id', $problemUnit->seller_id)
-                    ->where('stock_status', 'ready')
-                    ->where('is_sold', false)
-                    ->whereNotIn('id', $assignedReplacementIds)
-                    ->orderBy('id', 'asc')
-                    ->first();
+                // Atomically lock replacement unit of same product, owner (including Admin NULL), and VCC service
+                $newUnit = $resolutionService->findAndLockOrderReplacementUnit($problemUnit, $assignedReplacementIds);
 
                 if (!$newUnit) {
                     \Illuminate\Support\Facades\DB::rollBack();
@@ -4173,9 +4226,11 @@ class AdminController extends Controller
 
                 $assignedReplacementIds[] = $newUnit->id;
 
-                // Cooldown for problem unit is seller's cooldown hours
-                $seller = \App\Models\User::find($problemUnit->seller_id);
-                $saveHours = $seller ? ($seller->seller_save_hours ?? 80) : 80;
+                // Cooldown for problem unit is seller's cooldown hours (or default save_hours for Admin stock)
+                $seller = $problemUnit->seller_id ? \App\Models\User::find($problemUnit->seller_id) : null;
+                $saveHours = $seller
+                    ? (int) ($seller->seller_save_hours ?? 80)
+                    : (int) (\App\Models\BotSetting::where('key', 'github_pack.save_hours')->value('value') ?? 80);
 
                 // Pull back problem unit to karantina
                 $problemUnit->is_sold = false;
@@ -4190,6 +4245,7 @@ class AdminController extends Controller
                 // Assign new replacement unit to order and mark it clearly as replaced by Admin
                 $newUnit->is_sold = true;
                 $newUnit->sold_order_id = $orderId;
+                $newUnit->stock_status = 'sold';
                 $newUnit->is_replaced = true;
                 $newUnit->replaced_at = now();
                 $newUnit->replaced_from_stock_id = $problemUnit->id;

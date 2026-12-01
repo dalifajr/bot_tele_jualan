@@ -49,6 +49,34 @@ class NotificationController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /**
+     * Resolve notification target URL safely for the current authenticated user's role.
+     * Ensures legacy complaint notifications saved with `/seller/complaints/{id}`
+     * still route admins directly to `admin.complaints.show`.
+     */
+    public static function resolveUrl($notification, $user): string
+    {
+        $data = is_array($notification->data ?? null) ? $notification->data : [];
+        $url = (string) ($data['url'] ?? '#');
+
+        if (!$user) {
+            return $url;
+        }
+
+        $role = $user->role ?? 'user';
+        $complaintId = !empty($data['complaint_id']) ? (int) $data['complaint_id'] : null;
+
+        if (!$complaintId && preg_match('#/(?:seller|admin|customer)/complaints/(\d+)#', $url, $m)) {
+            $complaintId = (int) $m[1];
+        }
+
+        if ($complaintId && $role === 'admin' && str_contains($url, '/seller/complaints/')) {
+            return route('admin.complaints.show', $complaintId);
+        }
+
+        return $url !== '' ? $url : '#';
+    }
+
     protected function recordBroadcastNotificationRead($notification, $user): void
     {
         $data = is_array($notification->data ?? null) ? $notification->data : [];

@@ -22,7 +22,14 @@
         <div class="card-body p-0">
             <div class="list-group list-group-flush rounded-4">
                 @forelse($notifications as $notification)
-                    <a href="{{ $notification->data['url'] ?? '#' }}" 
+                    @php
+                        $resolvedNotifUrl = \App\Http\Controllers\NotificationController::resolveUrl($notification, Auth::user());
+                        $notifIcon = (string) ($notification->data['icon'] ?? 'fas fa-bell text-primary');
+                        if (!preg_match('/\b(fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands)\b/', $notifIcon) && str_contains($notifIcon, 'fa-')) {
+                            $notifIcon = 'fas ' . $notifIcon;
+                        }
+                    @endphp
+                    <a href="{{ $resolvedNotifUrl }}" 
                        class="list-group-item list-group-item-action py-2.5 px-3 px-md-3.5 {{ $notification->read_at ? 'bg-light text-muted' : 'bg-white' }} transition-all"
                        onclick="markSingleNotificationAsRead('{{ $notification->id }}')"
                        style="border-left: 3.5px solid {{ $notification->read_at ? 'transparent' : 'var(--bs-primary)' }};">
@@ -30,8 +37,8 @@
                         <div class="d-flex w-100 justify-content-between align-items-start gap-2.5">
                             <div class="d-flex gap-2.5 align-items-start min-w-0">
                                 <div class="icon-container rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5" 
-                                     style="width: 36px; height: 36px; min-width: 36px; background-color: rgba(var(--bs-{{ str_contains($notification->data['icon'] ?? '', 'danger') ? 'danger' : (str_contains($notification->data['icon'] ?? '', 'success') ? 'success' : (str_contains($notification->data['icon'] ?? '', 'warning') ? 'warning' : 'primary')) }}-rgb), 0.12);">
-                                    <i class="{{ $notification->data['icon'] ?? 'fas fa-bell text-primary' }}" style="font-size: 0.95rem;"></i>
+                                     style="width: 36px; height: 36px; min-width: 36px; background-color: rgba(var(--bs-{{ str_contains($notifIcon, 'danger') ? 'danger' : (str_contains($notifIcon, 'success') ? 'success' : (str_contains($notifIcon, 'warning') ? 'warning' : 'primary')) }}-rgb), 0.12);">
+                                    <i class="{{ $notifIcon }}" style="font-size: 0.95rem;"></i>
                                 </div>
                                 <div class="min-w-0 flex-grow-1">
                                     <h6 class="mb-0.5 fw-bold text-truncate {{ $notification->read_at ? 'text-secondary' : 'text-dark' }}" style="font-size: 0.88rem;">

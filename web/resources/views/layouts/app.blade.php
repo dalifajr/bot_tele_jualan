@@ -1017,7 +1017,7 @@
                title="{{ __('Notifikasi') }}">
                 <i class="fas fa-bell" style="font-size: 0.95rem;"></i>
                 @if($totalUnreadCount > 0)
-                <span class="m3-badge-count">
+                <span class="m3-badge-count" data-notif-bell-badge>
                     {{ $totalUnreadCount > 99 ? '99+' : $totalUnreadCount }}
                 </span>
                 @endif
@@ -1029,7 +1029,7 @@
             <button class="btn btn-link link-body-emphasis m3-icon-btn position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Notifikasi') }}" data-pex="xrpax4o-0">
                 <i class="fas fa-bell" style="font-size: 0.95rem;" data-pex="xrpax4o-1"></i>
                 @if($totalUnreadCount > 0)
-                <span class="m3-badge-count" data-pex="xrpax4o-2">
+                <span class="m3-badge-count" data-notif-bell-badge data-pex="xrpax4o-2">
                     {{ $totalUnreadCount > 99 ? '99+' : $totalUnreadCount }}
                 </span>
                 @endif
@@ -1042,7 +1042,7 @@
                         <span class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.95rem; color: var(--on-surface);">{{ __('Notifikasi') }}</span>
                     </div>
                     @if($totalUnreadCount > 0)
-                    <span class="badge rounded-pill fw-semibold" style="background: var(--primary); color: #ffffff; font-size: 0.72rem; padding: 4px 10px;">
+                    <span class="badge rounded-pill fw-semibold" data-notif-bell-badge style="background: var(--primary); color: #ffffff; font-size: 0.72rem; padding: 4px 10px;">
                         {{ $totalUnreadCount }} {{ __('Baru') }}
                     </span>
                     @endif
@@ -1051,10 +1051,18 @@
                 {{-- Notification List --}}
                 <div class="notification-list p-1" style="max-height: 380px; overflow-y: auto;">
                     @forelse($unreadNotifications as $notification)
+                    @php
+                        $dropNotifUrl = \App\Http\Controllers\NotificationController::resolveUrl($notification, Auth::user());
+                        $dropNotifIcon = (string) ($notification->data['icon'] ?? 'fas fa-bell');
+                        if (!preg_match('/\b(fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands)\b/', $dropNotifIcon) && str_contains($dropNotifIcon, 'fa-')) {
+                            $dropNotifIcon = 'fas ' . $dropNotifIcon;
+                        }
+                        $dropLocalTime = \App\Support\SystemTimezone::toSystem($notification->created_at);
+                    @endphp
                     <div class="mb-1">
-                        <a class="dropdown-item py-2.5 px-3 d-flex align-items-start gap-2.5 rounded-3" href="{{ $notification->data['url'] ?? '#' }}" style="white-space: normal; transition: background 0.15s ease;" onclick="markSingleNotificationAsRead('{{ $notification->id }}')">
+                        <a class="dropdown-item py-2.5 px-3 d-flex align-items-start gap-2.5 rounded-3" href="{{ $dropNotifUrl }}" style="white-space: normal; transition: background 0.15s ease;" onclick="markSingleNotificationAsRead('{{ $notification->id }}')">
                             <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5" style="width: 36px; height: 36px; background: var(--primary-container); color: var(--primary); font-size: 0.9rem;">
-                                <i class="{{ $notification->data['icon'] ?? 'fas fa-bell' }}"></i>
+                                <i class="{{ $dropNotifIcon }}"></i>
                             </div>
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="fw-semibold mb-0.5" style="font-size: 0.85rem; color: var(--on-surface);">{{ __($notification->data['title'] ?? 'Notifikasi') }}</div>
@@ -1072,7 +1080,7 @@
                                 </div>
                                 @endif
 
-                                <div class="text-secondary mt-1.5 opacity-75" style="font-size: 0.7rem;"><i class="far fa-clock me-1"></i>{{ $notification->created_at->diffForHumans() }}</div>
+                                <div class="text-secondary mt-1.5 opacity-75" style="font-size: 0.7rem;" title="{{ $dropLocalTime?->format('d M Y, H:i') }} {{ \App\Support\SystemTimezone::abbr() }}"><i class="far fa-clock me-1"></i>{{ $dropLocalTime?->diffForHumans() }}</div>
                             </div>
                         </a>
                     </div>
@@ -1948,8 +1956,9 @@
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                const badge = document.querySelector('.badge.bg-danger.rounded-pill');
-                if(badge) badge.style.display = 'none';
+                document.querySelectorAll('[data-notif-bell-badge]').forEach(el => {
+                    el.style.display = 'none';
+                });
                 
                 Swal.fire({
                     icon: 'success',
@@ -1968,12 +1977,13 @@
     function markSingleNotificationAsRead(id) {
         fetch('/notifications/mark-read/' + id, {
             method: 'POST',
+            keepalive: true,
             headers: {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                 'Accept': 'application/json'
             }
-        });
-        // Let the default navigation happen
+        }).catch(() => {});
+        // Let the default navigation happen with keepalive enabled
     }
 
     function markBroadcastRead(jobId, redirectUrl) {
