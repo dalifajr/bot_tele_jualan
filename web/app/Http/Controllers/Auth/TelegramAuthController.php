@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\BotSetting;
 use App\Models\TelegramLoginToken;
 use App\Models\User;
+use App\Services\GeoIpService;
+use App\Services\TelegramOidcService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use App\Traits\LogsLogin;
@@ -24,7 +30,292 @@ class TelegramAuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return view('auth.login');
+        $telegramOidc = app(TelegramOidcService::class);
+        $telegramOidcEnabled = $telegramOidc->shouldUseOidc();
+        $telegramShowLegacyFallback = $telegramOidc->shouldShowLegacyFallback();
+
+        return view('auth.login', compact('telegramOidcEnabled', 'telegramShowLegacyFallback'));
+    }
+
+    /**
+     * Redirect guest user to official Sign in with Telegram (OAuth 2.0 / OIDC).
+     */
+    public function redirectToOidc(Request $request, TelegramOidcService $oidc)
+    {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
+        if (Cache::has('blocked_ip:' . $request->ip())) {
+            return redirect()->route('login')->with('error', __('Akses dari IP Anda telah diblokir sementara.'));
+        }
+
+        if (!$oidc->isConfigured()) {
+            if ($oidc->driver() === 'auto' && trim((string) config('telegram.bot_username', '')) !== '') {
+                return $this->requestLogin($request);
+            }
+
+            return redirect()->route('login')->with('error', __('Sign in with Telegram (OIDC) belum dikonfigurasi oleh admin.'));
+        }
+
+        $auth = $oidc->createAuthorizationRequest('login');
+        $request->session()->put(TelegramOidcService::SESSION_KEY, $auth['session_payload']);
+
+        return redirect()->away($auth['url']);
+    }
+
+    /**
+     * Handle callback from official Sign in with Telegram (OAuth 2.0 / OIDC).
+     * Supports both guest login/auto-register (intent=login) and authenticated profile linking (intent=link).
+     */
+    public function handleOidcCallback(Request $request, TelegramOidcService $oidc)
+    {
+        $sessionData = $request->session()->pull(TelegramOidcService::SESSION_KEY);
+        $intent = is_array($sessionData) ? (string) ($sessionData['intent'] ?? 'login') : 'login';
+        $failureUrl = $intent === 'link' ? route('profile') : route('login');
+
+        if ($request->filled('error')) {
+            $errorCode = (string) $request->query('error');
+            $errorDesc = (string) $request->query('error_description', '');
+
+            Log::info('Telegram OIDC returned provider error', [
+                'intent' => $intent,
+                'error' => $errorCode,
+                'description' => $errorDesc,
+            ]);
+
+            if ($errorCode === 'access_denied') {
+                return redirect($failureUrl)->with(
+                    'error',
+                    $intent === 'link'
+                        ? __('Penautan akun Telegram dibatalkan.')
+                        : __('Login dengan Telegram dibatalkan.')
+                );
+            }
+
+            return redirect($failureUrl)->with('error', __('Otorisasi Telegram gagal. Silakan coba lagi.'));
+        }
+
+        $code = trim((string) $request->query('code', ''));
+        $state = (string) $request->query('state', '');
+
+        $expectedState = is_array($sessionData) ? (string) ($sessionData['state'] ?? '') : '';
+        $codeVerifier = is_array($sessionData) ? (string) ($sessionData['code_verifier'] ?? '') : '';
+        $expectedNonce = is_array($sessionData) ? (string) ($sessionData['nonce'] ?? '') : '';
+        $redirectUri = is_array($sessionData) ? (string) ($sessionData['redirect_uri'] ?? '') : '';
+        $expiresAt = is_array($sessionData) ? (int) ($sessionData['expires_at'] ?? 0) : 0;
+
+        if (
+            !is_array($sessionData)
+            || $code === ''
+            || $state === ''
+            || $expectedState === ''
+            || $codeVerifier === ''
+            || $expiresAt < time()
+            || !hash_equals($expectedState, $state)
+        ) {
+            Log::warning('Telegram OIDC callback state or session validation failed', [
+                'intent' => $intent,
+                'has_session' => is_array($sessionData),
+                'has_code' => $code !== '',
+                'expired' => $expiresAt > 0 && $expiresAt < time(),
+            ]);
+
+            if ($intent === 'login') {
+                $this->recordLoginLog($request, 'TG_OIDC:invalid_state', false, 'Telegram OIDC');
+            }
+
+            return redirect($failureUrl)->with('error', __('Sesi login Telegram tidak valid atau kedaluwarsa. Silakan ulangi.'));
+        }
+
+        try {
+            $tokens = $oidc->exchangeCodeForTokens($code, $codeVerifier, $redirectUri ?: null);
+            $claims = $oidc->verifyIdToken((string) $tokens['id_token'], $expectedNonce ?: null);
+            $profile = $oidc->extractUserProfile($claims);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram OIDC verification failed', [
+                'intent' => $intent,
+                'message' => $e->getMessage(),
+            ]);
+
+            if ($intent === 'login') {
+                $this->recordLoginLog($request, 'TG_OIDC:verify_failed', false, 'Telegram OIDC');
+            }
+
+            return redirect($failureUrl)->with('error', __('Verifikasi akun Telegram gagal. Silakan coba lagi.'));
+        }
+
+        if ($intent === 'link') {
+            return $this->completeOidcProfileLink($request, $sessionData, $profile);
+        }
+
+        return $this->completeOidcLogin($request, $profile);
+    }
+
+    /**
+     * Complete authenticated profile Telegram linking after verified OIDC callback.
+     *
+     * @param  array<string, mixed>  $sessionData
+     * @param  array{telegram_id: int, username: ?string, full_name: string, picture: ?string}  $profile
+     */
+    protected function completeOidcProfileLink(Request $request, array $sessionData, array $profile)
+    {
+        $expectedUserId = (int) ($sessionData['user_id'] ?? 0);
+        $currentUser = Auth::user();
+
+        if (!$currentUser || $expectedUserId <= 0 || (int) $currentUser->id !== $expectedUserId) {
+            return redirect()->route('login')->with('error', __('Sesi akun tidak cocok. Silakan login kembali sebelum menautkan Telegram.'));
+        }
+
+        $telegramId = $profile['telegram_id'];
+
+        $alreadyUsed = User::withTrashed()
+            ->where('telegram_id', $telegramId)
+            ->where('id', '!=', $currentUser->id)
+            ->exists();
+
+        if ($alreadyUsed) {
+            return redirect()->route('profile')->with('error', __('Akun Telegram ini sudah tertaut ke akun pengguna lain.'));
+        }
+
+        $currentUser->telegram_id = $telegramId;
+        $currentUser->save();
+
+        return redirect()->route('profile')->with('success', __('Akun Telegram berhasil ditautkan secara aman!'));
+    }
+
+    /**
+     * Complete guest login or auto-registration after verified OIDC callback.
+     *
+     * @param  array{telegram_id: int, username: ?string, full_name: string, picture: ?string}  $profile
+     */
+    protected function completeOidcLogin(Request $request, array $profile)
+    {
+        $ip = $request->ip();
+        $telegramId = $profile['telegram_id'];
+
+        if (Cache::has('blocked_ip:' . $ip)) {
+            $this->recordLoginLog($request, 'TG_ID:' . $telegramId, false, 'Telegram OIDC');
+            return redirect()->route('login')->with('error', __('Akses dari IP Anda telah diblokir sementara.'));
+        }
+
+        // Strict lookup ONLY by verified telegram_id (never auto-match username to prevent Account Takeover).
+        // Include soft-deleted users so unique telegram_id constraint never triggers an unhandled 500.
+        $user = User::withTrashed()->where('telegram_id', $telegramId)->first();
+
+        if ($user && $user->trashed()) {
+            $this->recordLoginLog($request, $user->username ?: ('TG_ID:' . $telegramId), false, 'Telegram OIDC', $user->id);
+            return redirect()->route('login')->with('error', __('Akun Telegram ini telah dinonaktifkan atau dihapus. Silakan hubungi admin.'));
+        }
+
+        $isMaintenance = BotSetting::where('key', 'maintenance_mode')->value('value') === '1';
+        if ($isMaintenance && (!$user || $user->role !== 'admin')) {
+            $identifier = $user ? $user->username : ('TG_ID:' . $telegramId);
+            $this->recordLoginLog($request, $identifier, false, 'Telegram OIDC', $user?->id);
+            $maintenanceMessage = __(BotSetting::where('key', 'maintenance_message')->value('value')
+                ?: 'Website sedang dalam pemeliharaan sistem (Maintenance). Hanya Admin yang dapat login.');
+
+            return redirect()->route('login')->with('error', $maintenanceMessage);
+        }
+
+        if ($user) {
+            if ($user->role !== 'admin' && Cache::has('blocked_user_ip:' . $user->id . ':' . $ip)) {
+                $this->recordLoginLog($request, $user->username, false, 'Telegram OIDC', $user->id);
+                return redirect()->route('login')->with('error', __('Akses ke akun ini dari alamat IP Anda telah diblokir.'));
+            }
+
+            if ($user->is_suspended) {
+                $this->recordLoginLog($request, $user->username, false, 'Telegram OIDC', $user->id);
+                return redirect()->route('login')->with('error', __('Akun Anda telah disuspen.'));
+            }
+        } else {
+            if (!config('telegram.oidc.allow_auto_register', true)) {
+                $this->recordLoginLog($request, 'TG_ID:' . $telegramId, false, 'Telegram OIDC');
+                return redirect()->route('login')->with('error', __('Akun Telegram belum terdaftar. Silakan daftar terlebih dahulu lalu tautkan akun Telegram di halaman Profil.'));
+            }
+
+            $threshold = intval(BotSetting::where('key', 'spam_registration_threshold')->value('value') ?? 5);
+            $existingCount = User::where('registration_ip', $ip)
+                ->where('created_at', '>=', now()->subHours(24))
+                ->count();
+
+            $shouldSuspend = $threshold > 0 && $existingCount >= ($threshold - 1);
+            if ($shouldSuspend) {
+                User::where('registration_ip', $ip)->update([
+                    'is_suspended' => true,
+                    'suspension_reason' => 'Spam registrasi terdeteksi dari IP ini.',
+                ]);
+            }
+
+            $username = $this->generateUniqueTelegramUsername($profile['username'], $telegramId);
+
+            // Never write external Telegram picture URL into users.avatar because Blade views use Storage::url().
+            $user = new User([
+                'telegram_id' => $telegramId,
+                'username' => $username,
+                'full_name' => $profile['full_name'],
+                'password' => Hash::make(Str::random(32)),
+                'registration_ip' => $ip,
+                'last_seen_at' => now(),
+                'has_custom_password' => false,
+                'dismiss_set_password_prompt' => false,
+            ]);
+            $user->role = 'customer';
+            $user->wallet_balance = 0;
+            $user->is_suspended = $shouldSuspend;
+            $user->suspension_reason = $shouldSuspend ? 'Spam registrasi terdeteksi dari IP ini.' : null;
+            $user->save();
+
+            if ($shouldSuspend) {
+                $this->recordLoginLog($request, $user->username, false, 'Telegram OIDC', $user->id);
+                return redirect()->route('login')->with('error', __('Registrasi ditolak. Aktivitas mencurigakan (spam) terdeteksi. Semua akun dari IP Anda telah ditangguhkan.'));
+            }
+        }
+
+        // Enforce TOTP Authenticator 2FA when enabled (protects Admin/Seller accounts even on OIDC login)
+        if (config('telegram.oidc.require_totp_2fa', true) && $user->totp_enabled && !empty($user->totp_secret)) {
+            $request->session()->put([
+                '2fa_user_id' => $user->id,
+                '2fa_remember' => true,
+                '2fa_totp_only' => true,
+                '2fa_login_browser' => 'Telegram OIDC',
+                '2fa_telegram_welcome' => true,
+            ]);
+
+            return redirect()->route('auth.two-factor');
+        }
+
+        $rememberDays = (int) config('telegram.remember_me_days', 30);
+        Auth::login($user, true);
+
+        $this->recordLoginLog($request, $user->username, true, 'Telegram OIDC', $user->id);
+
+        if (Schema::hasColumn('users', 'last_login_country')) {
+            $geo = GeoIpService::resolve($ip, $request->header('CF-IPCountry'));
+            $user->last_login_country = $geo['country'] ?? 'Local / Unknown';
+            $user->save();
+        }
+
+        config(['session.lifetime' => $rememberDays * 24 * 60]);
+        $request->session()->regenerate();
+        $request->session()->flash('show_telegram_welcome_modal', true);
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    protected function generateUniqueTelegramUsername(?string $preferredUsername, int $telegramId): string
+    {
+        $sanitized = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($preferredUsername ?? '')) ?? '';
+        $baseUsername = $sanitized !== '' ? substr($sanitized, 0, 48) : ('tg_' . $telegramId);
+
+        $candidate = $baseUsername;
+        $counter = 1;
+        while (User::withTrashed()->where('username', $candidate)->exists()) {
+            $candidate = substr($baseUsername, 0, 42) . '_' . $counter;
+            $counter++;
+        }
+
+        return $candidate;
     }
 
     /**

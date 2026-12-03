@@ -31,6 +31,12 @@ class ConfigureWebAppSessionCookie
 
     private function isTelegramIframeContext(Request $request): bool
     {
+        // Official Sign in with Telegram (OIDC) always runs as top-level browser redirects;
+        // never switch its session cookie to CHIPS/Partitioned so state & login session stay intact.
+        if ($request->is('auth/telegram/oidc') || $request->is('auth/telegram/oidc/*')) {
+            return false;
+        }
+
         if ($request->is('auth/telegram/webapp')) {
             return true;
         }
@@ -41,8 +47,14 @@ class ConfigureWebAppSessionCookie
         }
 
         $referer = strtolower((string) $request->headers->get('Referer', ''));
-        if ($referer !== '' && str_contains($referer, 'telegram.org')) {
-            return true;
+        if ($referer !== '') {
+            $refererHost = strtolower((string) (parse_url($referer, PHP_URL_HOST) ?? ''));
+            if ($refererHost === 'oauth.telegram.org') {
+                return false;
+            }
+            if ($refererHost !== '' && ($refererHost === 'telegram.org' || str_ends_with($refererHost, '.telegram.org'))) {
+                return true;
+            }
         }
 
         $ua = (string) $request->headers->get('User-Agent', '');

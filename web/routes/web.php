@@ -92,7 +92,9 @@ Route::get('/lang/{locale}', function ($locale) {
     return redirect()->back();
 })->name('lang.switch');
 
-// Telegram Login Flow
+// Telegram Login Flow (Official Sign in with Telegram OIDC + Legacy Bot Deep-Link + Mini App)
+Route::get('/auth/telegram/oidc', [TelegramAuthController::class, 'redirectToOidc'])->name('auth.telegram.oidc.redirect')->middleware('throttle:15,1');
+Route::get('/auth/telegram/oidc/callback', [TelegramAuthController::class, 'handleOidcCallback'])->name('auth.telegram.oidc.callback')->middleware('throttle:20,1');
 Route::post('/auth/telegram/request', [TelegramAuthController::class, 'requestLogin'])->name('auth.telegram.request')->middleware('throttle:5,1');
 Route::get('/auth/telegram/callback', [TelegramAuthController::class, 'callback'])->name('auth.telegram.callback');
 Route::post('/auth/telegram/webapp', [TelegramAuthController::class, 'webAppLogin'])->name('auth.telegram.webapp')->middleware('throttle:12,1');

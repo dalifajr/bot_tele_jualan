@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\TelegramLinkToken;
+use App\Services\TelegramOidcService;
 use Illuminate\Support\Str;
 
 class ProfileController extends Controller
@@ -36,6 +37,8 @@ class ProfileController extends Controller
         }
 
         $recoveryCodesRemaining = is_array($user->totp_recovery_codes) ? count($user->totp_recovery_codes) : 0;
+        $telegramOidc = app(TelegramOidcService::class);
+        $telegramOidcEnabled = $telegramOidc->shouldUseOidc() && $telegramOidc->isConfigured();
 
         return view('profile', compact(
             'user',
@@ -43,7 +46,8 @@ class ProfileController extends Controller
             'currentSessionId',
             'pendingTotpSecret',
             'pendingTotpUri',
-            'recoveryCodesRemaining'
+            'recoveryCodesRemaining',
+            'telegramOidcEnabled'
         ));
     }
 
@@ -138,14 +142,20 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function generateTelegramLink()
+    public function generateTelegramLink(Request $request, TelegramOidcService $oidc)
     {
         $user = Auth::user();
-        
-        // Delete old tokens
+
+        if ($oidc->shouldUseOidc() && $oidc->isConfigured()) {
+            $auth = $oidc->createAuthorizationRequest('link', (int) $user->id);
+            $request->session()->put(TelegramOidcService::SESSION_KEY, $auth['session_payload']);
+
+            return redirect()->away($auth['url']);
+        }
+
+        // Legacy fallback: Bot deep-link token
         TelegramLinkToken::where('user_id', $user->id)->delete();
 
-        // Generate new token
         $token = Str::random(48);
         TelegramLinkToken::create([
             'user_id' => $user->id,
@@ -153,8 +163,7 @@ class ProfileController extends Controller
             'expires_at' => now()->addMinutes(15),
         ]);
 
-        // We assume bot username is configured in .env or config, fallback to a placeholder
-        $botUsername = env('TELEGRAM_BOT_USERNAME', 'JualanSayaBot');
+        $botUsername = trim((string) config('telegram.bot_username')) ?: 'JualanSayaBot';
         $botUrl = "https://t.me/{$botUsername}?start=weblink_{$token}";
 
         return redirect()->away($botUrl);

@@ -350,12 +350,28 @@
                   <span class="position-absolute top-50 start-50 translate-middle bg-body px-3 small text-secondary fw-semibold" style="font-size: 0.75rem;">{{ __('ATAU') }}</span>
               </div>
 
-              <form action="{{ route('auth.telegram.request') }}" method="POST" class="d-grid">
-                  @csrf
-                  <button type="submit" class="m3-auth-tg-btn py-2.5 w-100 fw-bold">
-                      <i class="fab fa-telegram fs-5 me-1.5"></i>{{ __('Login dengan Telegram') }}
-                  </button>
-              </form>
+              @if($telegramOidcEnabled ?? false)
+                  <div class="d-grid gap-2">
+                      <a href="{{ route('auth.telegram.oidc.redirect') }}" class="m3-auth-tg-btn py-2.5 w-100 fw-bold text-decoration-none d-inline-flex align-items-center justify-content-center">
+                          <i class="fab fa-telegram fs-5 me-1.5"></i>{{ __('Sign in with Telegram') }}
+                      </a>
+                      @if($telegramShowLegacyFallback ?? false)
+                          <form action="{{ route('auth.telegram.request') }}" method="POST" class="text-center">
+                              @csrf
+                              <button type="submit" class="btn btn-link btn-sm text-secondary text-decoration-none p-0" style="font-size: 0.78rem;">
+                                  <i class="fas fa-robot me-1"></i>{{ __('Atau masuk via Bot Telegram') }}
+                              </button>
+                          </form>
+                      @endif
+                  </div>
+              @else
+                  <form action="{{ route('auth.telegram.request') }}" method="POST" class="d-grid">
+                      @csrf
+                      <button type="submit" class="m3-auth-tg-btn py-2.5 w-100 fw-bold">
+                          <i class="fab fa-telegram fs-5 me-1.5"></i>{{ __('Login dengan Telegram') }}
+                      </button>
+                  </form>
+              @endif
           </div>
 
           {{-- TAB DAFTAR (REGISTER) --}}

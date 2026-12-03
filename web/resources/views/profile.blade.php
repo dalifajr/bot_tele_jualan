@@ -468,7 +468,13 @@
                             <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
                             <div>
                                 <div class="fw-bold text-warning">{{ __('Akun Belum Terhubung ke Telegram') }}</div>
-                                <small class="text-secondary">{{ __('Klik tombol di bawah untuk membuka bot Telegram dan mengaitkan akun secara instan.') }}</small>
+                                <small class="text-secondary">
+                                    @if($telegramOidcEnabled ?? false)
+                                        {{ __('Klik tombol di bawah untuk menautkan akun Telegram secara instan (1 klik) melalui verifikasi resmi Telegram.') }}
+                                    @else
+                                        {{ __('Klik tombol di bawah untuk membuka bot Telegram dan mengaitkan akun secara instan.') }}
+                                    @endif
+                                </small>
                             </div>
                         </div>
                     </div>

@@ -34,8 +34,19 @@ class AuthController extends Controller
         $maintenanceMessage = __(\App\Models\BotSetting::where('key', 'maintenance_message')->value('value')
             ?: 'Website sedang dalam pemeliharaan sistem (Maintenance). Hanya Admin yang dapat login.');
         $companyName = \App\Models\BotSetting::where('key', 'company_name')->value('value') ?? 'PT BANGUN JAYA KASIH';
+        $telegramOidc = app(\App\Services\TelegramOidcService::class);
+        $telegramOidcEnabled = $telegramOidc->shouldUseOidc();
+        $telegramShowLegacyFallback = $telegramOidc->shouldShowLegacyFallback();
 
-        return view('auth.login', compact('todayVisitors', 'announcement', 'maintenanceMode', 'maintenanceMessage', 'companyName'));
+        return view('auth.login', compact(
+            'todayVisitors',
+            'announcement',
+            'maintenanceMode',
+            'maintenanceMessage',
+            'companyName',
+            'telegramOidcEnabled',
+            'telegramShowLegacyFallback'
+        ));
     }
 
     /**
@@ -357,8 +368,9 @@ class AuthController extends Controller
             return redirect()->route('login');
         }
 
+        $totpOnly = (bool) $request->session()->get('2fa_totp_only', false);
         $hasTotp = (bool) ($user->totp_enabled && !empty($user->totp_secret));
-        $hasTelegramOtp = (bool) ($user->two_factor_enabled && !empty($user->telegram_id));
+        $hasTelegramOtp = !$totpOnly && (bool) ($user->two_factor_enabled && !empty($user->telegram_id));
 
         return view('auth.two-factor', compact('hasTotp', 'hasTelegramOtp'));
     }
@@ -425,8 +437,10 @@ class AuthController extends Controller
             }
         }
 
-        // 2. Cek Telegram OTP (jika belum lolos TOTP dan metode Telegram aktif)
-        if (!$verified && $user->two_factor_enabled && !empty($user->telegram_id)) {
+        $totpOnly = (bool) $request->session()->get('2fa_totp_only', false);
+
+        // 2. Cek Telegram OTP (jika belum lolos TOTP, tidak dalam mode TOTP-only OIDC, dan metode Telegram aktif)
+        if (!$verified && !$totpOnly && $user->two_factor_enabled && !empty($user->telegram_id)) {
             $isExpired = $user->two_factor_expires_at && $user->two_factor_expires_at->isPast();
             if ($isExpired && !$user->totp_enabled) {
                 $user->update([
@@ -466,15 +480,26 @@ class AuthController extends Controller
 
         // Login the user
         $remember = $request->session()->get('2fa_remember', false);
-        $request->session()->forget(['2fa_user_id', '2fa_remember']);
+        $loginBrowser = $request->session()->get('2fa_login_browser');
+        $telegramWelcome = (bool) $request->session()->get('2fa_telegram_welcome', false);
+        $request->session()->forget([
+            '2fa_user_id',
+            '2fa_remember',
+            '2fa_totp_only',
+            '2fa_login_browser',
+            '2fa_telegram_welcome',
+        ]);
         Auth::login($user, $remember);
 
-        $this->recordLoginLog($request, $user->username, true);
+        $this->recordLoginLog($request, $user->username, true, $loginBrowser ?: null, $user->id);
 
         // Record login IP country
         $this->recordLoginCountry($user, $request);
 
         $request->session()->regenerate();
+        if ($telegramWelcome) {
+            $request->session()->flash('show_telegram_welcome_modal', true);
+        }
 
         $redirect = redirect()->intended(route('dashboard'));
         if ($usedRecoveryCode) {
