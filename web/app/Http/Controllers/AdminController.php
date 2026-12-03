@@ -3385,12 +3385,14 @@ class AdminController extends Controller
     public function settings()
     {
         $settings = \App\Models\BotSetting::all()->pluck('value', 'key')->toArray();
-        return view('admin.settings.index', compact('settings'));
+        $telegramOidcSummary = app(\App\Services\TelegramOidcService::class)->getAdminStatusSummary();
+        return view('admin.settings.index', compact('settings', 'telegramOidcSummary'));
     }
 
     public function updateSettings(Request $request)
     {
         $settings = $request->input('settings', []);
+        unset($settings[\App\Services\TelegramOidcService::DB_KEYS['client_secret']]);
         
         foreach ($settings as $key => $value) {
             \App\Models\BotSetting::updateOrCreate(
@@ -3459,6 +3461,87 @@ class AdminController extends Controller
         \Illuminate\Support\Facades\Cache::forget('nav:global_settings');
 
         return back()->with('success', __('Konfigurasi berhasil disimpan!'));
+    }
+
+    public function updateTelegramOidcSettings(Request $request, \App\Services\TelegramOidcService $oidc)
+    {
+        if ($request->boolean('reset_to_env')) {
+            $oidc->clearDatabaseOverrides();
+
+            \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
+                'action' => 'reset_telegram_oidc_settings',
+                'actor_id' => \Illuminate\Support\Facades\Auth::id(),
+                'entity_type' => 'setting',
+                'entity_id' => 0,
+                'detail' => 'Admin menghapus override Sign in with Telegram di DB (kembali mengikuti web/.env)',
+                'created_at' => now(),
+            ]);
+
+            return redirect(route('admin.settings.index') . '#telegram-oidc')
+                ->with('success', __('Override Sign in with Telegram di database dihapus. Sistem kini mengikuti web/.env.'));
+        }
+
+        $validated = $request->validate([
+            'auth_driver' => 'required|in:auto,oidc,bot_deeplink,both',
+            'client_id' => ['nullable', 'string', 'max:64', 'regex:/^\d*$/'],
+            'client_secret' => 'nullable|string|max:512',
+            'redirect_uri' => ['nullable', 'url', 'max:500', 'regex:/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/i'],
+            'scopes' => 'nullable|string|max:255',
+            'token_auth_method' => 'required|in:client_secret_basic,client_secret_post',
+            'allow_auto_register' => 'nullable|boolean',
+            'require_totp_2fa' => 'nullable|boolean',
+            'clear_db_secret' => 'nullable|boolean',
+        ], [
+            'client_id.regex' => __('Client ID harus berupa angka (ID numerik bot dari @BotFather).'),
+            'redirect_uri.regex' => __('Redirect URI harus diawali https:// (atau http://localhost untuk pengembangan).'),
+        ]);
+
+        $clearSecret = $request->boolean('clear_db_secret');
+        $newSecret = trim((string) ($validated['client_secret'] ?? ''));
+
+        $oidc->saveSettingsToDatabase([
+            'auth_driver' => $validated['auth_driver'],
+            'client_id' => $validated['client_id'] ?? '',
+            'client_secret' => $newSecret,
+            'redirect_uri' => $validated['redirect_uri'] ?? '',
+            'scopes' => $validated['scopes'] ?? '',
+            'token_auth_method' => $validated['token_auth_method'],
+            'allow_auto_register' => $request->boolean('allow_auto_register'),
+            'require_totp_2fa' => $request->boolean('require_totp_2fa'),
+        ], clearSecret: $clearSecret);
+
+        $secretNote = $clearSecret ? 'cleared_db' : ($newSecret !== '' ? 'updated_encrypted' : 'unchanged');
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
+            'action' => 'update_telegram_oidc_settings',
+            'actor_id' => \Illuminate\Support\Facades\Auth::id(),
+            'entity_type' => 'setting',
+            'entity_id' => 0,
+            'detail' => sprintf(
+                'Admin memperbarui Sign in with Telegram OIDC: driver=%s, client_id=%s, secret=%s, auto_register=%s, totp_2fa=%s',
+                $validated['auth_driver'],
+                ($validated['client_id'] ?? '') !== '' ? $validated['client_id'] : '(env/empty)',
+                $secretNote,
+                $request->boolean('allow_auto_register') ? '1' : '0',
+                $request->boolean('require_totp_2fa') ? '1' : '0'
+            ),
+            'created_at' => now(),
+        ]);
+
+        return redirect(route('admin.settings.index') . '#telegram-oidc')
+            ->with('success', __('Pengaturan Sign in with Telegram (OIDC) berhasil disimpan dan langsung aktif!'));
+    }
+
+    public function testTelegramOidcConnection(Request $request, \App\Services\TelegramOidcService $oidc)
+    {
+        $result = $oidc->testConnection();
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['success'] ? 200 : 422);
+        }
+
+        return redirect(route('admin.settings.index') . '#telegram-oidc')
+            ->with('telegram_oidc_test_result', $result)
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function uploadQris(Request $request)

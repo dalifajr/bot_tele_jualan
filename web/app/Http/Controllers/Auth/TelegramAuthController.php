@@ -149,7 +149,7 @@ class TelegramAuthController extends Controller
             return $this->completeOidcProfileLink($request, $sessionData, $profile);
         }
 
-        return $this->completeOidcLogin($request, $profile);
+        return $this->completeOidcLogin($request, $profile, $oidc);
     }
 
     /**
@@ -189,7 +189,7 @@ class TelegramAuthController extends Controller
      *
      * @param  array{telegram_id: int, username: ?string, full_name: string, picture: ?string}  $profile
      */
-    protected function completeOidcLogin(Request $request, array $profile)
+    protected function completeOidcLogin(Request $request, array $profile, TelegramOidcService $oidc)
     {
         $ip = $request->ip();
         $telegramId = $profile['telegram_id'];
@@ -229,7 +229,7 @@ class TelegramAuthController extends Controller
                 return redirect()->route('login')->with('error', __('Akun Anda telah disuspen.'));
             }
         } else {
-            if (!config('telegram.oidc.allow_auto_register', true)) {
+            if (!$oidc->allowAutoRegister()) {
                 $this->recordLoginLog($request, 'TG_ID:' . $telegramId, false, 'Telegram OIDC');
                 return redirect()->route('login')->with('error', __('Akun Telegram belum terdaftar. Silakan daftar terlebih dahulu lalu tautkan akun Telegram di halaman Profil.'));
             }
@@ -273,7 +273,7 @@ class TelegramAuthController extends Controller
         }
 
         // Enforce TOTP Authenticator 2FA when enabled (protects Admin/Seller accounts even on OIDC login)
-        if (config('telegram.oidc.require_totp_2fa', true) && $user->totp_enabled && !empty($user->totp_secret)) {
+        if ($oidc->requireTotp2fa() && $user->totp_enabled && !empty($user->totp_secret)) {
             $request->session()->put([
                 '2fa_user_id' => $user->id,
                 '2fa_remember' => true,

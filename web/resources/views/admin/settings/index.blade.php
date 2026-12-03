@@ -69,6 +69,16 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold px-4 py-3 d-flex align-items-center gap-1" id="telegram-oidc-tab" data-bs-toggle="tab" data-bs-target="#telegram-oidc" type="button" role="tab" onclick="switchSettingsTab('telegram-oidc', event)">
+                    <i class="fab fa-telegram me-1 text-primary"></i>{{ __('Sign in with Telegram') }}
+                    @if(($telegramOidcSummary['effective_mode'] ?? '') === 'oidc')
+                        <span class="badge bg-success rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('OIDC') }}</span>
+                    @elseif(($telegramOidcSummary['effective_mode'] ?? '') === 'misconfigured')
+                        <span class="badge bg-danger rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('BELUM LENGKAP') }}</span>
+                    @endif
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link fw-bold px-4 py-3" id="utils-tab" data-bs-toggle="tab" data-bs-target="#utils" type="button" role="tab" onclick="switchSettingsTab('utils', event)">
                     <i class="fas fa-tools me-2"></i>{{ __('Utilitas') }}
                 </button>
@@ -607,6 +617,254 @@
                     </div>
                 </div>
             </div>
+
+            {{-- TAB: SIGN IN WITH TELEGRAM (OIDC) --}}
+            <div class="tab-pane fade" id="telegram-oidc" role="tabpanel">
+                @php
+                    $oidcSum = $telegramOidcSummary ?? [];
+                    $oidcMode = $oidcSum['effective_mode'] ?? 'bot_deeplink';
+                    $oidcSourceLabel = match($oidcSum['source'] ?? 'none') {
+                        'database' => __('Database (Konfigurasi Sistem)'),
+                        'env' => __('File web/.env'),
+                        'database+env' => __('Database + web/.env (Tersinkron)'),
+                        default => __('Belum Dikonfigurasi'),
+                    };
+                @endphp
+
+                {{-- Status Banner --}}
+                @if($oidcMode === 'oidc')
+                    <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                                <i class="fab fa-telegram-plane"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-success">{{ __('SIGN IN WITH TELEGRAM (OIDC) AKTIF') }}</h6>
+                                <small class="text-secondary">{{ __('Login & penautan Telegram memakai protokol resmi OAuth 2.0 / OIDC + PKCE. Sumber:') }} <strong>{{ $oidcSourceLabel }}</strong></small>
+                            </div>
+                        </div>
+                        <span class="badge bg-success px-3 py-2 rounded-pill fw-bold">{{ __('OIDC AKTIF') }}</span>
+                    </div>
+                @elseif($oidcMode === 'misconfigured')
+                    <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-danger">{{ __('OIDC DIPILIH TETAPI KREDENSIAL BELUM LENGKAP') }}</h6>
+                                <small class="text-secondary">{{ __('Lengkapi Client ID dan Client Secret dari @BotFather agar pengguna dapat login via Sign in with Telegram.') }}</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-danger px-3 py-2 rounded-pill fw-bold">{{ __('PERLU KONFIGURASI') }}</span>
+                    </div>
+                @else
+                    <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-warning-emphasis">{{ __('MODE FALLBACK: BOT DEEP-LINK KONVENSIONAL') }}</h6>
+                                <small class="text-secondary">{{ __('Isi Client ID & Client Secret dari @BotFather di bawah untuk mengaktifkan Sign in with Telegram 1-klik (OIDC).') }}</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold">{{ __('FALLBACK') }}</span>
+                    </div>
+                @endif
+
+                {{-- Panduan Copy-Paste @BotFather --}}
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-1"><i class="fas fa-key text-primary me-2"></i>{{ __('Nilai Wajib untuk @BotFather (Bot Settings → Login Widget)') }}</h6>
+                        <p class="text-muted small mb-3">{{ __('Salin kedua nilai berikut persis ke pengaturan Login Widget di @BotFather. Pastikan Trusted Origin selalu menyertakan skema https:// agar tidak ditandai merah.') }}</p>
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label small fw-bold">{{ __('Redirect URI (Must match exactly)') }}</label>
+                                <div class="input-group">
+                                    <input type="text" id="oidcCopyRedirectUri" class="form-control font-monospace small" value="{{ $oidcSum['redirect_uri_effective'] ?? route('auth.telegram.oidc.callback') }}" readonly>
+                                    <button type="button" class="btn btn-outline-primary fw-semibold" onclick="copyListenerValue('oidcCopyRedirectUri', 'Redirect URI')">
+                                        <i class="fas fa-copy me-1"></i>{{ __('Salin') }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold">{{ __('Trusted Origin') }}</label>
+                                <div class="input-group">
+                                    <input type="text" id="oidcCopyTrustedOrigin" class="form-control font-monospace small" value="{{ $oidcSum['trusted_origin'] ?? url('/') }}" readonly>
+                                    <button type="button" class="btn btn-outline-primary fw-semibold" onclick="copyListenerValue('oidcCopyTrustedOrigin', 'Trusted Origin')">
+                                        <i class="fas fa-copy me-1"></i>{{ __('Salin') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Form Konfigurasi Sign in with Telegram (OIDC) --}}
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-1"><i class="fab fa-telegram text-primary me-2"></i>{{ __('Pengaturan Sign in with Telegram (OIDC)') }}</h5>
+                                <p class="text-muted small mb-0">{{ __('Pengaturan disimpan aman di database (Client Secret terenkripsi) dan langsung berlaku tanpa restart. Anda juga dapat mengelolanya dari SSH melalui command:') }} <code>jualan telegram-login-config</code></p>
+                            </div>
+                        </div>
+
+                        @if($errors->hasAny(['auth_driver', 'client_id', 'client_secret', 'redirect_uri', 'scopes', 'token_auth_method']))
+                            <div class="alert alert-danger rounded-3 small mb-3">
+                                <ul class="mb-0 ps-3">
+                                    @foreach(['auth_driver', 'client_id', 'client_secret', 'redirect_uri', 'scopes', 'token_auth_method'] as $errField)
+                                        @foreach($errors->get($errField) as $errMsg)
+                                            <li>{{ $errMsg }}</li>
+                                        @endforeach
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('admin.settings.telegram-oidc.update') }}" method="POST" id="formTelegramOidc">
+                            @csrf
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">{{ __('Mode Autentikasi Telegram (Driver)') }}</label>
+                                    <select name="auth_driver" class="form-select" required>
+                                        @php $curDriver = old('auth_driver', $oidcSum['driver'] ?? 'auto'); @endphp
+                                        <option value="auto" {{ $curDriver === 'auto' ? 'selected' : '' }}>{{ __('Auto (OIDC jika terisi, fallback Bot Deep-Link) — Rekomendasi') }}</option>
+                                        <option value="oidc" {{ $curDriver === 'oidc' ? 'selected' : '' }}>{{ __('OIDC Saja (Sign in with Telegram resmi)') }}</option>
+                                        <option value="both" {{ $curDriver === 'both' ? 'selected' : '' }}>{{ __('OIDC Utama + Tampilkan Link Fallback Bot') }}</option>
+                                        <option value="bot_deeplink" {{ $curDriver === 'bot_deeplink' ? 'selected' : '' }}>{{ __('Bot Deep-Link Konvensional Saja') }}</option>
+                                    </select>
+                                    <div class="form-text small">{{ __('Telegram Mini App (initData) tetap berjalan otomatis di semua mode.') }}</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">{{ __('Metode Autentikasi Token Endpoint') }}</label>
+                                    @php $curTokenMethod = old('token_auth_method', $oidcSum['token_auth_method'] ?? 'client_secret_basic'); @endphp
+                                    <select name="token_auth_method" class="form-select" required>
+                                        <option value="client_secret_basic" {{ $curTokenMethod === 'client_secret_basic' ? 'selected' : '' }}>client_secret_basic ({{ __('HTTP Basic Auth — Default') }})</option>
+                                        <option value="client_secret_post" {{ $curTokenMethod === 'client_secret_post' ? 'selected' : '' }}>client_secret_post ({{ __('POST Form Body') }})</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-5">
+                                    <label class="form-label fw-bold small">{{ __('Client ID (Bot ID Numerik)') }}</label>
+                                    <input type="text" name="client_id" class="form-control font-monospace" inputmode="numeric" value="{{ old('client_id', $oidcSum['client_id'] ?? '') }}" placeholder="Contoh: 8710350745">
+                                    <div class="form-text small">{{ __('Salin Client ID dari menu Login Widget di @BotFather.') }}</div>
+                                </div>
+
+                                <div class="col-md-7">
+                                    <label class="form-label fw-bold small d-flex align-items-center justify-content-between">
+                                        <span>{{ __('Client Secret') }}</span>
+                                        @if($oidcSum['has_client_secret'] ?? false)
+                                            <span class="badge bg-success-subtle text-success fw-semibold">
+                                                <i class="fas fa-lock me-1"></i>{{ __('Tersimpan:') }} {{ $oidcSum['client_secret_masked'] ?? '••••••' }} ({{ $oidcSum['client_secret_source'] ?? '' }})
+                                            </span>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary fw-semibold">{{ __('Belum diisi') }}</span>
+                                        @endif
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" name="client_secret" id="oidcClientSecretInput" class="form-control font-monospace" autocomplete="new-password" placeholder="{{ ($oidcSum['has_client_secret'] ?? false) ? __('Kosongkan jika tetap memakai Client Secret tersimpan...') : __('Tempel Client Secret dari @BotFather...') }}">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="toggleSecretVisibility('oidcClientSecretInput', 'oidcSecretEyeIcon')" title="{{ __('Tampilkan / Sembunyikan') }}">
+                                            <i class="fas fa-eye" id="oidcSecretEyeIcon"></i>
+                                        </button>
+                                    </div>
+                                    @if($oidcSum['has_db_secret'] ?? false)
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" name="clear_db_secret" value="1" id="clearDbSecretCheck">
+                                            <label class="form-check-label small text-danger" for="clearDbSecretCheck">{{ __('Hapus Client Secret yang tersimpan di database (kembali pakai .env jika ada)') }}</label>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-7">
+                                    <label class="form-label fw-bold small">{{ __('Custom Redirect URI (Opsional)') }}</label>
+                                    <input type="url" name="redirect_uri" class="form-control font-monospace small" value="{{ old('redirect_uri', $oidcSum['redirect_uri_configured'] ?? '') }}" placeholder="{{ $oidcSum['default_redirect_uri'] ?? route('auth.telegram.oidc.callback') }}">
+                                    <div class="form-text small">{{ __('Kosongkan agar otomatis mengikuti URL callback domain aktif di atas.') }}</div>
+                                </div>
+
+                                <div class="col-md-5">
+                                    <label class="form-label fw-bold small">{{ __('OIDC Scopes') }}</label>
+                                    <input type="text" name="scopes" class="form-control font-monospace small" value="{{ old('scopes', $oidcSum['scopes'] ?? 'openid profile telegram:bot_access') }}" placeholder="openid profile telegram:bot_access">
+                                    <div class="form-text small">{{ __('Scope telegram:bot_access memudahkan izin notifikasi bot otomatis.') }}</div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="bg-body-tertiary p-3 rounded-4 border h-100">
+                                        <div class="form-check form-switch d-flex align-items-center justify-content-between ps-0">
+                                            <label class="form-check-label fw-bold small flex-grow-1" for="toggleOidcAutoRegister" style="cursor: pointer;">
+                                                <span>{{ __('Izinkan Auto-Register User Baru') }}</span>
+                                                <small class="text-muted fw-normal d-block mt-1">{{ __('Pengunjung baru yang login via Sign in with Telegram otomatis dibuatkan akun customer (anti-ATO & anti-spam IP tetap aktif).') }}</small>
+                                            </label>
+                                            <input type="hidden" name="allow_auto_register" value="0">
+                                            <input class="form-check-input ms-3 fs-5" type="checkbox" role="switch" id="toggleOidcAutoRegister" name="allow_auto_register" value="1" {{ old('allow_auto_register', ($oidcSum['allow_auto_register'] ?? true) ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="bg-body-tertiary p-3 rounded-4 border h-100">
+                                        <div class="form-check form-switch d-flex align-items-center justify-content-between ps-0">
+                                            <label class="form-check-label fw-bold small flex-grow-1" for="toggleOidcTotp" style="cursor: pointer;">
+                                                <span>{{ __('Wajibkan 2FA TOTP Authenticator') }}</span>
+                                                <small class="text-muted fw-normal d-block mt-1">{{ __('Jika akun mengaktifkan Google Authenticator / Authy, tetap minta kode 6-digit TOTP setelah login Telegram OIDC.') }}</small>
+                                            </label>
+                                            <input type="hidden" name="require_totp_2fa" value="0">
+                                            <input class="form-check-input ms-3 fs-5" type="checkbox" role="switch" id="toggleOidcTotp" name="require_totp_2fa" value="1" {{ old('require_totp_2fa', ($oidcSum['require_totp_2fa'] ?? true) ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <button type="button" id="btnTestTelegramOidc" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold" onclick="runTelegramOidcTest()">
+                                    <i class="fas fa-stethoscope me-1"></i>{{ __('Tes Koneksi OIDC & JWKS') }}
+                                </button>
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                    <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan Sign in with Telegram') }}
+                                </button>
+                            </div>
+                        </form>
+
+                        {{-- Hasil Tes Koneksi Live --}}
+                        <div id="oidcTestResultBox" class="mt-4 {{ session('telegram_oidc_test_result') ? '' : 'd-none' }}">
+                            @if(session('telegram_oidc_test_result'))
+                                @php $tr = session('telegram_oidc_test_result'); @endphp
+                                <div class="alert {{ !empty($tr['success']) ? 'alert-success' : 'alert-warning' }} border-0 rounded-4 mb-0">
+                                    <div class="fw-bold mb-2">{{ $tr['message'] ?? '' }}</div>
+                                    <ul class="mb-0 small ps-3">
+                                        @foreach($tr['checks'] ?? [] as $chk)
+                                            <li>
+                                                <span class="fw-semibold {{ !empty($chk['ok']) ? 'text-success' : 'text-danger' }}">{{ !empty($chk['ok']) ? '[OK]' : '[GAGAL]' }} {{ $chk['label'] }}:</span>
+                                                {{ $chk['detail'] }}
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
+
+                        @if(($oidcSum['source'] ?? 'none') === 'database' || ($oidcSum['source'] ?? 'none') === 'database+env')
+                            <hr class="my-4 opacity-25">
+                            <form action="{{ route('admin.settings.telegram-oidc.update') }}" method="POST" onsubmit="return confirm('{{ __('Hapus semua override Sign in with Telegram di database agar kembali mengikuti web/.env?') }}')">
+                                @csrf
+                                <input type="hidden" name="reset_to_env" value="1">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                    <i class="fas fa-undo me-1"></i>{{ __('Reset Override DB (Gunakan Nilai web/.env)') }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -741,6 +999,45 @@
             input.type = 'password';
             icon.classList.remove('fa-eye-slash');
             icon.classList.add('fa-eye');
+        }
+    }
+
+    async function runTelegramOidcTest() {
+        const btn = document.getElementById('btnTestTelegramOidc');
+        const box = document.getElementById('oidcTestResultBox');
+        if (!btn || !box) return;
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menguji koneksi...") }}';
+        box.classList.remove('d-none');
+        box.innerHTML = '<div class="alert alert-info border-0 rounded-4 mb-0 small"><i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menghubungi oauth.telegram.org & memvalidasi kunci RSA JWKS...") }}</div>';
+
+        try {
+            const resp = await fetch('{{ route("admin.settings.telegram-oidc.test") }}', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            });
+            const data = await resp.json();
+            const checks = Array.isArray(data.checks) ? data.checks : [];
+            const itemsHtml = checks.map(c => {
+                const cls = c.ok ? 'text-success' : 'text-danger';
+                const badge = c.ok ? '[OK]' : '[GAGAL]';
+                return `<li><span class="fw-semibold ${cls}">${badge} ${escapeHtml(String(c.label || ''))}:</span> ${escapeHtml(String(c.detail || ''))}</li>`;
+            }).join('');
+
+            box.innerHTML = `<div class="alert ${data.success ? 'alert-success' : 'alert-warning'} border-0 rounded-4 mb-0">
+                <div class="fw-bold mb-2">${escapeHtml(String(data.message || ''))}</div>
+                <ul class="mb-0 small ps-3">${itemsHtml}</ul>
+            </div>`;
+        } catch (err) {
+            box.innerHTML = `<div class="alert alert-danger border-0 rounded-4 mb-0 small">{{ __("Gagal menjalankan tes koneksi OIDC:") }} ${escapeHtml(String(err.message || err))}</div>`;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
         }
     }
 </script>

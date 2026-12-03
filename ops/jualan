@@ -102,6 +102,10 @@ Commands:
                Configure/change website domain + SSL
   turnstile-config
                Configure Cloudflare Turnstile captcha keys for website
+  telegram-login-config
+               Configure official Sign in with Telegram (OAuth 2.0 / OIDC)
+  telegram-login-status
+               Show Sign in with Telegram (OIDC) status & test JWKS connection
   reset-password [username]
                Reset password for a website admin user
   toggle-bot-commands
@@ -278,6 +282,181 @@ configure_turnstile() {
   echo ""
   echo "Turnstile key berhasil disimpan ke web/.env"
   echo "Restart website agar perubahan aktif: jualan website-restart"
+}
+
+set_web_env_var() {
+  local env_path="$1"
+  local key="$2"
+  local raw_value="$3"
+
+  php -r '
+    $file = $argv[1];
+    $key = $argv[2];
+    $val = $argv[3];
+    $needsQuotes = preg_match("/[\s#\"\\x27]/", $val) === 1;
+    $formatted = $needsQuotes ? ("\"" . str_replace(["\\", "\""], ["\\\\", "\\\""], $val) . "\"") : $val;
+    $line = $key . "=" . $formatted;
+    $content = is_file($file) ? file_get_contents($file) : "";
+    $pattern = "/^" . preg_quote($key, "/") . "=.*/m";
+    if (preg_match($pattern, $content)) {
+        $content = preg_replace_callback($pattern, fn () => $line, $content, 1);
+    } else {
+        if ($content !== "" && !str_ends_with($content, "\n")) {
+            $content .= "\n";
+        }
+        $content .= $line . "\n";
+    }
+    file_put_contents($file, $content);
+  ' "${env_path}" "${key}" "${raw_value}"
+}
+
+get_web_env_var() {
+  local env_path="$1"
+  local key="$2"
+  if [[ ! -f "${env_path}" ]]; then
+    return 0
+  fi
+  php -r '
+    $file = $argv[1];
+    $key = $argv[2];
+    $content = is_file($file) ? file_get_contents($file) : "";
+    if (preg_match("/^" . preg_quote($key, "/") . "=(.*)$/m", $content, $m)) {
+        $val = trim($m[1]);
+        if (strlen($val) >= 2 && (($val[0] === "\"" && str_ends_with($val, "\"")) || ($val[0] === "\x27" && str_ends_with($val, "\x27")))) {
+            $val = substr($val, 1, -1);
+        }
+        echo $val;
+    }
+  ' "${env_path}" "${key}"
+}
+
+configure_telegram_login() {
+  local WEB_DIR="${PROJECT_DIR}/web"
+  local WEB_ENV="${WEB_DIR}/.env"
+
+  if [[ ! -f "${WEB_ENV}" || ! -f "${WEB_DIR}/artisan" ]]; then
+    echo "File web/.env atau web/artisan tidak ditemukan. Jalankan 'jualan install-website' terlebih dahulu." >&2
+    exit 1
+  fi
+
+  local cur_driver cur_client_id cur_client_secret cur_redirect_uri cur_scopes cur_token_method cur_auto_reg cur_totp
+  cur_driver="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_AUTH_DRIVER")"
+  cur_client_id="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_CLIENT_ID")"
+  cur_client_secret="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_CLIENT_SECRET")"
+  cur_redirect_uri="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_REDIRECT_URI")"
+  cur_scopes="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_SCOPES")"
+  cur_token_method="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_TOKEN_AUTH_METHOD")"
+  cur_auto_reg="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_ALLOW_AUTO_REGISTER")"
+  cur_totp="$(get_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_REQUIRE_TOTP_2FA")"
+
+  local web_domain=""
+  web_domain="$(get_web_env_var "${WEB_ENV}" "WEBSITE_DOMAIN")"
+  if [[ -z "${web_domain}" && -f "${ENV_FILE}" ]]; then
+    web_domain="$(grep -E "^WEBSITE_DOMAIN=" "${ENV_FILE}" | cut -d'=' -f2- | tr -d ' "' || echo "")"
+  fi
+  web_domain="${web_domain#https://}"
+  web_domain="${web_domain#http://}"
+  web_domain="${web_domain%%/*}"
+
+  local suggested_redirect=""
+  local suggested_origin=""
+  if [[ -n "${web_domain}" ]]; then
+    suggested_redirect="https://${web_domain}/auth/telegram/oidc/callback"
+    suggested_origin="https://${web_domain}"
+  fi
+
+  echo "=== Konfigurasi Sign in with Telegram (OAuth 2.0 / OIDC) ==="
+  echo "Ambil Client ID & Client Secret dari: @BotFather -> /mybots -> Bot Settings -> Login Widget"
+  if [[ -n "${suggested_redirect}" ]]; then
+    echo ""
+    echo "Nilai yang wajib didaftarkan di @BotFather:"
+    echo "  - Redirect URI   : ${suggested_redirect}"
+    echo "  - Trusted Origin : ${suggested_origin}"
+  fi
+  echo ""
+  echo "(Tekan Enter pada kolom mana saja untuk mempertahankan nilai saat ini)"
+  echo ""
+
+  local secret_hint="<belum diisi>"
+  if [[ -n "${cur_client_secret}" ]]; then
+    secret_hint="tersimpan (****)"
+  fi
+
+  local in_driver in_client_id in_client_secret in_redirect_uri in_scopes in_token_method in_auto_reg in_totp
+  read -r -p "Mode Driver [auto|oidc|both|bot_deeplink] (${cur_driver:-auto}): " in_driver
+  read -r -p "Client ID numerik (${cur_client_id:-<kosong>}): " in_client_id
+  read -r -s -p "Client Secret (${secret_hint}): " in_client_secret
+  echo ""
+  read -r -p "Redirect URI (${cur_redirect_uri:-${suggested_redirect:-otomatis}}): " in_redirect_uri
+  read -r -p "OIDC Scopes (${cur_scopes:-openid profile telegram:bot_access}): " in_scopes
+  read -r -p "Token Auth Method [client_secret_basic|client_secret_post] (${cur_token_method:-client_secret_basic}): " in_token_method
+  read -r -p "Izinkan Auto-Register User Baru? [true/false] (${cur_auto_reg:-true}): " in_auto_reg
+  read -r -p "Wajibkan 2FA TOTP Authenticator? [true/false] (${cur_totp:-true}): " in_totp
+
+  local final_driver="${in_driver:-${cur_driver:-auto}}"
+  case "${final_driver}" in
+    auto|oidc|both|bot_deeplink) ;;
+    *)
+      echo "Mode Driver tidak valid: '${final_driver}'. Pilihan: auto, oidc, both, bot_deeplink." >&2
+      exit 1
+      ;;
+  esac
+
+  local final_client_id="${in_client_id:-${cur_client_id}}"
+  if [[ -n "${final_client_id}" && ! "${final_client_id}" =~ ^[0-9]+$ ]]; then
+    echo "Client ID harus berupa angka (ID numerik bot dari @BotFather)." >&2
+    exit 1
+  fi
+
+  local final_client_secret="${in_client_secret:-${cur_client_secret}}"
+  local final_redirect_uri="${in_redirect_uri:-${cur_redirect_uri:-${suggested_redirect}}}"
+  if [[ -n "${final_redirect_uri}" && ! "${final_redirect_uri}" =~ ^https:// && ! "${final_redirect_uri}" =~ ^http://(localhost|127\.0\.0\.1) ]]; then
+    echo "Redirect URI harus diawali https:// (atau http://localhost)." >&2
+    exit 1
+  fi
+
+  local final_scopes="${in_scopes:-${cur_scopes:-openid profile telegram:bot_access}}"
+  local final_token_method="${in_token_method:-${cur_token_method:-client_secret_basic}}"
+  case "${final_token_method}" in
+    client_secret_basic|client_secret_post) ;;
+    *)
+      echo "Token Auth Method tidak valid: '${final_token_method}'." >&2
+      exit 1
+      ;;
+  esac
+
+  local final_auto_reg="${in_auto_reg:-${cur_auto_reg:-true}}"
+  local final_totp="${in_totp:-${cur_totp:-true}}"
+
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_AUTH_DRIVER" "${final_driver}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_CLIENT_ID" "${final_client_id}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_CLIENT_SECRET" "${final_client_secret}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_REDIRECT_URI" "${final_redirect_uri}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_SCOPES" "${final_scopes}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_TOKEN_AUTH_METHOD" "${final_token_method}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_ALLOW_AUTO_REGISTER" "${final_auto_reg}"
+  set_web_env_var "${WEB_ENV}" "TELEGRAM_OIDC_REQUIRE_TOTP_2FA" "${final_totp}"
+
+  echo ""
+  echo "Menyinkronkan web/.env ke database (bot_settings terenkripsi) & membersihkan cache..."
+  php "${WEB_DIR}/artisan" config:clear >/dev/null 2>&1 || true
+  php "${WEB_DIR}/artisan" telegram:oidc-config --sync-from-env
+
+  echo ""
+  local run_test
+  read -r -p "Jalankan tes koneksi OIDC & JWKS sekarang? (Y/n): " run_test
+  if [[ -z "${run_test}" || "${run_test}" =~ ^[Yy]$ ]]; then
+    php "${WEB_DIR}/artisan" telegram:oidc-config --test || true
+  fi
+}
+
+status_telegram_login() {
+  local WEB_DIR="${PROJECT_DIR}/web"
+  if [[ ! -f "${WEB_DIR}/artisan" ]]; then
+    echo "Laravel project tidak ditemukan di ${WEB_DIR}." >&2
+    exit 1
+  fi
+  php "${WEB_DIR}/artisan" telegram:oidc-config --status --test || true
 }
 
 uninstall_bot() {
@@ -593,6 +772,11 @@ menu() {
     bot_cmd_status="NONAKTIF (MIGRASI KE WEB)"
   fi
 
+  local tg_oidc_status="FALLBACK"
+  if [[ -f "${PROJECT_DIR}/web/.env" ]] && grep -qE "^TELEGRAM_OIDC_CLIENT_ID=[0-9]+" "${PROJECT_DIR}/web/.env" && grep -qE "^TELEGRAM_OIDC_CLIENT_SECRET=.+" "${PROJECT_DIR}/web/.env"; then
+    tg_oidc_status="OIDC SIAP"
+  fi
+
   cat <<EOF
 Panel Jualan
 1) start
@@ -618,6 +802,8 @@ Panel Jualan
 21) uninstall bot service
 22) toggle-bot-commands [Status: ${bot_cmd_status}]
 23) bot-commands-status (Cek prasyarat & status migrasi)
+24) telegram-login-config [Sign in with Telegram: ${tg_oidc_status}]
+25) telegram-login-status (Status & tes koneksi OIDC/JWKS)
 0) keluar
 EOF
   read -r -p "Pilih menu: " choice
@@ -645,6 +831,8 @@ EOF
     21) uninstall_bot ;;
     22) toggle_bot_commands_cmd ;;
     23) status_bot_commands_cmd ;;
+    24) configure_telegram_login ;;
+    25) status_telegram_login ;;
     0) exit 0 ;;
     *) echo "Pilihan tidak valid." ;;
   esac
@@ -671,6 +859,8 @@ case "${cmd}" in
   website-logs) website_logs_cmd ;;
   website-domain) website_domain_cmd "${2:-}" ;;
   turnstile-config) configure_turnstile ;;
+  telegram-login-config) configure_telegram_login ;;
+  telegram-login-status) status_telegram_login ;;
   reset-password) reset_admin_password "${2:-}" ;;
   uninstall-website) sudo bash "${WEBSITE_SCRIPT}" uninstall ;;
   uninstall) uninstall_bot ;;

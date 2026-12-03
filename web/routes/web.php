@@ -352,6 +352,8 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         
         Route::get('/settings', [\App\Http\Controllers\AdminController::class, 'settings'])->name('settings.index');
         Route::post('/settings', [\App\Http\Controllers\AdminController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/settings/telegram-oidc', [\App\Http\Controllers\AdminController::class, 'updateTelegramOidcSettings'])->name('settings.telegram-oidc.update');
+        Route::post('/settings/telegram-oidc/test', [\App\Http\Controllers\AdminController::class, 'testTelegramOidcConnection'])->name('settings.telegram-oidc.test');
         Route::post('/settings/qris', [\App\Http\Controllers\AdminController::class, 'uploadQris'])->name('settings.qris.upload');
         Route::delete('/settings/qris', [\App\Http\Controllers\AdminController::class, 'deleteQris'])->name('settings.qris.delete');
         Route::get('/settings/qris/image', [\App\Http\Controllers\AdminController::class, 'showQrisImage'])->name('settings.qris.image');

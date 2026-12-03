@@ -692,4 +692,191 @@ class TelegramOidcAuthTest extends TestCase
         $resp->assertRedirect();
         $this->assertStringStartsWith('https://t.me/FallbackStoreBot?start=weblogin_', (string) $resp->headers->get('Location'));
     }
+
+    public function test_admin_can_save_oidc_settings_from_web_with_encrypted_secret_and_immediate_activation(): void
+    {
+        config([
+            'telegram.auth_driver' => 'auto',
+            'telegram.oidc.client_id' => '',
+            'telegram.oidc.client_secret' => '',
+        ]);
+
+        $admin = User::forceCreate([
+            'telegram_id' => 100001,
+            'username' => 'oidc_cfg_admin',
+            'full_name' => 'OIDC Config Admin',
+            'email' => 'oidcadm@example.com',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'is_suspended' => false,
+        ]);
+
+        $plainSecret = 'qgkfTJ5U7D6IFKLdCyUkAgY84sEVREeuc5xG3juN6AowTest';
+
+        $resp = $this->actingAs($admin)->post(route('admin.settings.telegram-oidc.update'), [
+            'auth_driver' => 'auto',
+            'client_id' => '8710350745',
+            'client_secret' => $plainSecret,
+            'redirect_uri' => 'https://belajaridn.id/auth/telegram/oidc/callback',
+            'scopes' => 'openid profile telegram:bot_access',
+            'token_auth_method' => 'client_secret_basic',
+            'allow_auto_register' => '1',
+            'require_totp_2fa' => '0',
+        ]);
+
+        $resp->assertRedirect(route('admin.settings.index') . '#telegram-oidc');
+        $resp->assertSessionHas('success');
+
+        $storedSecret = BotSetting::where('key', TelegramOidcService::DB_KEYS['client_secret'])->value('value');
+        $this->assertNotNull($storedSecret);
+        $this->assertStringStartsWith(TelegramOidcService::SECRET_PREFIX, $storedSecret);
+        $this->assertStringNotContainsString($plainSecret, $storedSecret, 'Client secret must never be stored plaintext in bot_settings.');
+
+        $svc = app(TelegramOidcService::class);
+        $this->assertTrue($svc->isConfigured());
+        $this->assertTrue($svc->shouldUseOidc());
+        $this->assertSame('8710350745', $svc->clientId());
+        $this->assertSame($plainSecret, $svc->clientSecret());
+        $this->assertTrue($svc->allowAutoRegister());
+        $this->assertFalse($svc->requireTotp2fa());
+
+        // Settings page renders cleanly without exposing plaintext secret
+        $settingsPage = $this->actingAs($admin)->get(route('admin.settings.index'));
+        $settingsPage->assertOk();
+        $settingsPage->assertSee('Sign in with Telegram');
+        $settingsPage->assertSee('8710350745');
+        $settingsPage->assertDontSee($plainSecret);
+    }
+
+    public function test_admin_updating_oidc_settings_with_empty_secret_preserves_existing_secret_and_can_reset(): void
+    {
+        $admin = User::forceCreate([
+            'telegram_id' => 100002,
+            'username' => 'oidc_keep_admin',
+            'full_name' => 'OIDC Keep Admin',
+            'email' => 'oidckeep@example.com',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'is_suspended' => false,
+        ]);
+
+        $svc = app(TelegramOidcService::class);
+        $svc->saveSettingsToDatabase([
+            'auth_driver' => 'oidc',
+            'client_id' => '8710350745',
+            'client_secret' => 'initial-encrypted-secret-999',
+            'token_auth_method' => 'client_secret_basic',
+        ]);
+
+        // Submit update leaving client_secret empty -> existing DB secret must be preserved
+        $resp = $this->actingAs($admin)->post(route('admin.settings.telegram-oidc.update'), [
+            'auth_driver' => 'both',
+            'client_id' => '8710350745',
+            'client_secret' => '',
+            'scopes' => 'openid profile',
+            'token_auth_method' => 'client_secret_post',
+            'allow_auto_register' => '0',
+            'require_totp_2fa' => '1',
+        ]);
+        $resp->assertRedirect(route('admin.settings.index') . '#telegram-oidc');
+
+        $this->assertSame('both', $svc->driver());
+        $this->assertSame('initial-encrypted-secret-999', $svc->clientSecret());
+        $this->assertSame('client_secret_post', $svc->tokenAuthMethod());
+        $this->assertFalse($svc->allowAutoRegister());
+
+        // Reset DB overrides -> falls back to config/.env
+        $resetResp = $this->actingAs($admin)->post(route('admin.settings.telegram-oidc.update'), [
+            'reset_to_env' => '1',
+        ]);
+        $resetResp->assertRedirect(route('admin.settings.index') . '#telegram-oidc');
+        $this->assertDatabaseMissing('bot_settings', ['key' => TelegramOidcService::DB_KEYS['client_secret']]);
+        $this->assertSame($this->clientSecret, $svc->clientSecret());
+    }
+
+    public function test_non_admin_cannot_update_or_test_telegram_oidc_settings(): void
+    {
+        $customer = User::forceCreate([
+            'telegram_id' => 100003,
+            'username' => 'normal_buyer',
+            'full_name' => 'Normal Buyer',
+            'email' => 'buyer@example.com',
+            'password' => Hash::make('BuyerPass123!'),
+            'role' => 'customer',
+            'is_suspended' => false,
+        ]);
+
+        $r1 = $this->actingAs($customer)->post(route('admin.settings.telegram-oidc.update'), [
+            'auth_driver' => 'oidc',
+            'client_id' => '111',
+            'client_secret' => 'hacked',
+            'token_auth_method' => 'client_secret_basic',
+        ]);
+        $this->assertNotEquals(200, $r1->getStatusCode());
+        $this->assertDatabaseMissing('bot_settings', ['key' => TelegramOidcService::DB_KEYS['client_id']]);
+
+        $r2 = $this->actingAs($customer)->postJson(route('admin.settings.telegram-oidc.test'));
+        $this->assertContains($r2->getStatusCode(), [302, 403]);
+    }
+
+    public function test_admin_test_oidc_connection_endpoint_validates_discovery_and_jwks(): void
+    {
+        $admin = User::forceCreate([
+            'telegram_id' => 100004,
+            'username' => 'oidc_test_admin',
+            'full_name' => 'OIDC Test Admin',
+            'email' => 'oidctest@example.com',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'is_suspended' => false,
+        ]);
+
+        $rsa = $this->generateRsaKeyPair('kid-diag-1');
+
+        Http::fake([
+            'https://oauth.telegram.org/.well-known/openid-configuration' => Http::response([
+                'issuer' => 'https://oauth.telegram.org',
+                'authorization_endpoint' => 'https://oauth.telegram.org/auth',
+                'token_endpoint' => 'https://oauth.telegram.org/token',
+                'jwks_uri' => 'https://oauth.telegram.org/.well-known/jwks.json',
+            ], 200),
+            'https://oauth.telegram.org/.well-known/jwks.json' => Http::response([
+                'keys' => [$rsa['jwk']],
+            ], 200),
+        ]);
+
+        $resp = $this->actingAs($admin)->postJson(route('admin.settings.telegram-oidc.test'));
+        $resp->assertOk();
+        $resp->assertJson(['success' => true]);
+        $checks = $resp->json('checks');
+        $this->assertCount(5, $checks);
+        foreach ($checks as $check) {
+            $this->assertTrue($check['ok'], 'Expected OIDC diagnostic check to pass: ' . ($check['label'] ?? ''));
+        }
+    }
+
+    public function test_artisan_telegram_oidc_config_command_syncs_from_env_and_tests_jwks(): void
+    {
+        $rsa = $this->generateRsaKeyPair('kid-cli-1');
+
+        Http::fake([
+            'https://oauth.telegram.org/.well-known/openid-configuration' => Http::response([
+                'issuer' => 'https://oauth.telegram.org',
+            ], 200),
+            'https://oauth.telegram.org/.well-known/jwks.json' => Http::response([
+                'keys' => [$rsa['jwk']],
+            ], 200),
+        ]);
+
+        $this->artisan('telegram:oidc-config', [
+            '--sync-from-env' => true,
+            '--status' => true,
+            '--test' => true,
+        ])->assertSuccessful();
+
+        $storedSecret = BotSetting::where('key', TelegramOidcService::DB_KEYS['client_secret'])->value('value');
+        $this->assertNotNull($storedSecret);
+        $this->assertStringStartsWith(TelegramOidcService::SECRET_PREFIX, $storedSecret);
+        $this->assertSame($this->clientSecret, app(TelegramOidcService::class)->clientSecret());
+    }
 }
