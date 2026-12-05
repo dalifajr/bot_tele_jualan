@@ -11,6 +11,7 @@ function initAll() {
     initSidebarOptimisticFeedback();
     initMobileNavFeedback();
     initModalSheetSwipeDismiss();
+    initFluidCollapsibleCards();
     initFluidTabTransitions();
     initPageLoader();
     initCsrfToken();
@@ -158,17 +159,28 @@ function initSidebar() {
     const getNormalHeight = () => Math.round(window.innerHeight * 0.74);
     const getExpandedHeight = () => Math.round(window.innerHeight * 0.94);
 
+    let sheetAnimTimer = null;
+
     const applySheetState = (state, animate = true) => {
         sheetState = state;
         sidebar.classList.remove('is-dragging');
+        if (sheetAnimTimer) {
+            clearTimeout(sheetAnimTimer);
+            sheetAnimTimer = null;
+        }
 
         if (animate) {
+            sidebar.classList.add('is-animating');
             const curve = state === 'closed'
                 ? '200ms cubic-bezier(0.3, 0, 0.8, 0.15)'
-                : '320ms cubic-bezier(0.05, 0.7, 0.1, 1)';
+                : '300ms cubic-bezier(0.05, 0.7, 0.1, 1)';
             sidebar.style.transition = `transform ${curve}, height ${curve}`;
-            if (overlay) overlay.style.transition = `opacity ${state === 'closed' ? '180ms' : '260ms'} cubic-bezier(0.2, 0, 0, 1)`;
+            if (overlay) overlay.style.transition = `opacity ${state === 'closed' ? '180ms' : '240ms'} cubic-bezier(0.2, 0, 0, 1)`;
+            sheetAnimTimer = setTimeout(() => {
+                sidebar.classList.remove('is-animating');
+            }, 340);
         } else {
+            sidebar.classList.remove('is-animating');
             sidebar.style.transition = 'none';
             if (overlay) overlay.style.transition = 'none';
         }
@@ -265,12 +277,22 @@ function initSidebar() {
         }
     });
 
-    // Close when clicking internal menu links on mobile
+    // Close cleanly when clicking internal menu links on mobile without ghosting View Transition snapshots
     const menuLinks = sidebar.querySelectorAll('a.menu-item');
     menuLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            if (window.innerWidth < 992) {
+        link.addEventListener('click', (e) => {
+            if (window.innerWidth >= 992 || e.defaultPrevented) return;
+            const href = link.getAttribute('href') || '';
+            const isSamePageNav = !href || href.startsWith('#') || href.startsWith('javascript:') || link.getAttribute('target') === '_blank' || link.hasAttribute('download');
+            if (isSamePageNav || !('onpageswap' in window)) {
                 closeMobileSheet();
+            } else {
+                // Defer smooth close slightly so fast MPA pageswap snaps cleanly with zero half-closed ghosting
+                setTimeout(() => {
+                    if (sheetState !== 'closed') {
+                        closeMobileSheet();
+                    }
+                }, 180);
             }
         });
     });
@@ -667,7 +689,41 @@ function initModalSheetSwipeDismiss() {
     });
 }
 
-/* === FLUID BOOTSTRAP TAB SWITCH REVEAL (ONLY ON USER INTERACTION, ZERO LOAD BLINK) === */
+/* === ZERO-BLINK FLUID COLLAPSIBLE CARDS (SYNCS INNER MOTION WITH BOOTSTRAP HEIGHT) === */
+function initFluidCollapsibleCards() {
+    document.addEventListener('show.bs.collapse', (e) => {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function' || !target.closest('.m3-collapsible-card')) return;
+        target.classList.remove('is-collapsing');
+        target.classList.add('is-expanding-start');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                target.classList.remove('is-expanding-start');
+            });
+        });
+    });
+
+    document.addEventListener('shown.bs.collapse', (e) => {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function' || !target.closest('.m3-collapsible-card')) return;
+        target.classList.remove('is-expanding-start', 'is-collapsing');
+    });
+
+    document.addEventListener('hide.bs.collapse', (e) => {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function' || !target.closest('.m3-collapsible-card')) return;
+        target.classList.remove('is-expanding-start');
+        target.classList.add('is-collapsing');
+    });
+
+    document.addEventListener('hidden.bs.collapse', (e) => {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function' || !target.closest('.m3-collapsible-card')) return;
+        target.classList.remove('is-expanding-start', 'is-collapsing');
+    });
+}
+
+/* === FLUID BOOTSTRAP TAB SWITCH REVEAL (ZERO MID-ANIMATION CUTOFF OR DOUBLE-OPACITY) === */
 function initFluidTabTransitions() {
     document.addEventListener('show.bs.tab', (e) => {
         const trigger = e.target;
@@ -675,15 +731,27 @@ function initFluidTabTransitions() {
         const targetSel = trigger.getAttribute('data-bs-target') || trigger.getAttribute('href');
         if (!targetSel || !targetSel.startsWith('#')) return;
         const pane = document.querySelector(targetSel);
-        if (!pane) return;
+        if (!pane || pane.classList.contains('auth-tab-pane')) return;
+
+        if (pane.__m3TabTimer) {
+            clearTimeout(pane.__m3TabTimer);
+            pane.__m3TabTimer = null;
+        }
 
         pane.classList.remove('m3-tab-entering');
         void pane.offsetWidth;
         pane.classList.add('m3-tab-entering');
 
-        const cleanup = () => pane.classList.remove('m3-tab-entering');
+        const cleanup = (ev) => {
+            if (ev && ev.target !== pane) return;
+            pane.classList.remove('m3-tab-entering');
+            if (pane.__m3TabTimer) {
+                clearTimeout(pane.__m3TabTimer);
+                pane.__m3TabTimer = null;
+            }
+        };
         pane.addEventListener('animationend', cleanup, { once: true });
-        setTimeout(cleanup, 300);
+        pane.__m3TabTimer = setTimeout(cleanup, 600);
     });
 }
 

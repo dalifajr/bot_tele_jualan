@@ -171,19 +171,44 @@ body::after {
   z-index: 2;
 }
 
-.tab-pane.active {
-  animation: m3AuthTabReveal 220ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+/* Single-pass GPU directional tab motion (zero double-opacity blink) */
+html:not([data-motion="reduced"]) .auth-tab-pane.is-slide-from-right {
+  animation: m3AuthSlideFromRight 200ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
 
-@keyframes m3AuthTabReveal {
+html:not([data-motion="reduced"]) .auth-tab-pane.is-slide-from-left {
+  animation: m3AuthSlideFromLeft 200ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+@keyframes m3AuthSlideFromRight {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(12px, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes m3AuthSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Reserved height slot prevents layout shift (CLS) while Cloudflare Turnstile loads/verifies */
+.turnstile-slot {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  contain: layout style;
 }
 
 [data-bs-theme="dark"] .glass-card {
@@ -259,37 +284,89 @@ body::after {
   margin-left: 0 !important;
 }
 
-/* Material You Segmented Button Tab Bar in Auth (Concentric Full Pill) */
-.login-section ul.nav-pills {
+/* Material You Segmented Button Tab Bar in Auth (Sliding GPU Pill Track) */
+.auth-segmented-tabs {
+  position: relative;
   border-radius: 9999px !important;
   background-color: var(--surface-container, #ece6f0) !important;
   border: 1px solid var(--outline-variant, #cac4d0) !important;
   padding: 4px !important;
+  isolation: isolate;
 }
 
-[data-bs-theme="dark"] .login-section ul.nav-pills {
+[data-bs-theme="dark"] .auth-segmented-tabs {
   background-color: var(--surface-container, #211f26) !important;
   border-color: var(--outline-variant, #49454f) !important;
 }
 
-.login-section .nav-pills .nav-link {
+.auth-tab-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9999px;
+  background-color: var(--surface-container-lowest, #ffffff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-bs-theme="dark"] .auth-tab-indicator {
+  background-color: var(--surface-container-high, #2b2930);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+}
+
+.auth-segmented-tabs.is-register .auth-tab-indicator {
+  transform: translate3d(100%, 0, 0);
+}
+
+html[data-motion="reduced"] .auth-tab-indicator {
+  transition: none !important;
+}
+
+.auth-segmented-tabs ul.nav-pills {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+}
+
+.auth-segmented-tabs .nav-pills .nav-link {
   border-radius: 9999px !important;
   padding: 0.55rem 1.25rem !important;
   font-weight: 600 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
   color: var(--on-surface-variant, #49454f) !important;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.login-section .nav-pills .nav-link.active {
-  background-color: var(--surface-container-lowest, #ffffff) !important;
+.auth-segmented-tabs .nav-pills .nav-link.active {
+  background-color: transparent !important;
   color: var(--primary, #65558f) !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
-[data-bs-theme="dark"] .login-section .nav-pills .nav-link.active {
-  background-color: var(--surface-container-high, #2b2930) !important;
+[data-bs-theme="dark"] .auth-segmented-tabs .nav-pills .nav-link.active {
+  background-color: transparent !important;
   color: var(--primary, #d0bcff) !important;
+}
+
+/* Fallback if .nav-pills is used outside .auth-segmented-tabs */
+.login-section ul.nav-pills:not(.auth-segmented-nav) {
+  border-radius: 9999px !important;
+  background-color: var(--surface-container, #ece6f0) !important;
+  border: 1px solid var(--outline-variant, #cac4d0) !important;
+  padding: 4px !important;
 }
 
 /* Responsive adjustments */

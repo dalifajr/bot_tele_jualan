@@ -1178,7 +1178,9 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
     gap: 0.5rem;
 }
 
-.m3-mobile-item-card.m3-collapsible-card {
+.m3-collapsible-card {
+    background-color: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
     padding: 0 !important;
     overflow: hidden;
     border-radius: var(--radius-md, 16px);
@@ -1187,7 +1189,7 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
                 transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
-.m3-mobile-item-card.m3-collapsible-card:has(.m3-compact-trigger[aria-expanded="true"]) {
+.m3-collapsible-card:has(.m3-compact-trigger[aria-expanded="true"]) {
     border-color: var(--primary);
     background-color: var(--surface-container);
 }
@@ -1200,33 +1202,45 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
     min-height: 58px;
     transition: background-color var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 .m3-compact-row:active {
     background-color: var(--surface-container-high);
 }
 
-html:not([data-motion="reduced"]) .m3-mobile-item-card.m3-collapsible-card:has(.m3-compact-trigger:active) {
-    transform: scale(0.992);
+html:not([data-motion="reduced"]) .m3-collapsible-card:has(.m3-compact-trigger:active) {
+    transform: scale(0.99);
 }
 
+/* Synchronized zero-blink collapse motion (height + inner opacity/translate move together, never re-triggered on .show) */
 html:not([data-motion="reduced"]) .m3-collapsible-card .collapsing {
-    transition: height 260ms var(--md-sys-motion-easing-emphasized) !important;
+    transition: height 240ms var(--md-sys-motion-easing-emphasized) !important;
 }
 
-html:not([data-motion="reduced"]) .m3-collapsible-card .collapse.show .m3-collapsible-body {
-    animation: m3CollapsibleBodyReveal 210ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+html:not([data-motion="reduced"]) .m3-collapsible-card .collapsing.is-collapsing {
+    transition: height 200ms var(--md-sys-motion-easing-emphasized-accelerate) !important;
 }
 
-@keyframes m3CollapsibleBodyReveal {
-    from {
-        opacity: 0;
-        translate: 0 -4px;
-    }
-    to {
-        opacity: 1;
-        translate: none;
-    }
+html:not([data-motion="reduced"]) .m3-collapsible-card .m3-collapsible-body {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 210ms var(--md-sys-motion-easing-emphasized-decelerate),
+                transform 210ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+html:not([data-motion="reduced"]) .m3-collapsible-card .collapse:not(.show) .m3-collapsible-body,
+html:not([data-motion="reduced"]) .m3-collapsible-card .collapsing.is-expanding-start .m3-collapsible-body {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0);
+    transition: none;
+}
+
+html:not([data-motion="reduced"]) .m3-collapsible-card .collapsing.is-collapsing .m3-collapsible-body {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+    transition: opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate),
+                transform 150ms var(--md-sys-motion-easing-emphasized-accelerate);
 }
 
 .m3-compact-trigger {
@@ -2497,11 +2511,15 @@ ul.nav-pills,
         overscroll-behavior: contain;
         touch-action: pan-y;
         padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
-        will-change: transform, height;
     }
 
     .sidebar.show {
         transform: translateY(0);
+    }
+
+    .sidebar.is-dragging,
+    .sidebar.is-animating {
+        will-change: transform;
     }
 
     .sidebar.is-dragging {
@@ -2601,7 +2619,11 @@ ul.nav-pills,
         box-shadow: none !important;
         overflow: visible !important;
         box-sizing: border-box !important;
-        transition: background-color 0.15s ease, border-color 0.15s ease !important;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        transition: background-color 150ms var(--md-sys-motion-easing-standard),
+                    border-color 150ms var(--md-sys-motion-easing-standard),
+                    transform 140ms var(--md-sys-motion-easing-emphasized) !important;
     }
 
     .menu-item:only-child {
@@ -2626,11 +2648,17 @@ ul.nav-pills,
         width: auto !important;
     }
 
-    .menu-item:hover,
-    .menu-item:active {
+    .menu-item:hover {
         background: var(--surface-container-high) !important;
         border-color: var(--outline-variant) !important;
         transform: none !important;
+        box-shadow: none !important;
+    }
+
+    .menu-item:active {
+        background: var(--surface-container-high) !important;
+        border-color: var(--primary) !important;
+        transform: scale(0.95) !important;
         box-shadow: none !important;
     }
 
@@ -3656,44 +3684,58 @@ html:not([data-motion="reduced"]) .dropdown-item:active {
     }
 }
 
+@keyframes m3TabPaneSlide {
+    0% {
+        transform: translate3d(0, 6px, 0);
+    }
+    100% {
+        transform: none;
+    }
+}
+
 @keyframes m3TabPaneReveal {
     0% {
         opacity: 0;
-        translate: 0 6px;
+        transform: translate3d(0, 6px, 0);
     }
     100% {
         opacity: 1;
-        translate: none;
+        transform: none;
     }
 }
 
 html:not([data-motion="reduced"]).m3-page-enter #m3MainContent,
 html:not([data-motion="reduced"]).m3-page-enter.m3-enter-fade #m3MainContent,
 html:not([data-motion="reduced"]).m3-page-enter .login-wrapper {
-    animation: m3PageEnterFallback 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+    animation: m3PageEnterFallback 210ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
 }
 
 html:not([data-motion="reduced"]).m3-page-enter.m3-enter-forward #m3MainContent {
-    animation: m3PageEnterForward 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+    animation: m3PageEnterForward 210ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
 }
 
 html:not([data-motion="reduced"]).m3-page-enter.m3-enter-backward #m3MainContent {
-    animation: m3PageEnterBackward 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+    animation: m3PageEnterBackward 210ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
 }
 
 .form-control,
 .form-select {
-    transition: border-color 180ms var(--md-sys-motion-easing-standard),
-                background-color 180ms var(--md-sys-motion-easing-standard),
-                box-shadow 180ms var(--md-sys-motion-easing-standard);
+    transition: border-color 160ms var(--md-sys-motion-easing-standard),
+                background-color 160ms var(--md-sys-motion-easing-standard),
+                box-shadow 160ms var(--md-sys-motion-easing-standard);
 }
 
+/* Bootstrap .fade owns opacity; .m3-tab-entering only adds subtle GPU micro-slide (zero double-opacity blink) */
 html:not([data-motion="reduced"]) .tab-pane.fade {
-    transition: opacity 180ms var(--md-sys-motion-easing-standard) !important;
+    transition: opacity 150ms var(--md-sys-motion-easing-standard) !important;
 }
 
 html:not([data-motion="reduced"]) .tab-pane.fade.show.active.m3-tab-entering {
-    animation: m3TabPaneReveal 210ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+    animation: m3TabPaneSlide 200ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+}
+
+html:not([data-motion="reduced"]) .tab-pane:not(.fade).active.m3-tab-entering {
+    animation: m3TabPaneReveal 200ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
 }
 
 html:not([data-motion="reduced"]) .form-switch .form-check-input {
@@ -5836,38 +5878,38 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     }
 
     ::view-transition-group(root) {
-        animation-duration: 250ms;
+        animation-duration: 220ms;
         animation-timing-function: var(--md-sys-motion-easing-emphasized-decelerate);
     }
 
     /* Constant-Opacity (alpha=1.0): old(root) stays opaque while new(root) glides in smoothly at 0ms delay -> zero mid-transition card blink */
     ::view-transition-old(root) {
-        animation: m3VtOldHold 240ms linear both;
+        animation: m3VtOldHold 210ms linear both;
         mix-blend-mode: normal;
     }
 
     ::view-transition-new(root) {
-        animation: m3VtAxisZIn 240ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+        animation: m3VtAxisZIn 210ms var(--md-sys-motion-easing-emphasized-decelerate) both;
         mix-blend-mode: normal;
     }
 
     :root:active-view-transition-type(m3-slide-forward)::view-transition-old(root) {
-        animation: m3VtSlideOutForward 250ms var(--md-sys-motion-easing-emphasized) both;
+        animation: m3VtSlideOutForward 220ms var(--md-sys-motion-easing-emphasized) both;
         mix-blend-mode: normal;
     }
 
     :root:active-view-transition-type(m3-slide-forward)::view-transition-new(root) {
-        animation: m3VtSlideInForward 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+        animation: m3VtSlideInForward 220ms var(--md-sys-motion-easing-emphasized-decelerate) both;
         mix-blend-mode: normal;
     }
 
     :root:active-view-transition-type(m3-slide-backward)::view-transition-old(root) {
-        animation: m3VtSlideOutBackward 250ms var(--md-sys-motion-easing-emphasized) both;
+        animation: m3VtSlideOutBackward 220ms var(--md-sys-motion-easing-emphasized) both;
         mix-blend-mode: normal;
     }
 
     :root:active-view-transition-type(m3-slide-backward)::view-transition-new(root) {
-        animation: m3VtSlideInBackward 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+        animation: m3VtSlideInBackward 220ms var(--md-sys-motion-easing-emphasized-decelerate) both;
         mix-blend-mode: normal;
     }
 
@@ -5992,22 +6034,37 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 
     @keyframes m3VtSlideOutForward {
         from { opacity: 1; transform: none; }
-        to { opacity: 0.96; transform: translate3d(-14px, 0, 0); }
+        to { opacity: 0.96; transform: translate3d(-12px, 0, 0); }
     }
 
     @keyframes m3VtSlideInForward {
-        from { opacity: 0; transform: translate3d(20px, 0, 0); }
+        from { opacity: 0; transform: translate3d(16px, 0, 0); }
         to { opacity: 1; transform: none; }
     }
 
     @keyframes m3VtSlideOutBackward {
         from { opacity: 1; transform: none; }
-        to { opacity: 0.96; transform: translate3d(14px, 0, 0); }
+        to { opacity: 0.96; transform: translate3d(12px, 0, 0); }
     }
 
     @keyframes m3VtSlideInBackward {
-        from { opacity: 0; transform: translate3d(-20px, 0, 0); }
+        from { opacity: 0; transform: translate3d(-16px, 0, 0); }
         to { opacity: 1; transform: none; }
+    }
+
+    /* Instant mobile touch response (eliminates 300ms tap delay & grey Android tap highlight flash) */
+    button,
+    a.btn,
+    .btn,
+    .nav-link,
+    .dropdown-item,
+    .m3-tab-pill,
+    .m3-compact-trigger,
+    .mobile-nav-item,
+    .category-filter-chip,
+    .m3-choice-card {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
     }
 
     /* V10.1b Fluid M3 Expressive Micro-Interactions (Tactile Press, Chip & Nav Transitions) */

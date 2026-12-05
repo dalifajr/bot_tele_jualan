@@ -265,19 +265,22 @@
       </div>
       @endif
 
-      {{-- Auth Tabs Navigation (Concentric M3 Segmented Full Pill) --}}
-      <ul class="nav nav-pills nav-fill mb-4" role="tablist">
-          <li class="nav-item" role="presentation">
-              <button class="nav-link active py-2 small fw-semibold" id="tab-btn-login" type="button" onclick="switchAuthTab('login')">
-                  <i class="fas fa-sign-in-alt me-1.5"></i>{{ __('Masuk') }}
-              </button>
-          </li>
-          <li class="nav-item" role="presentation">
-              <button class="nav-link py-2 small fw-semibold text-muted" id="tab-btn-register" type="button" onclick="switchAuthTab('register')">
-                  <i class="fas fa-user-plus me-1.5"></i>{{ __('Daftar') }}
-              </button>
-          </li>
-      </ul>
+      {{-- Auth Tabs Navigation (Concentric M3 Segmented Full Pill with Sliding Indicator) --}}
+      <div class="auth-segmented-tabs mb-4" id="authSegmentedTabs">
+          <div class="auth-tab-indicator" aria-hidden="true"></div>
+          <ul class="nav nav-pills nav-fill auth-segmented-nav mb-0" role="tablist">
+              <li class="nav-item" role="presentation">
+                  <button class="nav-link active py-2 small fw-semibold" id="tab-btn-login" type="button" role="tab" aria-controls="login-pane" aria-selected="true" onclick="switchAuthTab('login')">
+                      <i class="fas fa-sign-in-alt me-1.5"></i>{{ __('Masuk') }}
+                  </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                  <button class="nav-link py-2 small fw-semibold text-muted" id="tab-btn-register" type="button" role="tab" aria-controls="register-pane" aria-selected="false" onclick="switchAuthTab('register')">
+                      <i class="fas fa-user-plus me-1.5"></i>{{ __('Daftar') }}
+                  </button>
+              </li>
+          </ul>
+      </div>
 
       {{-- Alerts Block --}}
       @if(session('error'))
@@ -296,20 +299,10 @@
           </div>
       @endif
 
-      {{-- Hidden Tab Pillars for Bootstrap Tab JS --}}
-      <ul class="nav nav-pills d-none" id="authTabs" role="tablist">
-          <li class="nav-item">
-              <button class="nav-link active" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button" role="tab">{{ __('Masuk') }}</button>
-          </li>
-          <li class="nav-item">
-              <button class="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button" role="tab">{{ __('Daftar') }}</button>
-          </li>
-      </ul>
-
       <div class="tab-content" id="authTabsContent">
           
           {{-- TAB MASUK (LOGIN) --}}
-          <div class="tab-pane fade show active" id="login-pane" role="tabpanel">
+          <div class="tab-pane auth-tab-pane show active" id="login-pane" role="tabpanel" aria-labelledby="tab-btn-login">
               <form action="{{ route('login.post') }}" method="POST">
                   @csrf
                   <div class="mb-3">
@@ -334,8 +327,8 @@
                       </div>
                   </div>
 
-                  {{-- Cloudflare Turnstile --}}
-                  <div class="d-flex justify-content-center my-3">
+                  {{-- Cloudflare Turnstile (reserved slot prevents CLS jump) --}}
+                  <div class="turnstile-slot my-3">
                       <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="{{ request()->cookie('jualan-theme', 'light') === 'dark' ? 'dark' : 'light' }}"></div>
                   </div>
 
@@ -375,7 +368,7 @@
           </div>
 
           {{-- TAB DAFTAR (REGISTER) --}}
-          <div class="tab-pane fade" id="register-pane" role="tabpanel">
+          <div class="tab-pane auth-tab-pane" id="register-pane" role="tabpanel" aria-labelledby="tab-btn-register">
               <form action="{{ route('register.post') }}" method="POST">
                   @csrf
                   <div class="mb-3">
@@ -427,8 +420,8 @@
                       </div>
                   </div>
 
-                  {{-- Cloudflare Turnstile --}}
-                  <div class="d-flex justify-content-center my-3">
+                  {{-- Cloudflare Turnstile (reserved slot prevents CLS jump) --}}
+                  <div class="turnstile-slot my-3">
                       <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="{{ request()->cookie('jualan-theme', 'light') === 'dark' ? 'dark' : 'light' }}"></div>
                   </div>
 
@@ -482,41 +475,76 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-      function switchAuthTab(tabName) {
-          const loginBtn = document.getElementById('tab-btn-login');
-          const registerBtn = document.getElementById('tab-btn-register');
-          
-          if (tabName === 'register') {
-              document.getElementById('auth-title').innerText = '{{ __('Daftar Akun Baru') }}';
-              document.getElementById('auth-subtitle').innerText = '{{ __('Silakan isi formulir untuk mendaftar sebagai pelanggan.') }}';
-              
-              loginBtn.classList.remove('active', 'text-white');
-              loginBtn.classList.add('text-muted');
-              
-              registerBtn.classList.add('active');
-              registerBtn.classList.remove('text-muted');
-              
-              var tab = new bootstrap.Tab(document.getElementById('register-tab'));
-              tab.show();
-          } else {
-              document.getElementById('auth-title').innerText = '{{ __('Selamat Datang') }}';
-              document.getElementById('auth-subtitle').innerText = '{{ __('Silakan masuk untuk mengakses portal Anda.') }}';
-              
-              registerBtn.classList.remove('active', 'text-white');
-              registerBtn.classList.add('text-muted');
-              
-              loginBtn.classList.add('active');
-              loginBtn.classList.remove('text-muted');
-              
-              var tab = new bootstrap.Tab(document.getElementById('login-tab'));
-              tab.show();
+      var currentAuthTab = 'login';
+
+      function switchAuthTab(tabName, skipAnimation) {
+          var targetTab = tabName === 'register' ? 'register' : 'login';
+          if (!skipAnimation && currentAuthTab === targetTab) {
+              return;
+          }
+
+          var isRegister = targetTab === 'register';
+          var segmented = document.getElementById('authSegmentedTabs');
+          var loginBtn = document.getElementById('tab-btn-login');
+          var registerBtn = document.getElementById('tab-btn-register');
+          var loginPane = document.getElementById('login-pane');
+          var registerPane = document.getElementById('register-pane');
+          var titleEl = document.getElementById('auth-title');
+          var subtitleEl = document.getElementById('auth-subtitle');
+
+          currentAuthTab = targetTab;
+
+          if (segmented) {
+              segmented.classList.toggle('is-register', isRegister);
+          }
+
+          if (titleEl) {
+              titleEl.textContent = isRegister ? '{{ __('Daftar Akun Baru') }}' : '{{ __('Selamat Datang') }}';
+          }
+          if (subtitleEl) {
+              subtitleEl.textContent = isRegister
+                  ? '{{ __('Silakan isi formulir untuk mendaftar sebagai pelanggan.') }}'
+                  : '{{ __('Silakan masuk untuk mengakses portal Anda.') }}';
+          }
+
+          if (loginBtn && registerBtn) {
+              loginBtn.classList.toggle('active', !isRegister);
+              loginBtn.classList.toggle('text-muted', isRegister);
+              loginBtn.setAttribute('aria-selected', !isRegister ? 'true' : 'false');
+
+              registerBtn.classList.toggle('active', isRegister);
+              registerBtn.classList.toggle('text-muted', !isRegister);
+              registerBtn.setAttribute('aria-selected', isRegister ? 'true' : 'false');
+          }
+
+          var incomingPane = isRegister ? registerPane : loginPane;
+          var outgoingPane = isRegister ? loginPane : registerPane;
+          var animClass = isRegister ? 'is-slide-from-right' : 'is-slide-from-left';
+
+          if (outgoingPane) {
+              outgoingPane.classList.remove('show', 'active', 'is-slide-from-right', 'is-slide-from-left');
+          }
+
+          if (incomingPane) {
+              incomingPane.classList.remove('is-slide-from-right', 'is-slide-from-left');
+              incomingPane.classList.add('show', 'active');
+              if (!skipAnimation) {
+                  void incomingPane.offsetWidth;
+                  incomingPane.classList.add(animClass);
+                  var cleanup = function (ev) {
+                      if (ev && ev.target !== incomingPane) return;
+                      incomingPane.classList.remove('is-slide-from-right', 'is-slide-from-left');
+                  };
+                  incomingPane.addEventListener('animationend', cleanup, { once: true });
+                  setTimeout(cleanup, 260);
+              }
           }
       }
 
-      // Auto open register tab on error with register input
+      // Auto open register tab on error with register input (no initial animation blink)
       document.addEventListener('DOMContentLoaded', function() {
           @if(old('username') && $errors->any())
-              switchAuthTab('register');
+              switchAuthTab('register', true);
           @endif
       });
 

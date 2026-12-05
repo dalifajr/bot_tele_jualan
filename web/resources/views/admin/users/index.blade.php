@@ -56,7 +56,7 @@
                     <input type="text" name="search" class="form-control border-0 bg-light" placeholder="{{ __('Cari username, nama, email, atau ID Telegram...') }}" value="{{ request('search') }}">
                 </div>
             </div>
-            <div class="col-md-3 col-6">
+            <div class="col-12 col-md-3">
                 <select name="role" class="form-select border-0 bg-light">
                     <option value="">{{ __('Semua Role / Status') }}</option>
                     <option value="customer" {{ request('role') === 'customer' ? 'selected' : '' }}>{{ __('Customer (Biasa)') }}</option>
@@ -65,12 +65,14 @@
                     <option value="suspended" {{ request('role') === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
                 </select>
             </div>
-            <div class="col-md-4 col-6 d-flex gap-2 justify-content-end">
-                <button type="submit" class="btn btn-primary px-3 rounded-pill flex-fill">{{ __('Cari & Filter') }}</button>
+            <div class="col-12 col-md-4 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-primary px-3 rounded-pill flex-fill text-nowrap">
+                    <i class="fas fa-filter me-1"></i>{{ __('Cari & Filter') }}
+                </button>
                 @if(request('search') || request('role'))
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-light px-3 rounded-pill">{{ __('Reset') }}</a>
+                    <a href="{{ route('admin.users.index') }}" class="btn btn-light px-3 rounded-pill text-nowrap">{{ __('Reset') }}</a>
                 @endif
-                <button type="button" class="btn btn-success px-3 rounded-pill" title="{{ __('Ekspor ke Excel') }}" onclick="confirmExport()">
+                <button type="button" class="btn btn-success px-3 rounded-pill text-nowrap" title="{{ __('Ekspor ke Excel') }}" onclick="confirmExport()">
                     <i class="fas fa-file-excel me-1"></i>{{ __('Ekspor') }}
                 </button>
             </div>

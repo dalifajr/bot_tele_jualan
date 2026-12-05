@@ -489,6 +489,21 @@
                     hidePageLoaderNow();
                     clearFallbackEnter();
                     saveSidebarScroll();
+                    if (window.innerWidth < 992) {
+                        var mobileSb = document.getElementById('sidebar');
+                        var mobileOv = document.getElementById('sidebarOverlay');
+                        if (mobileSb && mobileSb.classList.contains('show')) {
+                            mobileSb.style.transition = 'none';
+                            mobileSb.style.transform = 'translateY(105%)';
+                            mobileSb.classList.remove('show', 'is-dragging', 'is-animating');
+                        }
+                        if (mobileOv && mobileOv.classList.contains('show')) {
+                            mobileOv.style.transition = 'none';
+                            mobileOv.style.opacity = '0';
+                            mobileOv.classList.remove('show');
+                        }
+                        document.body.classList.remove('sidebar-open');
+                    }
                     var animPills = document.querySelectorAll('.mobile-nav-item.is-pill-animating');
                     for (var i = 0; i < animPills.length; i++) {
                         animPills[i].classList.remove('is-pill-animating');
