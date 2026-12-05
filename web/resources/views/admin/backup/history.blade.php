@@ -12,20 +12,6 @@
 </div>
 
 {{-- Flash Messages --}}
-@if(session('success'))
-<div class="alert alert-success border-0 shadow-sm d-flex align-items-center gap-2 mb-4" style="border-radius: 12px;">
-    <i class="fas fa-check-circle fs-5"></i>
-    <div>{{ session('success') }}</div>
-</div>
-@endif
-
-@if(session('error'))
-<div class="alert alert-danger border-0 shadow-sm d-flex align-items-center gap-2 mb-4" style="border-radius: 12px;">
-    <i class="fas fa-exclamation-circle fs-5"></i>
-    <div>{{ session('error') }}</div>
-</div>
-@endif
-
 {{-- Sub Navigation Tabs (M3 Scrollable Pill Strip) --}}
 <div class="mb-4">
     <div class="m3-tab-strip">

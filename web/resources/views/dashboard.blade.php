@@ -216,11 +216,11 @@
                                     <span class="text-secondary small" style="font-size: 0.75rem;">{{ $order->created_at->format('d M Y') }}</span>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-3 ms-auto text-end">
-                                <span class="fw-bold text-body" style="font-size: 0.95rem;">
+                            <div class="d-flex align-items-center gap-2 gap-sm-3 ms-auto text-end flex-shrink-0">
+                                <span class="fw-bold text-body text-nowrap m3-tabular-nums" style="font-size: 0.92rem;">
                                     Rp {{ number_format($order->total_price ?? 0, 0, ',', '.') }}
                                 </span>
-                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold {{ $badgeClass }}" style="font-size: 0.75rem;">
+                                <span class="badge rounded-pill px-2.5 px-sm-3 py-1.5 fw-semibold text-nowrap flex-shrink-0 {{ $badgeClass }}" style="font-size: 0.72rem;">
                                     {{ $label }}
                                 </span>
                             </div>

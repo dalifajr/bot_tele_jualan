@@ -1698,13 +1698,13 @@
         <div class="container-fluid position-relative px-4 pb-4 pt-4">
             {{-- Flash Messages --}}
             @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <div class="alert alert-success alert-dismissible fade show m3-global-flash-alert" role="alert">
                     <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             @endif
             @if(session('error'))
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <div class="alert alert-danger alert-dismissible fade show m3-global-flash-alert" role="alert">
                     <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
@@ -1960,6 +1960,13 @@
 
 {{-- Modals Container --}}
 <script>
+    function hideAllNotifBellBadges() {
+        document.querySelectorAll('[data-notif-bell-badge]').forEach(el => {
+            el.classList.add('d-none');
+            el.setAttribute('hidden', '');
+        });
+    }
+
     function markAllNotificationsRead() {
         fetch('{{ route("notifications.markAllRead") }}', {
             method: 'POST',
@@ -1968,26 +1975,57 @@
                 'Accept': 'application/json'
             }
         })
-        .then(response => response.json())
+        .then(response => response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status)))
         .then(data => {
-            if (data.success) {
-                document.querySelectorAll('[data-notif-bell-badge]').forEach(el => {
-                    el.style.display = 'none';
+            if (data && data.success) {
+                hideAllNotifBellBadges();
+                try {
+                    sessionStorage.setItem('m3_notifs_cleared_at', String(Date.now()));
+                } catch (e) {}
+
+                // Update /notifications page list immediately without jarring full-page reload
+                document.querySelectorAll('[data-notif-item]').forEach(item => {
+                    item.classList.remove('bg-white');
+                    item.classList.add('bg-light', 'text-muted');
+                    item.style.borderLeftColor = 'transparent';
+                    item.querySelectorAll('[data-notif-unread-pill]').forEach(p => p.remove());
                 });
-                
-                Swal.fire({
-                    icon: 'success',
-                    title: '{{ __('Berhasil') }}',
-                    text: '{{ __('Semua notifikasi telah ditandai dibaca.') }}',
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 3000
-                });
-                setTimeout(() => window.location.reload(), 1000);
+                const markAllBtn = document.getElementById('btnMarkAllNotifsPage');
+                if (markAllBtn) {
+                    markAllBtn.classList.add('d-none');
+                }
+
+                // Clear navbar dropdown unread list state cleanly
+                const dropdownList = document.querySelector('.m3-notif-popover .notification-list');
+                if (dropdownList) {
+                    dropdownList.innerHTML = '<div class="text-center py-4 px-3 text-muted small"><i class="far fa-bell-slash d-block fs-4 mb-2 opacity-50"></i>{{ __("Semua notifikasi telah dibaca.") }}</div>';
+                }
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '{{ __('Semua notifikasi telah ditandai dibaca.') }}',
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 2600
+                    });
+                }
             }
-        });
+        })
+        .catch(() => {});
     }
+
+    // Sync bell badge state when navigating back via browser bfcache after marking notifications read
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        try {
+            const clearedAt = Number(sessionStorage.getItem('m3_notifs_cleared_at') || 0);
+            if (clearedAt > 0 && (Date.now() - clearedAt) < 300000) {
+                hideAllNotifBellBadges();
+            }
+        } catch (err) {}
+    });
 
     function markSingleNotificationAsRead(id) {
         fetch('/notifications/mark-read/' + id, {

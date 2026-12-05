@@ -11,7 +11,7 @@
         </div>
         <div class="col-md-6 text-md-end mt-3 mt-md-0">
             @if(Auth::user()->unreadNotifications->count() > 0)
-            <button onclick="markAllNotificationsRead()" class="btn btn-outline-primary rounded-pill px-4">
+            <button id="btnMarkAllNotifsPage" onclick="markAllNotificationsRead()" class="btn btn-outline-primary rounded-pill px-4">
                 <i class="fas fa-check-double me-2"></i>{{ __('Tandai Semua Dibaca') }}
             </button>
             @endif
@@ -30,6 +30,7 @@
                         }
                     @endphp
                     <a href="{{ $resolvedNotifUrl }}" 
+                       data-notif-item
                        class="list-group-item list-group-item-action py-2.5 px-3 px-md-3.5 {{ $notification->read_at ? 'bg-light text-muted' : 'bg-white' }} transition-all"
                        onclick="markSingleNotificationAsRead('{{ $notification->id }}')"
                        style="border-left: 3.5px solid {{ $notification->read_at ? 'transparent' : 'var(--bs-primary)' }};">
@@ -68,7 +69,7 @@
                             </div>
                             
                             @if(!$notification->read_at)
-                                <span class="badge bg-primary rounded-pill flex-shrink-0" style="font-size: 0.65rem; padding: 0.25rem 0.55rem;">{{ __('Baru') }}</span>
+                                <span data-notif-unread-pill class="badge bg-primary rounded-pill flex-shrink-0" style="font-size: 0.65rem; padding: 0.25rem 0.55rem;">{{ __('Baru') }}</span>
                             @endif
                         </div>
                     </a>

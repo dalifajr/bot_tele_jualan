@@ -9,19 +9,6 @@
     <p class="text-muted small mb-0">{{ __('Simpan informasi rekening bank atau e-wallet Anda untuk mempermudah proses pencairan dana (payout).') }}</p>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success rounded-4 small py-2.5 px-3 mb-3 mb-md-4 d-flex align-items-center gap-2">
-        <i class="fas fa-check-circle flex-shrink-0"></i>
-        <span>{{ session('success') }}</span>
-    </div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger rounded-4 small py-2.5 px-3 mb-3 mb-md-4 d-flex align-items-center gap-2">
-        <i class="fas fa-exclamation-circle flex-shrink-0"></i>
-        <span>{{ session('error') }}</span>
-    </div>
-@endif
-
 {{-- Sub Navigation Tabs (M3 Full-Width Segmented Pill on Mobile) --}}
 <div class="mb-4">
     <ul class="nav nav-pills m3-segmented-nav" role="tablist">

@@ -72,7 +72,7 @@
                                     {{ $item->quantity }}
                                 </td>
                                 <td class="border-secondary-subtle py-3 text-end fw-bold">
-                                    Rp{{ number_format($item->product->price * $item->quantity, 0, ',', '.') }}
+                                    Rp {{ number_format($item->product->price * $item->quantity, 0, ',', '.') }}
                                 </td>
                             </tr>
                             @endif
@@ -108,7 +108,7 @@
                                 @endif
                             </div>
                         </div>
-                        <span class="fw-bold text-body ms-2" style="font-size: 0.88rem;">Rp{{ number_format($item->product->price * $item->quantity, 0, ',', '.') }}</span>
+                        <span class="fw-bold text-body ms-2" style="font-size: 0.88rem;">Rp {{ number_format($item->product->price * $item->quantity, 0, ',', '.') }}</span>
                     </div>
                     @endif
                     @endforeach
@@ -142,9 +142,9 @@
                                     {{ __('Kupon') }} <strong>{{ $coupon->code }}</strong> {{ __('berhasil diterapkan! Potongan harga sebesar') }} 
                                     <strong>
                                         @if($coupon->type === 'percent')
-                                            {{ $coupon->value }}% (Rp{{ number_format($discount, 0, ',', '.') }})
+                                            {{ $coupon->value }}% (Rp {{ number_format($discount, 0, ',', '.') }})
                                         @else
-                                            Rp{{ number_format($discount, 0, ',', '.') }}
+                                            Rp {{ number_format($discount, 0, ',', '.') }}
                                         @endif
                                     </strong>.
                                 </div>
@@ -169,26 +169,26 @@
                 
                 <div class="d-flex justify-content-between mb-2 text-muted small">
                     <span>{{ __('Subtotal') }}</span>
-                    <span>Rp{{ number_format($subtotal, 0, ',', '.') }}</span>
+                    <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                 </div>
 
                 @if($discount > 0)
                 <div class="d-flex justify-content-between mb-2 text-success small">
                     <span>{{ __('Diskon Kupon') }}</span>
-                    <span>-Rp{{ number_format($discount, 0, ',', '.') }}</span>
+                    <span>-Rp {{ number_format($discount, 0, ',', '.') }}</span>
                 </div>
                 @endif
 
                 <div class="d-flex justify-content-between mb-3 text-muted small">
                     <span>{{ __('Kode Unik Pembayaran') }}</span>
-                    <span>{{ $total == 0 ? __('Rp 0 (Gratis)') : '+Rp' . number_format($uniqueCode, 0, ',', '.') }}</span>
+                    <span>{{ $total == 0 ? __('Rp 0 (Gratis)') : '+Rp ' . number_format($uniqueCode, 0, ',', '.') }}</span>
                 </div>
                 
                 <hr class="my-3">
 
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <span class="fw-bold">{{ __('Total Pembayaran') }}</span>
-                    <span class="fs-4 fw-bold text-{{ $total == 0 ? 'success' : 'primary' }}">Rp{{ number_format($total, 0, ',', '.') }}</span>
+                    <span class="fs-4 fw-bold text-{{ $total == 0 ? 'success' : 'primary' }}">Rp {{ number_format($total, 0, ',', '.') }}</span>
                 </div>
 
                 @if($total > 0)
@@ -260,7 +260,7 @@
     <div class="d-flex align-items-center justify-content-between gap-3">
         <div>
             <span class="text-muted d-block" style="font-size: 0.68rem; line-height: 1;">{{ __('Total Bayar') }}</span>
-            <span class="fw-bold text-{{ $total == 0 ? 'success' : 'primary' }}" style="font-size: 1.15rem;">Rp{{ number_format($total, 0, ',', '.') }}</span>
+            <span class="fw-bold text-{{ $total == 0 ? 'success' : 'primary' }}" style="font-size: 1.15rem;">Rp {{ number_format($total, 0, ',', '.') }}</span>
         </div>
         <button type="button" class="btn btn-{{ $total == 0 ? 'success' : 'primary' }} rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" onclick="document.getElementById('formProcessCheckout').requestSubmit()" style="font-size: 0.85rem;">
             <i class="fas {{ $total == 0 ? 'fa-gift' : 'fa-check-double' }}"></i> {{ $total == 0 ? __('Klaim Gratis') : __('Buat Pesanan') }}

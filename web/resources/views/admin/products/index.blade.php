@@ -16,21 +16,9 @@
     </div>
 </div>
 
-@if(session('success'))
-<div class="alert alert-success shadow-sm rounded-4 mb-4">
-    <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
-</div>
-@endif
-
 @if(session('info'))
 <div class="alert alert-info shadow-sm rounded-4 mb-4">
     <i class="fas fa-info-circle me-2"></i>{{ session('info') }}
-</div>
-@endif
-
-@if(session('error'))
-<div class="alert alert-danger shadow-sm rounded-4 mb-4">
-    <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
 </div>
 @endif
 
@@ -46,14 +34,15 @@
 @endif
 
 {{-- Filter & Search Card --}}
+@php $filterOpen = request()->hasAny(['search', 'seller_id']); @endphp
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 p-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#filterCollapse" style="cursor: pointer;">
+    <div class="card-header bg-white border-0 p-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="{{ $filterOpen ? 'true' : 'false' }}" aria-controls="filterCollapse" role="button" style="cursor: pointer;">
         <div class="d-flex justify-content-between align-items-center">
             <span class="fw-bold text-primary small"><i class="fas fa-search me-2"></i>{{ __('Cari & Filter Produk') }}</span>
-            <i class="fas fa-chevron-down text-muted"></i>
+            <i class="fas fa-chevron-down text-muted m3-collapse-chevron"></i>
         </div>
     </div>
-    <div class="card-body p-3 collapse d-md-block {{ request()->hasAny(['search', 'seller_id']) ? 'show' : '' }}" id="filterCollapse">
+    <div class="card-body p-3 collapse d-md-block {{ $filterOpen ? 'show' : '' }}" id="filterCollapse">
         <form method="GET" action="{{ route('admin.products.index') }}" class="row g-2 align-items-center">
             <div class="col-12 col-md-5">
                 <div class="input-group">

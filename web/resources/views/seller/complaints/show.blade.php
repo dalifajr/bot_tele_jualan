@@ -10,12 +10,6 @@
     </a>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-3"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-3"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
 @if($errors->any())
     <div class="alert alert-danger small py-2 mb-3">
         <ul class="mb-0 ps-3">

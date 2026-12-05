@@ -11,19 +11,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success rounded-4 small py-2.5 px-3 mb-3 d-flex align-items-center gap-2">
-        <i class="fas fa-check-circle flex-shrink-0"></i>
-        <span>{{ session('success') }}</span>
-    </div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger rounded-4 small py-2.5 px-3 mb-3 d-flex align-items-center gap-2">
-        <i class="fas fa-exclamation-circle flex-shrink-0"></i>
-        <span>{{ session('error') }}</span>
-    </div>
-@endif
-
 <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-0">
         @if($complaints->count() > 0)

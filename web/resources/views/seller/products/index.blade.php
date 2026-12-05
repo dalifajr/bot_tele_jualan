@@ -16,13 +16,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-4"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-4"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
-
 {{-- Section 1: My Owned Products --}}
 <div class="mb-5">
     <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-box-open me-2"></i>{{ __('Produk Buatan Saya (Milik Sendiri)') }}</h5>

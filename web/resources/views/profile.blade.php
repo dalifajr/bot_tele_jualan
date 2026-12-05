@@ -6,13 +6,6 @@
 @section('content')
 <div class="container-fluid px-0">
     <!-- Alert Flash Notifications -->
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3 d-flex align-items-center" role="alert">
-            <i class="fas fa-check-circle me-2 fs-5"></i>
-            <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
     @if($errors->any())
         <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
             <div class="d-flex align-items-center mb-1">

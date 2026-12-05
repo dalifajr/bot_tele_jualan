@@ -11,15 +11,8 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-3"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-3"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
-
 {{-- Simplified Filter Chips --}}
-<div class="category-scroll-container mb-3">
+<div class="category-scroll-container m3-scroll-pills mb-3">
     <a href="{{ route('admin.orders.index', array_filter(['search' => request('search'), 'product_id' => request('product_id')])) }}"
        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold text-nowrap flex-shrink-0 {{ is_null($status) ? 'btn-primary' : 'btn-outline-secondary' }}">
         {{ __('Semua') }}

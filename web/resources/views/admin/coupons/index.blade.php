@@ -15,13 +15,6 @@
 </div>
 
 {{-- Flash Messages --}}
-@if(session('success'))
-<div class="alert alert-success border-0 shadow-sm d-flex align-items-center gap-2 mb-4" style="border-radius: 12px;">
-    <i class="fas fa-check-circle fs-5"></i>
-    <div>{{ session('success') }}</div>
-</div>
-@endif
-
 @if($errors->any())
 <div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius: 12px;">
     <div class="d-flex align-items-center gap-2 mb-2">

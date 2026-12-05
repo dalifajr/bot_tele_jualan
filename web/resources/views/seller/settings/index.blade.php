@@ -9,13 +9,6 @@
     <p class="text-muted mb-0">{{ __('Konfigurasikan durasi masa karantina stok akun khusus Anda secara mandiri.') }}</p>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-4"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-4"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
-
 <div class="row g-4">
     <div class="col-12 col-md-8 col-lg-6">
         <div class="card border-0 shadow-sm p-4" style="border-radius: 20px;">

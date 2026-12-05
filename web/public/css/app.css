@@ -570,7 +570,7 @@ a:hover {
     transform: scale(0.94);
 }
 
-/* M3 / Android 17 Notification & Cart Badges */
+/* M3 / Android 17 Notification & Cart Badges (respects .d-none and [hidden]) */
 .m3-icon-btn .m3-badge-count,
 .m3-badge-count {
     position: absolute !important;
@@ -586,13 +586,19 @@ a:hover {
     font-size: 0.625rem !important;
     font-weight: 700 !important;
     line-height: 16px !important;
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     border: 1.5px solid var(--surface-container-lowest) !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15) !important;
     pointer-events: none;
     z-index: 2;
+}
+
+.m3-icon-btn .m3-badge-count.d-none,
+.m3-badge-count.d-none,
+.m3-badge-count[hidden] {
+    display: none !important;
 }
 
 .m3-icon-btn .m3-badge-dot,
@@ -2472,14 +2478,23 @@ ul.nav-pills,
 
     .mobile-nav-badge {
         position: absolute;
-        top: 4px;
-        right: calc(50% - 22px);
-        font-size: 0.62rem;
-        padding: 0.15rem 0.38rem;
+        top: 2px;
+        right: calc(50% - 27px);
+        min-width: 17px;
+        height: 17px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.6rem;
+        font-weight: 700;
+        padding: 0 4px;
         border-radius: var(--radius-pill);
         background: var(--error) !important;
         color: var(--on-error) !important;
+        border: 1.5px solid var(--surface-bg);
         line-height: 1;
+        pointer-events: none;
+        z-index: 3;
     }
 
     /* === BOTTOM SHEET CARD (SIDEBAR ON MOBILE — FLAT MATERIAL 3 EXPRESSIVE SHEET) === */
@@ -3766,83 +3781,46 @@ html:not([data-motion="reduced"]) .quick-action-btn:active {
 }
 
 /* ==========================================================================
-   Material Design 3 / Flat Material You Toast Notification (Android 17 Pill)
+   Global Flash Alert & Smooth Collapse Trigger Chevron Helpers
    ========================================================================== */
-.swal2-container.swal2-top-end .swal2-popup.swal2-toast,
-.swal2-popup.swal2-toast {
-    font-family: var(--font-poppins) !important;
-    border-radius: var(--radius-pill, 9999px) !important;
-    padding: 10px 22px !important;
-    background: var(--surface-container-high, #eceef4) !important;
-    color: var(--on-surface, #191c20) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    border: 1px solid var(--outline-variant, #c4c6d0) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14) !important;
-    font-size: 0.85rem !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 10px !important;
+html:not([data-motion="reduced"]) .m3-global-flash-alert {
+    animation: m3AlertReveal 200ms var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
-/* Spring entrance animation for toast */
-@keyframes toastSlideInDown {
-    0% {
+@keyframes m3AlertReveal {
+    from {
         opacity: 0;
-        transform: translateY(-12px) scale(0.96);
+        transform: translate3d(0, -6px, 0);
     }
-    100% {
+    to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0);
     }
 }
 
-.swal2-toast.swal2-show {
-    animation: toastSlideInDown 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+[data-bs-toggle="collapse"] .m3-collapse-chevron {
+    transition: transform 240ms var(--md-sys-motion-easing-emphasized),
+                color 180ms var(--md-sys-motion-easing-standard);
 }
 
-.swal2-popup.swal2-toast .swal2-title {
-    font-family: var(--font-poppins) !important;
-    font-weight: 600 !important;
-    font-size: 0.875rem !important;
-    color: var(--on-surface) !important;
-    margin: 0 !important;
-    padding: 0 !important;
+[data-bs-toggle="collapse"][aria-expanded="true"] .m3-collapse-chevron {
+    transform: rotate(180deg);
+    color: var(--primary) !important;
 }
 
-.swal2-popup.swal2-toast .swal2-html-container {
-    font-family: var(--font-poppins) !important;
-    font-size: 0.8rem !important;
-    color: var(--on-surface-variant) !important;
-    margin: 2px 0 0 0 !important;
+/* Smooth horizontal pill scrolling on mobile filter bars */
+.m3-scroll-pills {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-right: 12px;
 }
 
-/* Toast Icons Modern Styling (M3 System) */
-.swal2-popup.swal2-toast .swal2-icon {
-    width: 26px !important;
-    height: 26px !important;
-    min-width: 26px !important;
-    margin: 0 !important;
-    border-radius: 50% !important;
-    flex-shrink: 0 !important;
+.m3-scroll-pills::-webkit-scrollbar {
+    display: none;
 }
 
-/* Toast Dark Mode Support */
-[data-bs-theme="dark"] .swal2-container.swal2-top-end .swal2-popup.swal2-toast,
-[data-bs-theme="dark"] .swal2-popup.swal2-toast {
-    background: var(--surface-container-high, #282a2f) !important;
-    border-color: var(--outline-variant, #44474e) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
-    color: var(--on-surface, #e2e2e9) !important;
-}
-
-[data-bs-theme="dark"] .swal2-popup.swal2-toast .swal2-title {
-    color: var(--on-surface, #e2e2e9) !important;
-}
-
-[data-bs-theme="dark"] .swal2-popup.swal2-toast .swal2-html-container {
-    color: var(--on-surface-variant, #c4c6d0) !important;
-}
+/* (Legacy duplicate SweetAlert2 toast block removed — canonical M3 Toast styles live below) */
 
 /* ==========================================================================
    Material Design 3 - Profile & Security Components (Figma Spec)
@@ -4391,7 +4369,7 @@ main > div:nth-of-type(2) > div:first-child h4,
     z-index: 2000 !important;
 }
 
-/* === M3 TOAST CONTAINER: ABSOLUTE ZERO BACKDROP, TRANSPARENT & NON-BLOCKING === */
+/* === M3 TOAST CONTAINER: ABSOLUTE ZERO BACKDROP, TRANSPARENT & CLEARS TOP NAVBAR === */
 .swal2-container.swal2-toast-container-pure,
 .swal2-container:has(.swal2-toast),
 .swal2-container.swal2-top-end,
@@ -4410,27 +4388,35 @@ body.swal2-toast-shown .swal2-container {
     z-index: 9999 !important;
 }
 
+.swal2-container.swal2-top-end,
+.swal2-container.swal2-top,
+.swal2-container.swal2-top-start {
+    padding-top: calc(var(--topbar-height, 60px) + 8px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+}
+
 .swal2-toast-shown .swal2-popup,
 .swal2-popup.swal2-toast {
     pointer-events: auto !important;
 }
 
-/* === M3 & VCC ALERT DIALOG CONTAINER (EXACT MATCH TO REFERENCE & #vccSelectorContainer) === */
+/* === M3 & VCC ALERT DIALOG CONTAINER (FLAT M3 SCRIM — ZERO BLUR LAG ON MOBILE) === */
 body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-container-pure):not(.swal2-top-end):not(.swal2-top):not(.swal2-top-start):not(.swal2-bottom-end):not(.swal2-bottom):not(.swal2-bottom-start):not(.swal2-toast-shown),
 .swal2-container.swal2-backdrop-show:not(.swal2-toast-container-pure):not(.swal2-top-end):not(.swal2-top):not(.swal2-top-start):not(.swal2-bottom-end):not(.swal2-bottom):not(.swal2-bottom-start):not(.swal2-toast-shown) {
-    background: rgba(15, 23, 42, 0.6) !important;
-    backdrop-filter: blur(6px) !important;
-    -webkit-backdrop-filter: blur(6px) !important;
-    transition: background-color 0.25s cubic-bezier(0.2, 0, 0, 1), backdrop-filter 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+    background: var(--overlay, rgba(15, 17, 23, 0.48)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1) !important;
     pointer-events: auto !important;
 }
 
 .swal2-container.swal2-backdrop-hide {
-    background: rgba(15, 23, 42, 0) !important;
-    backdrop-filter: blur(0px) !important;
-    -webkit-backdrop-filter: blur(0px) !important;
+    background: rgba(15, 17, 23, 0) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     pointer-events: none !important;
-    transition: background-color 0.25s cubic-bezier(0.2, 0, 0, 1), backdrop-filter 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+    transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
 @media (min-width: 768px) {
@@ -4689,13 +4675,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     display: none !important;
 }
 
-/* Jangan paksa tombol yang di-hide oleh SweetAlert untuk tampil */
-.swal2-actions button[style*="display: none"] {
-    display: none !important;
-}
-
-/* === M3 TEXT BUTTONS (FLAT MATERIAL YOU STYLE AS IN REFERENCE IMAGE) === */
-.swal2-popup:not(.swal2-toast) .swal2-actions button.swal2-styled {
+/* === M3 TEXT BUTTONS (FLAT MATERIAL YOU STYLE — NEVER FORCES HIDDEN DENY/CANCEL BUTTONS) === */
+.swal2-popup:not(.swal2-toast) .swal2-actions button.swal2-styled:not([style*="display: none"]):not([style*="display:none"]) {
     font-family: var(--font-poppins) !important;
     font-size: 0.875rem !important;
     font-weight: 600 !important;
@@ -4717,6 +4698,12 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     text-decoration: none !important;
     background-color: transparent !important;
     color: var(--primary) !important;
+}
+
+/* Guarantee SweetAlert2 inline hidden buttons (such as .swal2-deny "No") stay hidden */
+.swal2-popup .swal2-actions button[style*="display: none"],
+.swal2-popup .swal2-actions button[style*="display:none"] {
+    display: none !important;
 }
 
 /* Confirm: M3 Flat Text Button */

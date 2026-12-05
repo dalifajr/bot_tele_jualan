@@ -75,13 +75,6 @@
     </div>
 </div>
 
-@if(session('success'))
-<div class="alert alert-success rounded-4 mb-4 d-flex align-items-center gap-2">
-    <i class="fas fa-check-circle fs-5"></i>
-    <div>{{ session('success') }}</div>
-</div>
-@endif
-
 <div class="card border overflow-hidden" style="border-radius: var(--radius-xl, 24px); border-color: var(--outline-variant, var(--bs-border-color)) !important;">
     {{-- Desktop Table View --}}
     <div class="table-responsive d-none d-md-block">

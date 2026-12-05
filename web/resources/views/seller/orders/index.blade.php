@@ -11,13 +11,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-3"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-3"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
-
 {{-- Search Bar --}}
 <div class="card border-0 shadow-sm mb-3" style="border-radius: 14px;">
     <div class="card-body p-2 p-md-3">

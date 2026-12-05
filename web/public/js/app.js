@@ -18,6 +18,7 @@ function initAll() {
     initTelegramWebApp();
     initSweetAlertConfirms();
     initStockDetailNavigator();
+    initDeviceSecurity();
 }
 
 /* === GLOBAL M3 SWEETALERT2 NORMALIZER (UNIFIES 118+ SWAL CALLS TO ANDROID 17 M3 DIALOG) === */
@@ -821,22 +822,38 @@ function initPageLoader() {
     });
 }
 
-/* === CSRF Token for AJAX === */
+/* === CSRF Token for AJAX (Preserves Headers instances, arrays, and plain objects) === */
 function initCsrfToken() {
     const token = document.querySelector('meta[name="csrf-token"]');
     if (!token) return;
 
-    // Auto-attach CSRF to fetch requests
     const originalFetch = window.fetch;
-    window.fetch = function(url, options = {}) {
-        if (typeof url === 'string' && !url.startsWith('http')) {
-            options.headers = {
-                ...options.headers,
-                'X-CSRF-TOKEN': token.content,
-            };
+    if (originalFetch.__m3CsrfWrapped) return;
+
+    const wrappedFetch = function(url, options) {
+        if (typeof url === 'string' && !url.startsWith('http') && !url.startsWith('//')) {
+            const nextOpts = options ? { ...options } : {};
+            if (nextOpts.headers instanceof Headers) {
+                const headersClone = new Headers(nextOpts.headers);
+                if (!headersClone.has('X-CSRF-TOKEN')) {
+                    headersClone.set('X-CSRF-TOKEN', token.content);
+                }
+                nextOpts.headers = headersClone;
+            } else if (Array.isArray(nextOpts.headers)) {
+                const hasCsrf = nextOpts.headers.some(([k]) => String(k).toLowerCase() === 'x-csrf-token');
+                nextOpts.headers = hasCsrf ? nextOpts.headers : [...nextOpts.headers, ['X-CSRF-TOKEN', token.content]];
+            } else {
+                nextOpts.headers = {
+                    'X-CSRF-TOKEN': token.content,
+                    ...(nextOpts.headers || {}),
+                };
+            }
+            return originalFetch.call(this, url, nextOpts);
         }
         return originalFetch.call(this, url, options);
     };
+    wrappedFetch.__m3CsrfWrapped = true;
+    window.fetch = wrappedFetch;
 }
 
 /* === SWEETALERT CONFIRM (M3 ALERT DIALOG SPECIFICATION) === */
@@ -887,25 +904,48 @@ function initSweetAlertConfirms() {
     });
 }
 
-/* === TELEGRAM WEBAPP AUTO-LOGIN === */
+/* === TELEGRAM WEBAPP AUTO-LOGIN (WITH RELOAD LOOP GUARD) === */
 function initTelegramWebApp() {
     if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
         const webapp = window.Telegram.WebApp;
         webapp.ready();
         webapp.expand();
-        
-        // If not authenticated, request login via AJAX
+
+        // If not authenticated, request login via AJAX (guarded against third-party cookie reload loops)
         if (!window.isAuthenticated) {
+            const GUARD_KEY = 'tg_webapp_auth_guard';
+            const now = Date.now();
+            let guardState = { count: 0, ts: now };
+            try {
+                const raw = sessionStorage.getItem(GUARD_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (now - Number(parsed.ts || 0)) < 60000) {
+                        guardState = parsed;
+                    }
+                }
+            } catch (e) {}
+
+            if (guardState.count >= 2) {
+                console.warn('Telegram WebApp auto-login reload loop prevented.');
+                return;
+            }
+
+            guardState.count += 1;
+            guardState.ts = now;
+            try { sessionStorage.setItem(GUARD_KEY, JSON.stringify(guardState)); } catch (e) {}
+
             const pageLoader = document.getElementById('pageLoader');
             if (pageLoader) {
                 pageLoader.classList.remove('fade-out');
             }
-            
+
             const tokenMeta = document.querySelector('meta[name="csrf-token"]');
             const token = tokenMeta ? tokenMeta.content : '';
 
             fetch('/auth/telegram/webapp', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': token,
@@ -913,19 +953,19 @@ function initTelegramWebApp() {
                 },
                 body: JSON.stringify({ init_data: webapp.initData })
             })
-            .then(response => response.json())
+            .then(response => response.ok ? response.json() : response.json().catch(() => ({ success: false })))
             .then(data => {
-                if (data.success) {
+                if (data && data.success) {
                     window.location.reload();
                 } else {
-                    console.error('Telegram WebApp login failed:', data.message);
+                    console.error('Telegram WebApp login failed:', data && data.message);
                     if (pageLoader) pageLoader.classList.add('fade-out');
-                    
+
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'error',
                             title: 'Gagal Login',
-                            text: data.message || 'Gagal masuk secara otomatis via Telegram.',
+                            text: (data && data.message) || 'Gagal masuk secara otomatis via Telegram.',
                             confirmButtonText: 'Tutup'
                         });
                     }
@@ -1008,10 +1048,6 @@ function initDeviceSecurity() {
         console.warn('Device security initialization failed:', e);
     }
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-    initDeviceSecurity();
-});
 
 /* === DETAIL DATA AKUN POPUP NAVIGATOR (Prev / Next Without Closing Popup) === */
 window.stockDetailSources = [];

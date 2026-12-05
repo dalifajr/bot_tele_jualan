@@ -16,13 +16,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success small py-2 mb-4"><i class="fas fa-check-circle me-1"></i>{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger small py-2 mb-4"><i class="fas fa-exclamation-circle me-1"></i>{{ session('error') }}</div>
-@endif
-
 {{-- Stock Metrics Row --}}
 <div class="row g-3 mb-4">
     <div class="col-xl col-md-4 col-6">

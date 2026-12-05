@@ -697,7 +697,7 @@
                 <i class="fas fa-arrow-left me-2"></i>{{ __('Kembali ke Riwayat') }}
             </a>
             @if($order->status === 'pending_payment')
-            <a href="{{ route('checkout.success', $order->order_ref) }}" class="btn btn-success w-100 rounded-pill mb-2">
+            <a href="{{ route('checkout.success', $order->order_ref) }}" class="btn btn-success w-100 rounded-pill mb-2 d-none d-lg-block">
                 <i class="fas fa-qrcode me-2"></i>{{ __('Bayar Sekarang (QRIS)') }}
             </a>
             <form action="{{ route('orders.cancel', $order->id) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin membatalkan pesanan ini?') }}');">
