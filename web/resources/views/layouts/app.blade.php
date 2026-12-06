@@ -48,6 +48,7 @@
                     
                     var c = hexColor;
                     if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+                    window.__m3ActivePalette = c;
                     var r = parseInt(c.slice(1, 3), 16);
                     var g = parseInt(c.slice(3, 5), 16);
                     var b = parseInt(c.slice(5, 7), 16);
@@ -76,15 +77,18 @@
                     var tertH = (h + 50) % 360;
 
                     if (isDark) {
-                        // Dark Mode M3 Tonal System (Tinted Surfaces)
+                        // Dark Mode M3 Tonal System (Tinted Surfaces + High-Contrast Primary Ink)
                         var bgVal = 'hsl(' + h + ', 18%, 8.5%)';
                         var cardBg = 'hsl(' + h + ', 18%, 11.5%)';
                         var onSurface = 'hsl(' + h + ', 22%, 92%)';
+                        var primaryInk = 'hsl(' + h + ', ' + Math.min(85, Math.max(62, hsl.s || 70)) + '%, ' + Math.min(78, Math.max(68, hsl.l + 24)) + '%)';
                         var primaryHover = 'hsl(' + h + ', ' + Math.min(85, Math.max(45, hsl.s)) + '%, ' + Math.min(88, Math.max(72, hsl.l + 10)) + '%)';
                         var primaryActive = 'hsl(' + h + ', ' + Math.min(85, Math.max(45, hsl.s)) + '%, ' + Math.min(92, Math.max(76, hsl.l + 14)) + '%)';
 
+                        root.style.setProperty('--primary-ink', primaryInk);
                         root.style.setProperty('--primary-hover', primaryHover);
                         root.style.setProperty('--primary-active', primaryActive);
+                        root.style.setProperty('--bs-link-color', primaryInk);
                         root.style.setProperty('--bs-link-hover-color', primaryHover);
                         root.style.setProperty('--active', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.16)');
 
@@ -129,8 +133,10 @@
                         var primaryHover = 'hsl(' + h + ', ' + Math.min(90, Math.max(40, hsl.s)) + '%, ' + Math.max(24, hsl.l - 8) + '%)';
                         var primaryActive = 'hsl(' + h + ', ' + Math.min(90, Math.max(40, hsl.s)) + '%, ' + Math.max(18, hsl.l - 14) + '%)';
 
+                        root.style.setProperty('--primary-ink', c);
                         root.style.setProperty('--primary-hover', primaryHover);
                         root.style.setProperty('--primary-active', primaryActive);
+                        root.style.setProperty('--bs-link-color', c);
                         root.style.setProperty('--bs-link-hover-color', primaryHover);
                         root.style.setProperty('--active', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.12)');
 
@@ -181,8 +187,13 @@
                 };
 
                 // Apply saved user palette synchronously once in <head> (zero DOMContentLoaded repaint blink)
-                var userPalette = @json(Auth::check() && Auth::user()->theme_color ? Auth::user()->theme_color : null) || localStorage.getItem('user_primary_palette');
+                var dbPalette = @json(Auth::check() && Auth::user()->theme_color ? Auth::user()->theme_color : null);
+                var userPalette = dbPalette || localStorage.getItem('user_primary_palette');
+                if (dbPalette) {
+                    try { localStorage.setItem('user_primary_palette', dbPalette); } catch (err) {}
+                }
                 if (userPalette) {
+                    window.__m3ActivePalette = userPalette;
                     window.applyMaterialYouTheme(userPalette, savedTheme === 'dark');
                 }
             } catch (e) {}
@@ -791,9 +802,8 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    let loader = document.getElementById('pageLoader');
-                    if (loader) {
-                        loader.classList.remove('fade-out');
+                    if (typeof window.scheduleM3PageLoader === 'function') {
+                        window.scheduleM3PageLoader(320);
                     }
                     if (typeof startTopLoadingBar === 'function') {
                         startTopLoadingBar();
@@ -1199,9 +1209,16 @@
     </script>
     @unless($hideSidebar)
     {{-- Sidebar (Desktop Column / Mobile Card Sheet) --}}
+    @php
+        $userRole = Auth::check() ? Auth::user()->role : 'guest';
+        $isAdmin = $userRole === 'admin';
+        $isSeller = $userRole === 'seller';
+        $isManagementMode = ($isAdmin && (request()->routeIs('admin.*') || request('view') === 'admin')) || 
+                           ($isSeller && (request()->routeIs('seller.*') || request('view') === 'seller'));
+    @endphp
     <div id="sidebar" class="sidebar" style="z-index: 1040; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none;">
         {{-- Mobile Bottom Sheet Grab Handle & Header (Mobile Only) --}}
-        <div class="sheet-header-mobile d-lg-none sticky-top bg-body pt-2 pb-1 border-bottom" style="border-top-left-radius: var(--radius-xl); border-top-right-radius: var(--radius-xl); z-index: 10;">
+        <div class="sheet-header-mobile d-lg-none sticky-top pt-2 pb-2 border-bottom" style="background: var(--surface-container-low); border-top-left-radius: var(--radius-xl); border-top-right-radius: var(--radius-xl); z-index: 10;">
             <div class="sheet-handle-area" id="sheetHandleArea" title="{{ __('Geser ke atas untuk memperluas, geser ke bawah untuk menutup') }}">
                 <div class="sheet-handle-bar"></div>
             </div>
@@ -1217,6 +1234,17 @@
                     <i class="fas fa-times" style="font-size: 0.9rem;"></i>
                 </button>
             </div>
+            @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'seller']))
+            <div class="m3-segmented-switch mt-1 mb-1 mx-3 {{ $isManagementMode ? 'is-management' : '' }}">
+                <span class="m3-segmented-indicator" aria-hidden="true"></span>
+                <button type="button" class="m3-segmented-item tab-btn-belanja {{ !$isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('belanja')" title="{{ __('Mode Belanja') }}">
+                    {{ __('Belanja') }}
+                </button>
+                <button type="button" class="m3-segmented-item tab-btn-management {{ $isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('management')" title="{{ $isAdmin ? __('Panel Admin') : __('Panel Seller') }}">
+                    {{ $isAdmin ? __('Admin') : __('Seller') }}
+                </button>
+            </div>
+            @endif
         </div>
         {{-- Desktop Top Brand Header & Segmented Belanja/Admin Switcher (Figma M3 Style) --}}
         <div class="d-none d-lg-block sticky-top" style="position: sticky; top: 0; z-index: 10; background: var(--surface-container-low); padding-bottom: 4px;">
@@ -1229,14 +1257,8 @@
             </a>
 
             @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'seller']))
-            @php
-                $userRole = Auth::user()->role;
-                $isAdmin = $userRole === 'admin';
-                $isSeller = $userRole === 'seller';
-                $isManagementMode = ($isAdmin && (request()->routeIs('admin.*') || request('view') === 'admin')) || 
-                                   ($isSeller && (request()->routeIs('seller.*') || request('view') === 'seller'));
-            @endphp
-            <div class="m3-segmented-switch mb-3 mx-3">
+            <div class="m3-segmented-switch mb-3 mx-3 {{ $isManagementMode ? 'is-management' : '' }}">
+                <span class="m3-segmented-indicator" aria-hidden="true"></span>
                 <button type="button" class="m3-segmented-item tab-btn-belanja {{ !$isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('belanja')" title="{{ __('Mode Belanja') }}">
                     {{ __('Belanja') }}
                 </button>
@@ -1271,17 +1293,6 @@
                 </form>
             </div>
         </div>
-
-        @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'seller']))
-        <div class="m3-segmented-switch my-2 mx-3 d-lg-none">
-            <button type="button" class="m3-segmented-item tab-btn-belanja {{ !$isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('belanja')" title="{{ __('Mode Belanja') }}">
-                {{ __('Belanja') }}
-            </button>
-            <button type="button" class="m3-segmented-item tab-btn-management {{ $isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('management')" title="{{ $isAdmin ? __('Panel Admin') : __('Panel Seller') }}">
-                {{ $isAdmin ? __('Admin') : __('Seller') }}
-            </button>
-        </div>
-        @endif
         @else
         <div class="sidebar-header d-flex align-items-center gap-3 bg-body-tertiary rounded-3 p-3 m-2 border d-lg-none">
             <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-secondary" style="width: 40px; height: 40px; flex-shrink: 0;">
@@ -2270,18 +2281,30 @@
     window.switchSidebarRoleTab = function(mode) {
         const belanjaMenu = document.getElementById('sidebarMenuBelanja');
         const managementMenu = document.getElementById('sidebarMenuManagement');
+        const switches = document.querySelectorAll('.m3-segmented-switch');
         const tabBelanjaBtns = document.querySelectorAll('.tab-btn-belanja');
         const tabMgmtBtns = document.querySelectorAll('.tab-btn-management');
+        const isBelanja = mode === 'belanja';
 
-        if (mode === 'belanja') {
-            if (belanjaMenu) belanjaMenu.classList.remove('d-none');
+        switches.forEach(sw => sw.classList.toggle('is-management', !isBelanja));
+
+        const revealMenu = (el) => {
+            if (!el) return;
+            el.classList.remove('d-none', 'm3-tab-entering');
+            void el.offsetWidth;
+            el.classList.add('m3-tab-entering');
+            setTimeout(() => el.classList.remove('m3-tab-entering'), 360);
+        };
+
+        if (isBelanja) {
+            revealMenu(belanjaMenu);
             if (managementMenu) managementMenu.classList.add('d-none');
             tabBelanjaBtns.forEach(b => b.classList.add('active'));
             tabMgmtBtns.forEach(b => b.classList.remove('active'));
             try { localStorage.setItem('sidebarRoleTab', 'belanja'); } catch(e) {}
         } else {
             if (belanjaMenu) belanjaMenu.classList.add('d-none');
-            if (managementMenu) managementMenu.classList.remove('d-none');
+            revealMenu(managementMenu);
             tabBelanjaBtns.forEach(b => b.classList.remove('active'));
             tabMgmtBtns.forEach(b => b.classList.add('active'));
             try { localStorage.setItem('sidebarRoleTab', 'management'); } catch(e) {}

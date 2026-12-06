@@ -47,6 +47,7 @@
 
     /* Figma M3 Palette (Light Mode - Expressive Lavender & Deep Purple) */
     --primary: #65558f;
+    --primary-ink: var(--primary);
     --on-primary: #ffffff;
     --primary-container: #eaddff;
     --on-primary-container: #21005d;
@@ -178,6 +179,7 @@
 [data-bs-theme="dark"] {
     /* Figma M3 Design Tokens (Dark Mode - Expressive Lavender) */
     --primary: #d0bcff;
+    --primary-ink: var(--primary);
     --on-primary: #381e72;
     --primary-container: #4f378b;
     --on-primary-container: #eaddff;
@@ -285,11 +287,19 @@ html.theme-transitioning body,
 html.theme-transitioning .main-content,
 html.theme-transitioning .navbar,
 html.theme-transitioning .sidebar,
+html.theme-transitioning .sheet-header-mobile,
 html.theme-transitioning .mobile-bottom-nav,
 html.theme-transitioning .card,
+html.theme-transitioning .m3-metric-card,
+html.theme-transitioning .m3-mobile-item-card,
 html.theme-transitioning .modal-content,
 html.theme-transitioning .dropdown-menu,
-html.theme-transitioning .m3-console-header {
+html.theme-transitioning .m3-console-header,
+html.theme-transitioning .m3-segmented-switch,
+html.theme-transitioning .form-control,
+html.theme-transitioning .form-select,
+html.theme-transitioning .input-group-text,
+html.theme-transitioning .btn {
     transition: background-color 260ms var(--md-sys-motion-easing-standard),
                 color 260ms var(--md-sys-motion-easing-standard),
                 border-color 260ms var(--md-sys-motion-easing-standard) !important;
@@ -713,7 +723,7 @@ a:hover {
     overflow: hidden;
 }
 
-/* Segmented Button (Figma M3 Pill Switch: Belanja vs Admin) */
+/* Segmented Button (Figma M3 Pill Switch: Belanja vs Admin — GPU Sliding Indicator) */
 .m3-segmented-switch {
     display: flex;
     background: var(--surface-container-high);
@@ -723,10 +733,37 @@ a:hover {
     margin: 4px 16px 16px 16px;
     position: relative;
     user-select: none;
+    isolation: isolate;
+}
+
+.m3-segmented-indicator {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    bottom: 3px;
+    width: calc(50% - 3px);
+    border-radius: var(--radius-pill);
+    background: var(--secondary-container);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    z-index: 0;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms var(--md-sys-motion-easing-emphasized);
+    will-change: transform;
+}
+
+.m3-segmented-switch.is-management .m3-segmented-indicator {
+    transform: translate3d(100%, 0, 0);
+}
+
+html[data-motion="reduced"] .m3-segmented-indicator {
+    transition: none;
 }
 
 .m3-segmented-item {
     flex: 1;
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -741,8 +778,7 @@ a:hover {
     border: none;
     background: transparent;
     cursor: pointer;
-    transition: background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
-                color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+    transition: color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
                 transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
@@ -751,14 +787,16 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
 }
 
 .m3-segmented-item.active {
-    background: var(--secondary-container);
     color: var(--on-secondary-container);
+}
+
+.m3-segmented-switch:not(:has(.m3-segmented-indicator)) .m3-segmented-item.active {
+    background: var(--secondary-container);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .m3-segmented-item:hover:not(.active) {
     color: var(--on-surface);
-    background: var(--surface-container);
 }
 
 /* Chat Active Item - Material 3 Expressive Rounded Pill Highlight */
@@ -2083,15 +2121,38 @@ ul.nav-pills,
 }
 
 .btn-outline-primary {
-    border-color: var(--primary) !important;
-    color: var(--primary) !important;
+    border-color: var(--primary-ink, var(--primary)) !important;
+    color: var(--primary-ink, var(--primary)) !important;
     background: transparent !important;
 }
 
 .btn-outline-primary:hover {
     background: var(--active) !important;
-    border-color: var(--primary) !important;
-    color: var(--primary) !important;
+    border-color: var(--primary-ink, var(--primary)) !important;
+    color: var(--primary-ink, var(--primary)) !important;
+}
+
+[data-bs-theme="dark"] .text-primary,
+[data-bs-theme="dark"] .btn-link.text-primary {
+    color: var(--primary-ink, var(--primary)) !important;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+    border-color: color-mix(in srgb, var(--primary-ink, var(--primary)) 72%, transparent) !important;
+    color: var(--primary-ink, var(--primary)) !important;
+    background: rgba(var(--primary-rgb), 0.08) !important;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary:hover,
+[data-bs-theme="dark"] .btn-outline-primary:focus-visible {
+    background: rgba(var(--primary-rgb), 0.18) !important;
+    border-color: var(--primary-ink, var(--primary)) !important;
+    color: var(--primary-ink, var(--primary)) !important;
+}
+
+html:not([data-motion="reduced"]) .m3-icon-btn:active,
+html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
+    transform: scale(0.94);
 }
 
 .btn-outline-secondary {
@@ -2824,7 +2885,7 @@ ul.nav-pills,
     color: var(--on-surface, #E6E0E9) !important;
 }
 
-[data-bs-theme="dark"] .modal-header,
+[data-bs-theme="dark"] .modal-header:not(.bg-primary):not(.bg-success):not(.bg-danger):not(.bg-warning),
 [data-bs-theme="dark"] .modal-footer {
     border-color: var(--outline-variant, #49454F) !important;
     background-color: transparent !important;
@@ -2923,8 +2984,8 @@ ul.nav-pills,
 }
 
 [data-bs-theme="dark"] .sheet-header-mobile {
-    background-color: var(--cm-sys-color-surface, #1f1f1f) !important;
-    border-bottom-color: var(--cm-sys-color-hairline, #3c4043) !important;
+    background-color: var(--surface-container-low, #1d1b20) !important;
+    border-bottom-color: var(--outline-variant, #3c4043) !important;
 }
 
 [data-bs-theme="dark"] .quick-action-btn {

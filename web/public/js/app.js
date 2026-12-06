@@ -92,7 +92,7 @@ if (document.readyState === 'loading') {
     initAll();
 }
 
-/* === THEME TOGGLE (Dark/Light) === */
+/* === THEME TOGGLE (Dark/Light + Dynamic Material You Sync + BFCache Sync) === */
 function initThemeToggle() {
     const toggle = document.getElementById('themeToggle');
     const icon = document.getElementById('themeIcon');
@@ -100,39 +100,100 @@ function initThemeToggle() {
 
     if (!toggle || !icon) return;
 
-    // Load saved theme
-    const saved = localStorage.getItem('jualan-theme') || (document.cookie.match(/(?:^|; )jualan-theme=([^;]*)/) || [])[1] || 'light';
+    const getSavedTheme = () => {
+        try {
+            return localStorage.getItem('jualan-theme') || (document.cookie.match(/(?:^|; )jualan-theme=([^;]*)/) || [])[1] || 'light';
+        } catch (e) {
+            return (document.cookie.match(/(?:^|; )jualan-theme=([^;]*)/) || [])[1] || 'light';
+        }
+    };
+
+    const getActivePalette = () => {
+        if (window.__m3ActivePalette) return window.__m3ActivePalette;
+        try {
+            return localStorage.getItem('user_primary_palette');
+        } catch (e) {
+            return null;
+        }
+    };
+
+    const syncThemeColorMeta = (mode) => {
+        const themeColorMeta = document.getElementById('themeColorMeta');
+        if (!themeColorMeta) return;
+        const bodyBg = document.body ? getComputedStyle(document.body).backgroundColor : '';
+        if (bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent') {
+            themeColorMeta.setAttribute('content', bodyBg);
+        } else {
+            themeColorMeta.setAttribute('content', mode === 'dark' ? '#141218' : '#fef7ff');
+        }
+    };
+
+    let themeTransitionTimer = null;
+
+    const applyThemeState = (next, animate = false) => {
+        const mode = next === 'dark' ? 'dark' : 'light';
+
+        if (animate) {
+            if (themeTransitionTimer) clearTimeout(themeTransitionTimer);
+            html.classList.add('theme-transitioning');
+        }
+
+        html.setAttribute('data-bs-theme', mode);
+        html.style.colorScheme = mode;
+
+        try {
+            localStorage.setItem('jualan-theme', mode);
+        } catch (e) {}
+        document.cookie = "jualan-theme=" + mode + ";path=/;max-age=31536000;SameSite=Lax";
+
+        updateThemeIcon(icon, mode);
+        if (animate) {
+            icon.classList.remove('m3-theme-icon-spin');
+            void icon.offsetWidth;
+            icon.classList.add('m3-theme-icon-spin');
+        }
+
+        const activePalette = getActivePalette();
+        if (activePalette && typeof window.applyMaterialYouTheme === 'function') {
+            window.applyMaterialYouTheme(activePalette, mode === 'dark');
+        }
+
+        requestAnimationFrame(() => syncThemeColorMeta(mode));
+
+        if (animate) {
+            themeTransitionTimer = setTimeout(() => {
+                html.classList.remove('theme-transitioning');
+                themeTransitionTimer = null;
+            }, 300);
+        }
+    };
+
+    window.applyM3ThemeMode = applyThemeState;
+
+    // Initial sync on load
+    const saved = getSavedTheme();
     html.setAttribute('data-bs-theme', saved);
     html.style.colorScheme = saved;
     updateThemeIcon(icon, saved);
+    syncThemeColorMeta(saved);
 
     toggle.addEventListener('click', () => {
-        const current = html.getAttribute('data-bs-theme');
+        const current = html.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
         const next = current === 'dark' ? 'light' : 'dark';
+        applyThemeState(next, true);
+    });
 
-        html.classList.add('theme-transitioning');
-        html.setAttribute('data-bs-theme', next);
-        html.style.colorScheme = next;
-        localStorage.setItem('jualan-theme', next);
-        document.cookie = "jualan-theme=" + next + ";path=/;max-age=31536000;SameSite=Lax";
-        
-        updateThemeIcon(icon, next);
-        icon.classList.remove('m3-theme-icon-spin');
-        void icon.offsetWidth;
-        icon.classList.add('m3-theme-icon-spin');
-
-        const userPalette = localStorage.getItem('user_primary_palette');
-        if (userPalette && typeof window.applyMaterialYouTheme === 'function') {
-            window.applyMaterialYouTheme(userPalette, next === 'dark');
+    // Re-sync theme & Material You variables when restored from browser bfcache (Back/Forward)
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        const latest = getSavedTheme();
+        const current = html.getAttribute('data-bs-theme');
+        if (latest !== current) {
+            applyThemeState(latest, false);
+        } else {
+            updateThemeIcon(icon, latest);
+            syncThemeColorMeta(latest);
         }
-
-        const themeColorMeta = document.getElementById('themeColorMeta');
-        if (themeColorMeta) {
-            const computedSurface = getComputedStyle(html).getPropertyValue('--surface').trim();
-            themeColorMeta.setAttribute('content', computedSurface || (next === 'dark' ? '#141218' : '#fef7ff'));
-        }
-
-        setTimeout(() => html.classList.remove('theme-transitioning'), 300);
     });
 }
 
@@ -302,6 +363,7 @@ function initSidebar() {
     // === INTERACTIVE REALTIME DRAG GESTURE (SWIPE UP & DOWN) ===
     // ==============================================================
     let isDragging = false;
+    let dragOriginIsHandle = false;
     let startY = 0;
     let startX = 0;
     let currentY = 0;
@@ -313,12 +375,13 @@ function initSidebar() {
         if (window.innerWidth >= 992) return;
         if (!sidebar.classList.contains('show') || sheetState === 'closed') return;
 
-        // Jangan drag jika menekan tombol close atau link di header
-        if (target && (target.closest('#sidebarCloseBtn') || target.closest('a'))) {
+        // Jangan drag jika menekan tombol close, segmented switch, atau link di header
+        if (target && (target.closest('#sidebarCloseBtn') || target.closest('a') || target.closest('button') || target.closest('.m3-segmented-switch'))) {
             return;
         }
 
         isDragging = true;
+        dragOriginIsHandle = !!(target && handleArea && target.closest('#sheetHandleArea'));
         isHorizontalGesture = false;
         startY = clientY;
         startX = clientX;
@@ -420,12 +483,14 @@ function initSidebar() {
         const velocity = deltaY / elapsed; // px per ms (negatif: swipe up, positif: swipe down)
         const moveDist = Math.abs(deltaY);
 
-        // Jika hanya tap tanpa pergeseran (< 6px) -> toggle normal / expanded
+        // Jika hanya tap ringan (< 6px) khusus pada grab handle -> toggle normal / expanded
         if (moveDist < 6) {
-            if (sheetState === 'normal') {
-                applySheetState('expanded', true);
-            } else if (sheetState === 'expanded') {
-                applySheetState('normal', true);
+            if (dragOriginIsHandle) {
+                if (sheetState === 'normal') {
+                    applySheetState('expanded', true);
+                } else if (sheetState === 'expanded') {
+                    applySheetState('normal', true);
+                }
             }
             return;
         }
@@ -492,6 +557,31 @@ function initSidebar() {
             onDragEnd();
         }
     });
+
+    // Clear mobile inline sheet styles when viewport crosses into desktop (>= 992px)
+    const desktopMq = window.matchMedia('(min-width: 992px)');
+    const resetMobileSheetForDesktop = (matches) => {
+        if (!matches) return;
+        sheetState = 'closed';
+        isDragging = false;
+        sidebar.classList.remove('show', 'is-dragging', 'is-animating');
+        sidebar.style.transform = '';
+        sidebar.style.height = '';
+        sidebar.style.maxHeight = '';
+        sidebar.style.transition = '';
+        if (overlay) {
+            overlay.classList.remove('show');
+            overlay.style.opacity = '';
+            overlay.style.transition = '';
+        }
+        document.body.classList.remove('sidebar-open');
+        if (bottomNavToggle) bottomNavToggle.classList.remove('active');
+    };
+    if (typeof desktopMq.addEventListener === 'function') {
+        desktopMq.addEventListener('change', (e) => resetMobileSheetForDesktop(e.matches));
+    } else if (typeof desktopMq.addListener === 'function') {
+        desktopMq.addListener((e) => resetMobileSheetForDesktop(e.matches));
+    }
 
     // Restore saved sidebar collapsed state on desktop
     if (window.innerWidth >= 992 && container) {
@@ -771,14 +861,17 @@ function initPageLoader() {
         }
     };
 
-    const scheduleLoaderOverlay = () => {
+    const scheduleLoaderOverlay = (delayMs = 650) => {
         if (loaderDelayTimer) clearTimeout(loaderDelayTimer);
         loaderDelayTimer = setTimeout(() => {
             if (pageLoader) {
                 pageLoader.classList.remove('fade-out');
             }
-        }, 650);
+        }, delayMs);
     };
+
+    window.scheduleM3PageLoader = scheduleLoaderOverlay;
+    window.hideM3PageLoader = hideLoader;
 
     // Hide loader immediately on DOMContentLoaded
     hideLoader();
@@ -856,50 +949,50 @@ function initCsrfToken() {
     window.fetch = wrappedFetch;
 }
 
-/* === SWEETALERT CONFIRM (M3 ALERT DIALOG SPECIFICATION) === */
+/* === SWEETALERT CONFIRM (M3 ALERT DIALOG SPECIFICATION — DELEGATED) === */
 function initSweetAlertConfirms() {
-    document.querySelectorAll('[data-confirm]').forEach(el => {
-        el.addEventListener('click', function(e) {
-            e.preventDefault();
-            const message = this.getAttribute('data-confirm');
-            const title = this.getAttribute('data-confirm-title') || 'Konfirmasi Aksi';
-            Swal.fire({
-                title: title,
-                text: message,
-                icon: 'info',
-                showCancelButton: true,
-                confirmButtonText: 'Konfirmasi',
-                cancelButtonText: 'Batal',
-                reverseButtons: false,
-                focusConfirm: false,
-                allowOutsideClick: true,
-                allowEscapeKey: true,
-                customClass: {
-                    popup: 'm3-dialog-popup',
-                    title: 'm3-dialog-title',
-                    htmlContainer: 'm3-dialog-content',
-                    actions: 'm3-dialog-actions',
-                    confirmButton: 'm3-dialog-btn-confirm',
-                    cancelButton: 'm3-dialog-btn-cancel'
+    document.addEventListener('click', function(e) {
+        const el = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-confirm]') : null;
+        if (!el) return;
+
+        e.preventDefault();
+        const message = el.getAttribute('data-confirm');
+        const title = el.getAttribute('data-confirm-title') || 'Konfirmasi Aksi';
+        Swal.fire({
+            title: title,
+            text: message,
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonText: 'Konfirmasi',
+            cancelButtonText: 'Batal',
+            reverseButtons: false,
+            focusConfirm: false,
+            allowOutsideClick: true,
+            allowEscapeKey: true,
+            customClass: {
+                popup: 'm3-dialog-popup',
+                title: 'm3-dialog-title',
+                htmlContainer: 'm3-dialog-content',
+                actions: 'm3-dialog-actions',
+                confirmButton: 'm3-dialog-btn-confirm',
+                cancelButton: 'm3-dialog-btn-cancel'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                if (typeof window.scheduleM3PageLoader === 'function') {
+                    window.scheduleM3PageLoader(320);
                 }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    const pageLoader = document.getElementById('pageLoader');
-                    if (pageLoader) {
-                        pageLoader.classList.remove('fade-out');
-                    }
-                    if (typeof startTopLoadingBar === 'function') {
-                        startTopLoadingBar();
-                    }
-                    if (this.tagName === 'FORM') {
-                        this.submit();
-                    } else if (this.closest('form')) {
-                        this.closest('form').submit();
-                    } else if (this.href) {
-                        window.location.href = this.href;
-                    }
+                if (typeof startTopLoadingBar === 'function') {
+                    startTopLoadingBar();
                 }
-            });
+                if (el.tagName === 'FORM') {
+                    el.submit();
+                } else if (el.closest('form')) {
+                    el.closest('form').submit();
+                } else if (el.href) {
+                    window.location.href = el.href;
+                }
+            }
         });
     });
 }
@@ -1024,8 +1117,12 @@ function initDeviceSecurity() {
 
         document.cookie = "_sec_device_fp=" + encodeURIComponent(deviceFp) + "; path=/; max-age=315360000; SameSite=Lax";
 
-        // Auto populate form inputs
+        // Auto populate mutation form inputs only (never pollute GET search/filter query strings)
         document.querySelectorAll('form').forEach(form => {
+            const method = (form.getAttribute('method') || 'GET').trim().toUpperCase();
+            if (method === 'GET' && !form.hasAttribute('data-attach-device-fp')) {
+                return;
+            }
             let fpInput = form.querySelector('input[name="device_fingerprint"]');
             if (!fpInput) {
                 fpInput = document.createElement('input');

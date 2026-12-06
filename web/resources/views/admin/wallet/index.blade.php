@@ -68,16 +68,18 @@
                             <i class="fas fa-bolt me-1"></i>{{ __('Injeksi') }}
                         </button>
                     </div>
-                    <form action="{{ route('admin.wallet.index') }}" method="GET" class="d-flex flex-wrap gap-1.5 align-items-center">
-                        <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                    <form action="{{ route('admin.wallet.index') }}" method="GET" class="d-flex flex-wrap gap-2 align-items-center w-100 w-md-auto">
+                        <select name="status" class="form-select form-select-sm flex-grow-1 flex-md-grow-0" style="min-width: 135px; width: auto;" onchange="this.form.submit()">
                             <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>{{ __('Semua Status') }}</option>
                             <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>{{ __('Menunggu') }}</option>
                             <option value="expired" {{ $statusFilter === 'expired' ? 'selected' : '' }}>{{ __('Kedaluwarsa') }}</option>
                             <option value="paid" {{ $statusFilter === 'paid' ? 'selected' : '' }}>{{ __('Terkonfirmasi') }}</option>
                             <option value="cancelled" {{ $statusFilter === 'cancelled' ? 'selected' : '' }}>{{ __('Dibatalkan') }}</option>
                         </select>
-                        <input type="text" name="search" class="form-control form-control-sm" style="width: 170px;" placeholder="{{ __('Cari ref / username...') }}" value="{{ $search }}">
-                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">{{ __('Filter') }}</button>
+                        <div class="d-flex gap-1.5 flex-grow-1 flex-md-grow-0">
+                            <input type="text" name="search" class="form-control form-control-sm flex-grow-1" style="min-width: 150px;" placeholder="{{ __('Cari ref / username...') }}" value="{{ $search }}">
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 flex-shrink-0">{{ __('Filter') }}</button>
+                        </div>
                     </form>
                 </div>
 

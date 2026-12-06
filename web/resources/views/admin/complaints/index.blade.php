@@ -30,10 +30,10 @@
         'rejected' => ['label' => __('Ditolak'), 'count' => (int) ($counts['rejected'] ?? 0)],
     ];
 @endphp
-<div class="d-flex flex-wrap gap-1.5 mb-3">
+<div class="d-flex flex-nowrap flex-md-wrap gap-1.5 mb-3 m3-scroll-pills">
     @foreach($tabs as $stKey => $tab)
         <a href="{{ route('admin.complaints.index', array_filter(['status' => $stKey, 'search' => $search ?? ''])) }}"
-           class="btn btn-sm rounded-pill px-3 {{ $curStatus === $stKey ? 'btn-primary' : 'btn-outline-secondary' }}">
+           class="btn btn-sm rounded-pill px-3 flex-shrink-0 {{ $curStatus === $stKey ? 'btn-primary' : 'btn-outline-secondary' }}">
             {{ $tab['label'] }} <span class="badge {{ $curStatus === $stKey ? 'bg-white text-primary' : 'bg-secondary-subtle text-secondary' }} rounded-pill ms-1">{{ $tab['count'] }}</span>
         </a>
     @endforeach

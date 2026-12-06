@@ -819,17 +819,17 @@
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
-            <div class="modal-header border-0 bg-success text-white p-4">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-white bg-opacity-20 p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                        <i class="fas fa-shopping-cart fs-5 text-white"></i>
+                    <div class="rounded-circle bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                        <i class="fas fa-shopping-cart fs-5"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0 text-white" id="bulkCheckoutModalLabel">{{ __('Checkout Stok Akun') }}</h5>
-                        <p class="small text-white-50 mb-0">{{ __('Buat pesanan langsung dari stok akun yang dipilih.') }}</p>
+                        <h5 class="modal-title fw-bold mb-0 text-body" id="bulkCheckoutModalLabel">{{ __('Checkout Stok Akun') }}</h5>
+                        <p class="small text-secondary mb-0">{{ __('Buat pesanan langsung dari stok akun yang dipilih.') }}</p>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
             </div>
             <form action="{{ route('admin.stock.checkout') }}" method="POST" id="bulk-checkout-form">
                 @csrf

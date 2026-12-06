@@ -328,17 +328,17 @@
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
-            <div class="modal-header border-0 bg-primary text-white p-4">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-white bg-opacity-20 p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <div class="rounded-circle bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
                         <i class="fas fa-ticket-alt fs-5"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0 text-white" id="createCouponModalLabel">{{ __('Tambah Kupon Baru') }}</h5>
-                        <p class="small text-white-50 mb-0">{{ __('Tentukan kode promo, diskon, dan cakupan produk.') }}</p>
+                        <h5 class="modal-title fw-bold mb-0 text-body" id="createCouponModalLabel">{{ __('Tambah Kupon Baru') }}</h5>
+                        <p class="small text-secondary mb-0">{{ __('Tentukan kode promo, diskon, dan cakupan produk.') }}</p>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
             </div>
             <form action="{{ route('admin.coupons.store') }}" method="POST">
                 @csrf

@@ -22,6 +22,25 @@ body {
   color: var(--on-surface, #e6e0e9) !important;
 }
 
+[data-bs-theme="dark"] .text-primary {
+  color: var(--primary-ink, var(--primary)) !important;
+}
+
+html.theme-transitioning body,
+html.theme-transitioning .auth-theme-toggle,
+html.theme-transitioning .login-wrapper,
+html.theme-transitioning .login-section,
+html.theme-transitioning .info-section,
+html.theme-transitioning .glass-card,
+html.theme-transitioning .auth-segmented-tabs,
+html.theme-transitioning .auth-tab-indicator,
+html.theme-transitioning .form-control,
+html.theme-transitioning .input-group-text {
+  transition: background-color 260ms cubic-bezier(0.2, 0, 0, 1),
+              color 260ms cubic-bezier(0.2, 0, 0, 1),
+              border-color 260ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
 /* Font Awesome Protection in Auth */
 .fa, .fas, .far, .fab, [class*="fa-"] {
   font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "FontAwesome" !important;

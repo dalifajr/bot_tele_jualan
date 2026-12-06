@@ -57,17 +57,17 @@
 </div>
 
 <!-- Flat Material 3 KPI Metric Grid -->
-<div class="row g-3 mb-4">
+<div class="row g-2.5 g-sm-3 mb-4">
     <!-- 1. Total Revenue -->
     <div class="col-6 col-md-4 col-xl-3">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center">
-                <div class="m3-metric-icon bg-primary-subtle text-primary me-3">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                <div class="m3-metric-icon bg-primary-subtle text-primary flex-shrink-0">
                     <i class="fas fa-wallet"></i>
                 </div>
-                <div class="text-truncate flex-grow-1">
-                    <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Total Pendapatan') }}</div>
-                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h6>
+                <div class="min-w-0 w-100">
+                    <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Total Pendapatan') }}</div>
+                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5 m3-tabular-nums">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h6>
                     <div class="mt-1" style="font-size: 0.72rem;">
                         <span class="{{ $revenueStats['class'] }} fw-bold">
                             <i class="fas {{ $revenueStats['icon'] }} me-1"></i>{{ $revenueStats['formatted_percent'] }}
@@ -82,13 +82,13 @@
     <!-- 2. Platform Commission -->
     <div class="col-6 col-md-4 col-xl-3">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center">
-                <div class="m3-metric-icon me-3" style="background-color: rgba(111, 66, 193, 0.12); color: #6f42c1;">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                <div class="m3-metric-icon flex-shrink-0" style="background-color: rgba(111, 66, 193, 0.14); color: #9b7bf7;">
                     <i class="fas fa-coins"></i>
                 </div>
-                <div class="text-truncate flex-grow-1">
-                    <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Komisi Platform') }}</div>
-                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5">Rp {{ number_format($platformCommission, 0, ',', '.') }}</h6>
+                <div class="min-w-0 w-100">
+                    <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Komisi Platform') }}</div>
+                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5 m3-tabular-nums">Rp {{ number_format($platformCommission, 0, ',', '.') }}</h6>
                     <div class="mt-1" style="font-size: 0.72rem;">
                         <span class="{{ $commissionStats['class'] }} fw-bold">
                             <i class="fas {{ $commissionStats['icon'] }} me-1"></i>{{ $commissionStats['formatted_percent'] }}
@@ -103,13 +103,13 @@
     <!-- 3. Admin Earnings -->
     <div class="col-6 col-md-4 col-xl-3">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center">
-                <div class="m3-metric-icon bg-danger-subtle text-danger me-3">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                <div class="m3-metric-icon bg-danger-subtle text-danger flex-shrink-0">
                     <i class="fas fa-user-shield"></i>
                 </div>
-                <div class="text-truncate flex-grow-1">
-                    <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Pendapatan Admin') }}</div>
-                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5">Rp {{ number_format($adminEarnings, 0, ',', '.') }}</h6>
+                <div class="min-w-0 w-100">
+                    <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Pendapatan Admin') }}</div>
+                    <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5 m3-tabular-nums">Rp {{ number_format($adminEarnings, 0, ',', '.') }}</h6>
                     <div class="mt-1" style="font-size: 0.72rem;">
                         <span class="{{ $adminEarningsStats['class'] }} fw-bold">
                             <i class="fas {{ $adminEarningsStats['icon'] }} me-1"></i>{{ $adminEarningsStats['formatted_percent'] }}
@@ -124,14 +124,14 @@
     <!-- 4. Seller Earnings -->
     <div class="col-6 col-md-4 col-xl-3">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center justify-content-between w-100">
-                <div class="d-flex align-items-center text-truncate me-1 me-md-2">
-                    <div class="m3-metric-icon bg-success-subtle text-success me-3">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 w-100">
+                <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3 min-w-0 w-100">
+                    <div class="m3-metric-icon bg-success-subtle text-success flex-shrink-0">
                         <i class="fas fa-store"></i>
                     </div>
-                    <div class="text-truncate">
-                        <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Pendapatan Seller') }}</div>
-                        <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5">Rp {{ number_format($totalSellerEarnings, 0, ',', '.') }}</h6>
+                    <div class="min-w-0 w-100">
+                        <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Pendapatan Seller') }}</div>
+                        <h6 class="fw-bold mb-0 text-nowrap text-body fs-6 fs-md-5 m3-tabular-nums">Rp {{ number_format($totalSellerEarnings, 0, ',', '.') }}</h6>
                         <div class="mt-1" style="font-size: 0.72rem;">
                             <span class="{{ $sellerEarningsStats['class'] }} fw-bold">
                                 <i class="fas {{ $sellerEarningsStats['icon'] }} me-1"></i>{{ $sellerEarningsStats['formatted_percent'] }}
@@ -140,7 +140,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="d-none d-md-block">
+                <div class="d-none d-md-block flex-shrink-0">
                     <a href="{{ route('admin.sellers.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold">{{ __('Detail') }}</a>
                 </div>
             </div>
@@ -150,13 +150,13 @@
     <!-- 5. Total Orders -->
     <div class="col-6 col-md-4 col-xl-4">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center">
-                <div class="m3-metric-icon bg-success-subtle text-success me-3">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                <div class="m3-metric-icon bg-success-subtle text-success flex-shrink-0">
                     <i class="fas fa-shopping-cart"></i>
                 </div>
-                <div class="text-truncate flex-grow-1">
-                    <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Total Order') }}</div>
-                    <h4 class="fw-bold mb-0 text-nowrap text-body fs-5 fs-md-4">{{ number_format($totalOrders, 0, ',', '.') }}</h4>
+                <div class="min-w-0 w-100">
+                    <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Total Order') }}</div>
+                    <h4 class="fw-bold mb-0 text-nowrap text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalOrders, 0, ',', '.') }}</h4>
                     <div class="mt-1" style="font-size: 0.72rem;">
                         <span class="{{ $ordersStats['class'] }} fw-bold">
                             <i class="fas {{ $ordersStats['icon'] }} me-1"></i>{{ $ordersStats['formatted_percent'] }}
@@ -171,13 +171,13 @@
     <!-- 6. Total Products -->
     <div class="col-6 col-md-4 col-xl-4">
         <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 d-flex align-items-center">
-                <div class="m3-metric-icon bg-info-subtle text-info me-3">
+            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                <div class="m3-metric-icon bg-info-subtle text-info flex-shrink-0">
                     <i class="fas fa-box"></i>
                 </div>
-                <div class="text-truncate flex-grow-1">
-                    <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em; font-size: 0.7rem;">{{ __('Total Produk') }}</div>
-                    <h4 class="fw-bold mb-0 text-nowrap text-body fs-5 fs-md-4">{{ number_format($totalProducts, 0, ',', '.') }}</h4>
+                <div class="min-w-0 w-100">
+                    <div class="text-muted fw-semibold text-uppercase lh-sm mb-0.5" style="letter-spacing: 0.03em; font-size: 0.67rem;">{{ __('Total Produk') }}</div>
+                    <h4 class="fw-bold mb-0 text-nowrap text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalProducts, 0, ',', '.') }}</h4>
                     <div class="mt-1" style="font-size: 0.72rem;">
                         <span class="{{ $productsStats['class'] }} fw-bold">
                             <i class="fas {{ $productsStats['icon'] }} me-1"></i>{{ $productsStats['formatted_percent'] }}
@@ -379,25 +379,42 @@
             },
             xaxis: {
                 categories: @json($chartLabels),
+                tickAmount: window.innerWidth < 576 ? 5 : 8,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
                 labels: {
-                    style: { colors: isDark ? '#9aa0a6' : '#5f6368' }
+                    rotate: 0,
+                    hideOverlappingLabels: true,
+                    trim: false,
+                    style: {
+                        colors: isDark ? '#9aa0a6' : '#5f6368',
+                        fontSize: '11px'
+                    }
                 }
             },
             yaxis: {
+                min: 0,
+                forceNiceScale: true,
+                decimalsInFloat: 0,
                 labels: {
                     formatter: function (value) {
-                        return "Rp " + value.toLocaleString('id-ID');
+                        return "Rp " + Math.round(value || 0).toLocaleString('id-ID');
                     },
                     style: { colors: isDark ? '#9aa0a6' : '#5f6368' }
                 }
             },
+            responsive: [{
+                breakpoint: 576,
+                options: {
+                    chart: { height: 270 },
+                    xaxis: { tickAmount: 5 }
+                }
+            }],
             tooltip: {
                 theme: isDark ? 'dark' : 'light',
                 y: {
                     formatter: function (val) {
-                        return "Rp " + val.toLocaleString('id-ID');
+                        return "Rp " + Math.round(val || 0).toLocaleString('id-ID');
                     }
                 }
             }
@@ -455,7 +472,9 @@
             }
         };
 
-        const completionChart = new ApexCharts(document.querySelector("#completionChart"), completionOptions);
+        const completionEl = document.querySelector("#completionChart");
+        if (completionEl) completionEl.innerHTML = '';
+        const completionChart = new ApexCharts(completionEl, completionOptions);
         completionChart.render();
 
         const observer = new MutationObserver((mutations) => {

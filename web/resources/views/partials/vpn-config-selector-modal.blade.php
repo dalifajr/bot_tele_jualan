@@ -63,7 +63,7 @@
                 <label class="form-label small fw-bold text-body mb-1">{{ __('Username VPN') }} <span class="text-danger">*</span></label>
                 <div class="input-group input-group-sm">
                     <input type="text" id="vpnSelUsername" class="form-control font-monospace" autocomplete="off" placeholder="{{ __('Contoh: user123') }}" pattern="[a-zA-Z0-9_-]{3,24}">
-                    <span class="input-group-text bg-white" id="vpnSelUserIndicator">
+                    <span class="input-group-text" id="vpnSelUserIndicator">
                         <i class="fas fa-user-check text-muted"></i>
                     </span>
                 </div>
