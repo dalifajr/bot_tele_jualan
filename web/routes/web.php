@@ -434,6 +434,8 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         // Admin Customer Wallet Top-ups
         Route::get('/wallet', [\App\Http\Controllers\WalletController::class, 'adminIndex'])->name('wallet.index');
         Route::post('/wallet/spend-rules', [\App\Http\Controllers\WalletController::class, 'adminUpdateSpendRules'])->name('wallet.spend-rules.update');
+        Route::post('/wallet/user-spend-rules', [\App\Http\Controllers\WalletController::class, 'adminUpdateUserSpendRules'])->name('wallet.user-spend-rules.update');
+        Route::delete('/wallet/user-spend-rules/{user}', [\App\Http\Controllers\WalletController::class, 'adminResetUserSpendRules'])->name('wallet.user-spend-rules.reset');
         Route::post('/wallet/manual-credit', [\App\Http\Controllers\WalletController::class, 'adminManualCredit'])->name('wallet.manual-credit');
         Route::post('/wallet/topup/{id}/confirm', [\App\Http\Controllers\WalletController::class, 'adminConfirmTopup'])->name('wallet.topup.confirm');
         Route::post('/wallet/topup/{id}/reject', [\App\Http\Controllers\WalletController::class, 'adminRejectTopup'])->name('wallet.topup.reject');
@@ -473,6 +475,9 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/default', [\App\Http\Controllers\Admin\VpnServerController::class, 'setDefault'])->whereNumber('id')->name('default');
             Route::post('/{id}/ping', [\App\Http\Controllers\Admin\VpnServerController::class, 'ping'])->whereNumber('id')->name('ping');
             Route::post('/{id}/diagnose', [\App\Http\Controllers\Admin\VpnServerController::class, 'diagnose'])->whereNumber('id')->name('diagnose');
+            Route::get('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'pureApiStatus'])->whereNumber('id')->name('pure-api.status');
+            Route::post('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'updatePureApi'])->whereNumber('id')->name('pure-api.update');
+            Route::post('/{id}/recovery-link', [\App\Http\Controllers\Admin\VpnServerController::class, 'createRecoveryLink'])->whereNumber('id')->name('recovery-link');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\VpnServerController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });
 

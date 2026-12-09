@@ -57,6 +57,7 @@ class User extends Authenticatable
         'dismiss_set_password_prompt' => 'boolean',
         'has_custom_password' => 'boolean',
         'commission_per_product' => 'boolean',
+        'wallet_spend_rules' => 'array',
     ];
 
     public function hasAnyTwoFactorEnabled(): bool

@@ -281,4 +281,92 @@ class VpnAdminUpdateAndExpiryGraceTest extends TestCase
         $orderRes->assertSee('Akun VPN telah kadaluarsa dan sudah dihapus dari sistem.');
         $orderRes->assertSee('siti_old01');
     }
+
+    public function test_admin_can_manage_remote_pure_api_and_request_recovery_link(): void
+    {
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/pure-api' => Http::sequence()
+                ->push([
+                    'success' => true,
+                    'message' => 'Pure API status retrieved successfully.',
+                    'data' => [
+                        'enabled' => true,
+                        'redirect_url' => 'https://belajaridn.id',
+                        'has_admin_key' => true,
+                        'admin_key_preview' => 'adm_1234...',
+                        'block_all_web' => false,
+                    ],
+                ], 200)
+                ->push([
+                    'success' => true,
+                    'message' => 'Mode Pure API berhasil dinonaktifkan.',
+                    'data' => [
+                        'enabled' => false,
+                        'redirect_url' => 'https://belajaridn.id',
+                        'has_admin_key' => true,
+                        'admin_key_preview' => 'adm_1234...',
+                        'block_all_web' => false,
+                    ],
+                ], 200),
+            'https://dev.serverope.tech/api/v1/vpn/pure-api/admin-link' => Http::response([
+                'success' => true,
+                'message' => 'One-time admin recovery link generated successfully.',
+                'data' => [
+                    'login_url' => 'https://dev.serverope.tech/login?recovery_token=abc123token',
+                    'expires_in_seconds' => 900,
+                    'expires_at' => now()->addMinutes(15)->toIso8601String(),
+                    'one_time' => true,
+                ],
+            ], 200),
+        ]);
+
+        // 1. Admin reads Pure API status
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.vpn-servers.pure-api.status', $this->server->id))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.enabled', true);
+
+        // 2. Admin toggles Pure API off remotely
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-servers.pure-api.update', $this->server->id), [
+                'enabled' => false,
+                'redirect_url' => 'https://belajaridn.id',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.enabled', false);
+
+        // 3. Admin requests one-time 15m recovery link
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-servers.recovery-link', $this->server->id), [
+                'ttl_minutes' => 15,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.login_url', 'https://dev.serverope.tech/login?recovery_token=abc123token');
+
+        // 4. Legacy SSH server rejects Pure API / recovery requests with 422
+        $legacyServer = VpnServer::create([
+            'name' => 'Legacy Node',
+            'code' => 'legacy-01',
+            'driver' => VpnServer::DRIVER_LEGACY_SSH,
+            'ssh_host' => '127.0.0.1',
+            'ssh_port' => 22,
+            'ssh_username' => 'root',
+            'ssh_private_key' => 'dummy-key',
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-servers.recovery-link', $legacyServer->id))
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // 5. Non-admin customer cannot access recovery link endpoint
+        $nonAdmin = $this->actingAs($this->customer)
+            ->postJson(route('admin.vpn-servers.recovery-link', $this->server->id));
+        $this->assertTrue(in_array($nonAdmin->getStatusCode(), [302, 403], true));
+    }
 }

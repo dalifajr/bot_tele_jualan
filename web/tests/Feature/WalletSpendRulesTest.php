@@ -105,7 +105,7 @@ class WalletSpendRulesTest extends TestCase
         ]);
 
         $res->assertStatus(302)
-            ->assertRedirect(route('admin.wallet.index'));
+            ->assertRedirect(route('admin.wallet.index', ['tab' => 'global_rules']));
 
         $policy = app(WalletService::class)->getSpendPolicy();
         $this->assertSame('vpn_only', $policy['mode']);
@@ -211,5 +211,102 @@ class WalletSpendRulesTest extends TestCase
 
         $this->assertTrue(in_array($res->getStatusCode(), [302, 403], true));
         $this->assertSame('all', app(WalletService::class)->getSpendPolicy()['mode']);
+
+        $resUser = $this->actingAs($this->customer)->post(route('admin.wallet.user-spend-rules.update'), [
+            'user_id' => $this->customer->id,
+            'mode' => 'all',
+        ]);
+        $this->assertTrue(in_array($resUser->getStatusCode(), [302, 403], true));
+        $this->assertNull($this->customer->fresh()->wallet_spend_rules);
+    }
+
+    public function test_admin_wallet_page_renders_three_tabs_and_modal_controls(): void
+    {
+        $res = $this->actingAs($this->admin)->get(route('admin.wallet.index'));
+        $res->assertStatus(200)
+            ->assertSee('Permintaan Top-Up')
+            ->assertSee('Aturan Saldo Global')
+            ->assertSee('Aturan Per-User')
+            ->assertSee('Injeksi / Potong Saldo')
+            ->assertSee('Atur Rules User');
+    }
+
+    public function test_per_user_vip_override_bypasses_global_vpn_only_policy(): void
+    {
+        app(WalletService::class)->saveSpendPolicy(['mode' => 'vpn_only']);
+
+        $otherCustomer = User::create([
+            'username' => 'other_customer_rules',
+            'full_name' => 'Other Customer',
+            'email' => 'other_rules@example.test',
+            'password' => bcrypt('password'),
+            'is_suspended' => false,
+        ]);
+        $otherCustomer->role = 'customer';
+        $otherCustomer->customer_wallet_balance = 500000;
+        $otherCustomer->save();
+
+        // Admin grants VIP override (mode=all) to $this->customer
+        $save = $this->actingAs($this->admin)->post(route('admin.wallet.user-spend-rules.update'), [
+            'user_id' => $this->customer->id,
+            'mode' => 'all',
+            'custom_notice' => 'Akses VIP bebas semua produk',
+        ]);
+        $save->assertStatus(302)
+            ->assertRedirect(route('admin.wallet.index', ['tab' => 'user_rules']));
+
+        $this->customer->refresh();
+        $this->assertIsArray($this->customer->wallet_spend_rules);
+        $this->assertSame('all', $this->customer->wallet_spend_rules['mode']);
+
+        // VIP customer sees custom notice on /wallet and CAN checkout regularProduct with wallet
+        $this->actingAs($this->customer)->get(route('wallet.index'))
+            ->assertStatus(200)
+            ->assertSee('Akses VIP bebas semua produk');
+
+        $vipCheckout = $this->actingAs($this->customer)->post(route('checkout.store', $this->regularProduct->id), [
+            'quantity' => 1,
+            'payment_method' => 'wallet',
+        ]);
+        $vipCheckout->assertStatus(302)->assertSessionHas('success');
+        $this->assertSame(485000, (int) $this->customer->fresh()->customer_wallet_balance);
+
+        // Other customer still follows global vpn_only and is blocked
+        $otherBlocked = $this->actingAs($otherCustomer)->post(route('checkout.store', $this->regularProduct->id), [
+            'quantity' => 1,
+            'payment_method' => 'wallet',
+        ]);
+        $otherBlocked->assertStatus(302)->assertSessionHas('error');
+        $this->assertSame(500000, (int) $otherCustomer->fresh()->customer_wallet_balance);
+    }
+
+    public function test_per_user_restriction_override_and_reset_to_global(): void
+    {
+        app(WalletService::class)->saveSpendPolicy(['mode' => 'all']);
+
+        // Admin restricts $this->customer to vpn_only
+        $this->actingAs($this->admin)->post(route('admin.wallet.user-spend-rules.update'), [
+            'user_id' => $this->customer->id,
+            'mode' => 'vpn_only',
+        ])->assertStatus(302);
+
+        $this->customer->refresh();
+        $this->assertFalse(app(WalletService::class)->isProductEligibleForWallet($this->regularProduct, null, $this->customer));
+        $this->assertTrue(app(WalletService::class)->isProductEligibleForWallet($this->vpnProduct, null, $this->customer));
+
+        // Direct checkout blocked for restricted customer
+        $this->actingAs($this->customer)->post(route('checkout.store', $this->regularProduct->id), [
+            'quantity' => 1,
+            'payment_method' => 'wallet',
+        ])->assertStatus(302)->assertSessionHas('error');
+
+        // Admin resets per-user override -> falls back to global 'all'
+        $reset = $this->actingAs($this->admin)->delete(route('admin.wallet.user-spend-rules.reset', $this->customer->id));
+        $reset->assertStatus(302)
+            ->assertRedirect(route('admin.wallet.index', ['tab' => 'user_rules']));
+
+        $this->customer->refresh();
+        $this->assertNull($this->customer->wallet_spend_rules);
+        $this->assertTrue(app(WalletService::class)->isProductEligibleForWallet($this->regularProduct, null, $this->customer));
     }
 }

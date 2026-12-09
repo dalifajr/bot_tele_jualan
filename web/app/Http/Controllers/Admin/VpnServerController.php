@@ -187,6 +187,93 @@ class VpnServerController extends Controller
         return response()->json($report, 200);
     }
 
+    public function pureApiStatus($id, VpnService $vpnService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $res = $vpnService->getServerPureApiStatus($server);
+        $status = !empty($res['success']) ? 200 : (int) ($res['status'] ?? 502);
+        if ($status < 400 && empty($res['success'])) {
+            $status = 502;
+        }
+
+        return response()->json([
+            'success' => !empty($res['success']),
+            'message' => $res['message'] ?? '',
+            'data' => $res['data'] ?? [],
+        ], $status);
+    }
+
+    public function updatePureApi(Request $request, $id, VpnService $vpnService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'redirect_url' => ['nullable', 'url', 'regex:/^https?:\/\//i', 'max:500'],
+        ]);
+
+        $enabled = (bool) $validated['enabled'];
+        $redirectUrl = isset($validated['redirect_url']) ? trim((string) $validated['redirect_url']) : null;
+
+        $res = $vpnService->updateServerPureApiMode($server, $enabled, $redirectUrl);
+        $ok = !empty($res['success']);
+        $status = $ok ? 200 : (int) ($res['status'] ?? 502);
+        if ($status < 400 && !$ok) {
+            $status = 502;
+        }
+
+        if ($ok) {
+            DB::table('audit_logs')->insert([
+                'action' => 'vpn_server_pure_api_updated',
+                'actor_id' => Auth::id(),
+                'entity_type' => 'vpn_server',
+                'entity_id' => $server->id,
+                'detail' => AuditLog::maskSensitiveData(
+                    "code={$server->code}; enabled=" . ($enabled ? '1' : '0') . '; redirect=' . ($redirectUrl ?: '-')
+                ),
+                'created_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => $ok,
+            'message' => $res['message'] ?? ($ok ? __('Pengaturan Pure API diperbarui.') : __('Gagal memperbarui Pure API.')),
+            'data' => $res['data'] ?? [],
+        ], $status);
+    }
+
+    public function createRecoveryLink(Request $request, $id, VpnService $vpnService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $validated = $request->validate([
+            'ttl_minutes' => ['nullable', 'integer', 'min:5', 'max:30'],
+        ]);
+
+        $ttl = (int) ($validated['ttl_minutes'] ?? 15);
+        $res = $vpnService->createServerAdminRecoveryLink($server, $ttl);
+        $ok = !empty($res['success']);
+        $status = $ok ? 200 : (int) ($res['status'] ?? 502);
+        if ($status < 400 && !$ok) {
+            $status = 502;
+        }
+
+        if ($ok) {
+            DB::table('audit_logs')->insert([
+                'action' => 'vpn_server_recovery_link_created',
+                'actor_id' => Auth::id(),
+                'entity_type' => 'vpn_server',
+                'entity_id' => $server->id,
+                'detail' => "code={$server->code}; ttl_minutes={$ttl}; one_time=1",
+                'created_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => $ok,
+            'message' => $res['message'] ?? ($ok ? __('Link recovery admin berhasil dibuat.') : __('Gagal membuat link recovery panel admin.')),
+            'data' => $res['data'] ?? [],
+        ], $status);
+    }
+
     public function destroy($id)
     {
         $server = VpnServer::findOrFail($id);

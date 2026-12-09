@@ -4,11 +4,21 @@
 @section('page_subtitle', __('Top-up saldo QRIS otomatis & checkout instan 1-klik'))
 
 @section('content')
-@if(!empty($walletSpendSummary['restricted']) && !empty($walletSpendSummary['banner_text']))
-<div class="alert alert-info border rounded-4 d-flex align-items-start gap-2.5 mb-3 mb-lg-4 shadow-sm" style="border-color: var(--outline-variant) !important;">
-    <i class="fas fa-circle-info fs-5 mt-0.5 flex-shrink-0 text-primary"></i>
+@php
+    $isUserSpendRule = ($walletSpendSummary['source'] ?? 'global') === 'user';
+    $showSpendBanner = (!empty($walletSpendSummary['restricted']) || $isUserSpendRule) && !empty($walletSpendSummary['banner_text']);
+    $isVipUnrestricted = $isUserSpendRule && empty($walletSpendSummary['restricted']);
+@endphp
+@if($showSpendBanner)
+<div class="alert {{ $isVipUnrestricted ? 'alert-success' : 'alert-info' }} border rounded-4 d-flex align-items-start gap-2.5 mb-3 mb-lg-4 shadow-sm" style="border-color: var(--outline-variant) !important;">
+    <i class="fas {{ $isVipUnrestricted ? 'fa-star text-success' : 'fa-circle-info text-primary' }} fs-5 mt-0.5 flex-shrink-0"></i>
     <div class="small">
-        <div class="fw-bold text-body mb-0.5">{{ __('Ketentuan Penggunaan Saldo Dompet') }} ({{ $walletSpendSummary['short_label'] }})</div>
+        <div class="fw-bold text-body mb-0.5 d-flex flex-wrap align-items-center gap-1.5">
+            <span>{{ __('Ketentuan Penggunaan Saldo Dompet') }} ({{ $walletSpendSummary['short_label'] }})</span>
+            @if($isUserSpendRule)
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">{{ __('Aturan Khusus Akun') }}</span>
+            @endif
+        </div>
         <div class="text-secondary">{{ $walletSpendSummary['banner_text'] }}</div>
     </div>
 </div>

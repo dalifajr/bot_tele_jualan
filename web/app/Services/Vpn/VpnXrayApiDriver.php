@@ -480,6 +480,30 @@ class VpnXrayApiDriver implements VpnProviderInterface
         ]);
     }
 
+    public function getPureApiStatus(): array
+    {
+        return $this->request('GET', '/pure-api');
+    }
+
+    public function updatePureApiMode(bool $enabled, ?string $redirectUrl = null): array
+    {
+        $body = ['enabled' => $enabled];
+        if ($redirectUrl !== null && trim($redirectUrl) !== '') {
+            $body['redirect_url'] = trim($redirectUrl);
+        }
+
+        return $this->request('POST', '/pure-api', $body);
+    }
+
+    public function createAdminRecoveryLink(int $ttlMinutes = 15): array
+    {
+        $ttl = max(5, min(30, $ttlMinutes));
+
+        return $this->request('POST', '/pure-api/admin-link', [
+            'ttl_minutes' => $ttl,
+        ]);
+    }
+
     /**
      * Build signed headers for a given HTTP request against vpnxray-main External API v1.
      */

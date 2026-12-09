@@ -71,7 +71,7 @@ class WalletController extends Controller
         $bankInfo = BotSetting::where('key', 'escrow.bank_info')->value('value')
             ?? BotSetting::where('key', 'payment_bank_info')->value('value');
         $hasQrisConfigured = !empty($staticQris);
-        $walletSpendSummary = app(WalletService::class)->describeSpendPolicy();
+        $walletSpendSummary = app(WalletService::class)->describeSpendPolicy(null, $user);
 
         return view('wallet.index', compact(
             'user',
@@ -239,7 +239,7 @@ class WalletController extends Controller
         $customers = User::orderBy('full_name')
             ->orderBy('username')
             ->limit(500)
-            ->get(['id', 'username', 'full_name', 'email', 'role', 'customer_wallet_balance']);
+            ->get(['id', 'username', 'full_name', 'email', 'role', 'customer_wallet_balance', 'wallet_spend_rules']);
 
         $recentAdjustments = WalletTransaction::with('user')
             ->where('category', 'admin_adjust')
@@ -248,12 +248,29 @@ class WalletController extends Controller
             ->get();
 
         $walletService = app(WalletService::class);
-        $spendPolicy = $walletService->getSpendPolicy();
+        $spendPolicy = $walletService->getGlobalSpendPolicy();
         $spendSummary = $walletService->describeSpendPolicy($spendPolicy);
         $allProducts = Product::orderByDesc('is_vpn')
             ->orderByDesc('is_vcc')
             ->orderBy('name')
             ->get(['id', 'name', 'price', 'is_vpn', 'is_vcc', 'is_suspended']);
+
+        $usersWithCustomRules = User::whereNotNull('wallet_spend_rules')
+            ->orderBy('full_name')
+            ->orderBy('username')
+            ->get(['id', 'username', 'full_name', 'email', 'role', 'customer_wallet_balance', 'wallet_spend_rules'])
+            ->filter(fn (User $u) => is_array($u->wallet_spend_rules) && !empty($u->wallet_spend_rules['mode']))
+            ->map(function (User $u) use ($walletService) {
+                $eff = $walletService->getSpendPolicy($u);
+                $u->effective_spend_summary = $walletService->describeSpendPolicy($eff, $u);
+                return $u;
+            })
+            ->values();
+
+        $activeTab = (string) $request->query('tab', 'topups');
+        if (!in_array($activeTab, ['topups', 'global_rules', 'user_rules'], true)) {
+            $activeTab = 'topups';
+        }
 
         return view('admin.wallet.index', compact(
             'topups',
@@ -267,12 +284,14 @@ class WalletController extends Controller
             'recentAdjustments',
             'spendPolicy',
             'spendSummary',
-            'allProducts'
+            'allProducts',
+            'usersWithCustomRules',
+            'activeTab'
         ));
     }
 
     /**
-     * Admin saves wallet spending restriction rules (all / vpn_only / selected_products).
+     * Admin saves global wallet spending restriction rules (all / vpn_only / selected_products).
      */
     public function adminUpdateSpendRules(Request $request, WalletService $walletService)
     {
@@ -308,8 +327,75 @@ class WalletController extends Controller
 
         $summary = $walletService->describeSpendPolicy($saved);
 
-        return redirect()->route('admin.wallet.index')
-            ->with('success', __('Aturan penggunaan Saldo Dompet berhasil disimpan (:rule).', ['rule' => $summary['short_label']]));
+        return redirect()->route('admin.wallet.index', ['tab' => 'global_rules'])
+            ->with('success', __('Aturan global Saldo Dompet berhasil disimpan (:rule).', ['rule' => $summary['short_label']]));
+    }
+
+    /**
+     * Admin saves per-user wallet spending rule override (or resets to global).
+     */
+    public function adminUpdateUserSpendRules(Request $request, WalletService $walletService)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'mode' => 'required|in:inherit,all,vpn_only,selected_products',
+            'allow_vpn' => 'nullable|boolean',
+            'allow_vcc' => 'nullable|boolean',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'integer|exists:products,id',
+            'apply_reseller_api' => 'nullable|boolean',
+            'custom_notice' => 'nullable|string|max:400',
+        ]);
+
+        $targetUser = User::findOrFail((int) $validated['user_id']);
+        $userLabel = $targetUser->full_name ?: ($targetUser->username ?: ('User #' . $targetUser->id));
+
+        if ($validated['mode'] === 'inherit') {
+            $walletService->saveUserSpendPolicy($targetUser, null);
+
+            return redirect()->route('admin.wallet.index', ['tab' => 'user_rules'])
+                ->with('success', __('Aturan saldo khusus untuk :user telah direset mengikuti Aturan Global.', ['user' => $userLabel]));
+        }
+
+        $saved = $walletService->saveUserSpendPolicy($targetUser, [
+            'mode' => $validated['mode'],
+            'allow_vpn' => $request->boolean('allow_vpn'),
+            'allow_vcc' => $request->boolean('allow_vcc'),
+            'product_ids' => $validated['product_ids'] ?? [],
+            'apply_reseller_api' => $request->boolean('apply_reseller_api'),
+            'custom_notice' => $validated['custom_notice'] ?? '',
+        ]);
+
+        try {
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'wallet_user_spend_rules_updated',
+                'detail' => json_encode(['target_user_id' => $targetUser->id, 'rules' => $saved]),
+                'ip_address' => $request->ip(),
+            ]);
+        } catch (\Throwable $e) {
+            // Non-fatal
+        }
+
+        $summary = $walletService->describeSpendPolicy($saved, $targetUser);
+
+        return redirect()->route('admin.wallet.index', ['tab' => 'user_rules'])
+            ->with('success', __('Aturan saldo khusus untuk :user berhasil disimpan (:rule).', [
+                'user' => $userLabel,
+                'rule' => $summary['short_label'],
+            ]));
+    }
+
+    /**
+     * Admin resets a user's wallet spend rule override back to global policy.
+     */
+    public function adminResetUserSpendRules(User $user, WalletService $walletService)
+    {
+        $walletService->saveUserSpendPolicy($user, null);
+        $userLabel = $user->full_name ?: ($user->username ?: ('User #' . $user->id));
+
+        return redirect()->route('admin.wallet.index', ['tab' => 'user_rules'])
+            ->with('success', __('Aturan saldo :user dikembalikan mengikuti Aturan Global.', ['user' => $userLabel]));
     }
 
     /**

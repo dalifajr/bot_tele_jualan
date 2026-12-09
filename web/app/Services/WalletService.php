@@ -17,12 +17,13 @@ class WalletService
     public const SPEND_POLICY_CACHE_KEY = 'wallet_spend_policy_v1';
 
     /**
-     * Load active wallet spending restriction rules from bot_settings.
+     * Load global wallet spending restriction rules from bot_settings.
      */
-    public function getSpendPolicy(): array
+    public function getGlobalSpendPolicy(): array
     {
         return Cache::remember(self::SPEND_POLICY_CACHE_KEY, 60, function () {
             $defaults = [
+                'source' => 'global',
                 'mode' => 'all', // all | vpn_only | selected_products
                 'allow_vpn' => true,
                 'allow_vcc' => false,
@@ -56,6 +57,7 @@ class WalletService
                     : [];
 
                 return [
+                    'source' => 'global',
                     'mode' => $mode,
                     'allow_vpn' => filter_var($rows->get('wallet_spend_allow_vpn', '1'), FILTER_VALIDATE_BOOLEAN),
                     'allow_vcc' => filter_var($rows->get('wallet_spend_allow_vcc', '0'), FILTER_VALIDATE_BOOLEAN),
@@ -67,6 +69,72 @@ class WalletService
                 return $defaults;
             }
         });
+    }
+
+    /**
+     * Load effective wallet spending policy for a user (per-user override takes precedence over global policy).
+     */
+    public function getSpendPolicy(?User $user = null): array
+    {
+        $global = $this->getGlobalSpendPolicy();
+
+        if ($user && is_array($user->wallet_spend_rules) && !empty($user->wallet_spend_rules['mode'])) {
+            $uRules = $user->wallet_spend_rules;
+            $mode = (string) $uRules['mode'];
+            if (in_array($mode, ['all', 'vpn_only', 'selected_products'], true)) {
+                $productIds = array_values(array_unique(array_filter(
+                    array_map('intval', is_array($uRules['product_ids'] ?? null) ? $uRules['product_ids'] : []),
+                    fn ($id) => $id > 0
+                )));
+
+                return [
+                    'source' => 'user',
+                    'mode' => $mode,
+                    'allow_vpn' => array_key_exists('allow_vpn', $uRules) ? (bool) $uRules['allow_vpn'] : true,
+                    'allow_vcc' => array_key_exists('allow_vcc', $uRules) ? (bool) $uRules['allow_vcc'] : false,
+                    'product_ids' => $productIds,
+                    'apply_reseller_api' => array_key_exists('apply_reseller_api', $uRules)
+                        ? (bool) $uRules['apply_reseller_api']
+                        : (bool) ($global['apply_reseller_api'] ?? false),
+                    'custom_notice' => trim((string) ($uRules['custom_notice'] ?? '')),
+                ];
+            }
+        }
+
+        return $global;
+    }
+
+    /**
+     * Save or reset a per-user wallet spend policy override.
+     */
+    public function saveUserSpendPolicy(User $user, ?array $data): ?array
+    {
+        if ($data === null || ($data['mode'] ?? 'inherit') === 'inherit') {
+            $user->wallet_spend_rules = null;
+            $user->save();
+            return null;
+        }
+
+        $mode = in_array(($data['mode'] ?? ''), ['all', 'vpn_only', 'selected_products'], true)
+            ? (string) $data['mode']
+            : 'all';
+
+        $payload = [
+            'mode' => $mode,
+            'allow_vpn' => !empty($data['allow_vpn']),
+            'allow_vcc' => !empty($data['allow_vcc']),
+            'product_ids' => array_values(array_unique(array_filter(
+                array_map('intval', is_array($data['product_ids'] ?? null) ? $data['product_ids'] : []),
+                fn ($id) => $id > 0
+            ))),
+            'apply_reseller_api' => !empty($data['apply_reseller_api']),
+            'custom_notice' => trim((string) ($data['custom_notice'] ?? '')),
+        ];
+
+        $user->wallet_spend_rules = $payload;
+        $user->save();
+
+        return $this->getSpendPolicy($user);
     }
 
     public function clearSpendPolicyCache(): void
@@ -113,9 +181,9 @@ class WalletService
     /**
      * Check whether a single product can be purchased using customer wallet balance.
      */
-    public function isProductEligibleForWallet(Product $product, ?array $policy = null): bool
+    public function isProductEligibleForWallet(Product $product, ?array $policy = null, ?User $user = null): bool
     {
-        $policy = $policy ?? $this->getSpendPolicy();
+        $policy = $policy ?? $this->getSpendPolicy($user);
         $mode = $policy['mode'] ?? 'all';
 
         if ($mode === 'all') {
@@ -143,9 +211,9 @@ class WalletService
     /**
      * Check whether generic VPN self-service renewal (when product model is absent) is allowed by wallet policy.
      */
-    public function isVpnCategoryEligibleForWallet(?array $policy = null): bool
+    public function isVpnCategoryEligibleForWallet(?array $policy = null, ?User $user = null): bool
     {
-        $policy = $policy ?? $this->getSpendPolicy();
+        $policy = $policy ?? $this->getSpendPolicy($user);
         $mode = $policy['mode'] ?? 'all';
 
         if ($mode === 'all' || $mode === 'vpn_only') {
@@ -162,17 +230,26 @@ class WalletService
     /**
      * Human-readable summary of current wallet spending rules for UI notices.
      */
-    public function describeSpendPolicy(?array $policy = null): array
+    public function describeSpendPolicy(?array $policy = null, ?User $user = null): array
     {
-        $policy = $policy ?? $this->getSpendPolicy();
+        $policy = $policy ?? $this->getSpendPolicy($user);
         $mode = $policy['mode'] ?? 'all';
+        $source = $policy['source'] ?? 'global';
 
         if ($mode === 'all') {
+            $banner = '';
+            if ($source === 'user') {
+                $banner = ($policy['custom_notice'] ?? '') !== ''
+                    ? $policy['custom_notice']
+                    : __('Akun Anda memiliki aturan khusus untuk menggunakan Saldo Dompet pada semua produk di katalog.');
+            }
+
             return [
+                'source' => $source,
                 'restricted' => false,
                 'mode' => 'all',
                 'short_label' => __('Semua produk'),
-                'banner_text' => '',
+                'banner_text' => $banner,
             ];
         }
 
@@ -183,6 +260,7 @@ class WalletService
                 : __('Saldo Dompet saat ini hanya dapat digunakan untuk pembelian dan perpanjangan produk VPN. Untuk produk lainnya, silakan gunakan pembayaran QRIS.');
 
             return [
+                'source' => $source,
                 'restricted' => true,
                 'mode' => 'vpn_only',
                 'short_label' => $short,
@@ -213,6 +291,7 @@ class WalletService
                 : __('Pembayaran menggunakan Saldo Dompet sedang dibatasi oleh Admin. Silakan gunakan metode pembayaran QRIS.'));
 
         return [
+            'source' => $source,
             'restricted' => true,
             'mode' => 'selected_products',
             'short_label' => $short,
@@ -223,14 +302,15 @@ class WalletService
     /**
      * Evaluate whether a list of products (single checkout or cart) can be paid with customer wallet balance.
      */
-    public function evaluateProductsEligibility(iterable $products, ?array $policy = null): array
+    public function evaluateProductsEligibility(iterable $products, ?array $policy = null, ?User $user = null): array
     {
-        $policy = $policy ?? $this->getSpendPolicy();
-        $desc = $this->describeSpendPolicy($policy);
+        $policy = $policy ?? $this->getSpendPolicy($user);
+        $desc = $this->describeSpendPolicy($policy, $user);
 
         if (!$desc['restricted']) {
             return [
                 'eligible' => true,
+                'source' => $desc['source'],
                 'restricted' => false,
                 'ineligible_products' => [],
                 'reason' => '',
@@ -244,7 +324,7 @@ class WalletService
             if (!$product instanceof Product) {
                 continue;
             }
-            if (!$this->isProductEligibleForWallet($product, $policy)) {
+            if (!$this->isProductEligibleForWallet($product, $policy, $user)) {
                 $ineligible[] = $product->name;
             }
         }
@@ -253,6 +333,7 @@ class WalletService
         if (empty($ineligible)) {
             return [
                 'eligible' => true,
+                'source' => $desc['source'],
                 'restricted' => true,
                 'ineligible_products' => [],
                 'reason' => '',
@@ -275,6 +356,7 @@ class WalletService
 
         return [
             'eligible' => false,
+            'source' => $desc['source'],
             'restricted' => true,
             'ineligible_products' => $ineligible,
             'reason' => $reason,

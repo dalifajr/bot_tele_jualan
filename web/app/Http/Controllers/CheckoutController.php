@@ -153,7 +153,7 @@ class CheckoutController extends Controller
         $isFree = ($subtotal - $discount) <= 0;
         $uniqueCode = $isFree ? 0 : rand(1, 200);
         $totalAmount = max(0, $subtotal - $discount) + $uniqueCode;
-        $walletEligibility = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product]);
+        $walletEligibility = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product], null, $user);
 
         return view('checkout.review', compact(
             'product',
@@ -340,7 +340,7 @@ class CheckoutController extends Controller
 
             if ($payWithWallet && $totalAmount > 0) {
                 $walletService = app(\App\Services\WalletService::class);
-                $walletEval = $walletService->evaluateProductsEligibility([$product]);
+                $walletEval = $walletService->evaluateProductsEligibility([$product], null, $user);
                 if (!$walletEval['eligible']) {
                     DB::rollBack();
                     return back()->with('error', $walletEval['reason']);

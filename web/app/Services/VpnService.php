@@ -180,6 +180,45 @@ class VpnService
         return $report;
     }
 
+    public function getServerPureApiStatus(VpnServer $server): array
+    {
+        if (!$server->isApiDriver()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'message' => __('Kontrol Pure API & Recovery Link hanya tersedia untuk server dengan driver REST API vpnxray-main.'),
+            ];
+        }
+
+        return (new VpnXrayApiDriver($server))->getPureApiStatus();
+    }
+
+    public function updateServerPureApiMode(VpnServer $server, bool $enabled, ?string $redirectUrl = null): array
+    {
+        if (!$server->isApiDriver()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'message' => __('Kontrol Pure API hanya tersedia untuk server dengan driver REST API vpnxray-main.'),
+            ];
+        }
+
+        return (new VpnXrayApiDriver($server))->updatePureApiMode($enabled, $redirectUrl);
+    }
+
+    public function createServerAdminRecoveryLink(VpnServer $server, int $ttlMinutes = 15): array
+    {
+        if (!$server->isApiDriver()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'message' => __('Link Recovery Panel Admin hanya tersedia untuk server dengan driver REST API vpnxray-main.'),
+            ];
+        }
+
+        return (new VpnXrayApiDriver($server))->createAdminRecoveryLink($ttlMinutes);
+    }
+
     public function checkUsername(string $username, ?string $protocol = null, ?VpnServer $server = null, ?Product $product = null): array
     {
         $resolved = $this->resolveServer($server, $product);

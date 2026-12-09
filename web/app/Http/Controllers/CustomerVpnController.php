@@ -310,7 +310,7 @@ class CustomerVpnController extends Controller
 
         // Enforce wallet spend policy when customer pays using Wallet Balance
         if ($paymentMethod === 'wallet' && $estimatedFinal > 0) {
-            $walletEval = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product]);
+            $walletEval = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product], null, Auth::user());
             if (!$walletEval['eligible']) {
                 return back()->with('error', $walletEval['reason'])->withInput();
             }
@@ -620,13 +620,14 @@ class CustomerVpnController extends Controller
         // Enforce wallet spend policy when renewing VPN account via Wallet Balance
         if ($paymentMethod === 'wallet' && $estimatedFinal > 0) {
             $walletService = app(\App\Services\WalletService::class);
+            $authUser = Auth::user();
             if ($renewProduct) {
-                $walletEval = $walletService->evaluateProductsEligibility([$renewProduct]);
+                $walletEval = $walletService->evaluateProductsEligibility([$renewProduct], null, $authUser);
                 if (!$walletEval['eligible']) {
                     return back()->with('error', $walletEval['reason']);
                 }
-            } elseif (!$walletService->isVpnCategoryEligibleForWallet()) {
-                $desc = $walletService->describeSpendPolicy();
+            } elseif (!$walletService->isVpnCategoryEligibleForWallet(null, $authUser)) {
+                $desc = $walletService->describeSpendPolicy(null, $authUser);
                 return back()->with('error', $desc['banner_text'] ?: __('Dompet Saldo tidak dapat digunakan untuk perpanjangan VPN ini. Silakan gunakan pembayaran QRIS.'));
             }
         }

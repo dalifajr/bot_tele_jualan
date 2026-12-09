@@ -789,7 +789,15 @@
                                     @endif
                                 </td>
                                 <td class="text-end pe-3">
-                                    <div class="d-inline-flex gap-1">
+                                    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                        @if($server->isApiDriver())
+                                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 btn-recovery-link-server" data-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Buat link login admin 1x pakai (berlaku 15 menit)') }}">
+                                            <i class="fas fa-key"></i> {{ __('Panel Admin (15m)') }}
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 btn-pure-api-server" data-status-url="{{ route('admin.vpn-servers.pure-api.status', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.pure-api.update', $server->id) }}" data-recovery-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Kontrol Pure API Mode & Redirect') }}">
+                                            <i class="fas fa-shield-halved"></i> {{ __('Pure API') }}
+                                        </button>
+                                        @endif
                                         <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-2.5 btn-ping-server" data-url="{{ route('admin.vpn-servers.ping', $server->id) }}" data-name="{{ $server->name }}">
                                             <i class="fas fa-heartbeat"></i> {{ __('Test') }}
                                         </button>
@@ -864,6 +872,14 @@
                                 @endif
                             </div>
                             <div class="d-flex flex-wrap gap-1.5">
+                                @if($server->isApiDriver())
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill flex-grow-1 btn-recovery-link-server" data-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
+                                    <i class="fas fa-key me-1"></i>{{ __('Panel Admin (15m)') }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-warning rounded-pill flex-grow-1 btn-pure-api-server" data-status-url="{{ route('admin.vpn-servers.pure-api.status', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.pure-api.update', $server->id) }}" data-recovery-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
+                                    <i class="fas fa-shield-halved me-1"></i>{{ __('Pure API') }}
+                                </button>
+                                @endif
                                 <button type="button" class="btn btn-sm btn-outline-info rounded-pill flex-grow-1 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}">
                                     <i class="fas fa-stethoscope me-1"></i>{{ __('Diagnostik') }}
                                 </button>
@@ -1934,6 +1950,68 @@
         </div>
     </div>
 </div>
+
+{{-- Remote Pure API & Emergency Recovery Modal --}}
+<div class="modal fade" id="vpnPureApiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <i class="fas fa-shield-halved text-warning"></i>
+                    <span id="vpnPureApiTitle">{{ __('Kontrol Pure API Server') }}</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <div id="vpnPureApiLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="small text-muted">{{ __('Mengambil status Pure API dari panel VPN...') }}</div>
+                </div>
+                <div id="vpnPureApiError" class="alert alert-danger border-0 small d-none" style="border-radius: 14px;"></div>
+                <div id="vpnPureApiContent" class="d-none">
+                    <div id="vpnPureApiHardLockWarn" class="alert alert-warning border-0 small d-none mb-3" style="border-radius: 14px;">
+                        <i class="fas fa-lock me-1"></i>{{ __('Server ini mengaktifkan PURE_API_BLOCK_ALL_WEB=true di file .env. Link login darurat tidak dapat membuka halaman web sampai nilai tersebut diubah via SSH.') }}
+                    </div>
+
+                    <div class="p-3 rounded-4 border mb-3" style="background: var(--surface-container-low);">
+                        <div class="d-flex align-items-center justify-content-between gap-3">
+                            <div>
+                                <div class="fw-bold small text-body">{{ __('Mode Pure API + Auto-Redirect') }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ __('Alihkan pengunjung panel VPN ke website toko; REST API & Admin Recovery tetap aktif.') }}</div>
+                            </div>
+                            <div class="form-check form-switch m-0 flex-shrink-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="pureApiToggleEnabled" style="width: 2.8em; height: 1.45em; cursor: pointer;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="pureApiRedirectUrl" class="form-label small fw-bold">{{ __('URL Tujuan Redirect') }}</label>
+                        <input type="url" id="pureApiRedirectUrl" class="form-control" placeholder="https://belajaridn.id" maxlength="500">
+                        <div class="form-text small">{{ __('URL tujuan saat pengunjung publik mengakses domain panel VPN.') }}</div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border mb-3" style="background: var(--surface-container-lowest);">
+                        <div class="small text-muted">
+                            <i class="fas fa-key me-1 text-success"></i>{{ __('Admin Key:') }}
+                            <span id="pureApiAdminKeyPreview" class="font-monospace fw-semibold text-body">-</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" id="btnModalRecoveryLink">
+                            <i class="fas fa-arrow-up-right-from-square me-1"></i>{{ __('Link Login (15m)') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-1">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4 d-none" id="btnSavePureApi">
+                    <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endpush
 
 @push('scripts')
@@ -2975,6 +3053,227 @@ document.addEventListener('DOMContentLoaded', function () {
         const orig = this.innerHTML;
         this.innerHTML = '<i class="fas fa-check text-success me-1"></i>{{ __("Tersalin!") }}';
         setTimeout(() => { this.innerHTML = orig; }, 1500);
+    });
+
+    // =========================================================================
+    // 6B. REMOTE PURE API CONTROL & ONE-TIME ADMIN RECOVERY LINK
+    // =========================================================================
+    async function requestAdminRecoveryLink(url, serverName, triggerBtn) {
+        if (!url) return;
+        const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        }
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ ttl_minutes: 15 })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success || !json.data?.login_url) {
+                const errMsg = json.message || '{{ __("Gagal membuat link recovery panel admin.") }}';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: serverName + ' — {{ __("Gagal") }}',
+                        html: '<div class="small text-break">' + escHtml(errMsg) + '</div>',
+                        showCancelButton: false,
+                        showDenyButton: false,
+                        confirmButtonText: 'OK'
+                    });
+                } else {
+                    alert(errMsg);
+                }
+                return;
+            }
+
+            const loginUrl = json.data.login_url;
+            const ttlMin = Math.max(1, Math.round((json.data.expires_in_seconds || 900) / 60));
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: '{{ __("Link Panel Admin Siap") }}',
+                    html: `
+                        <div class="small text-muted mb-2">${escHtml(serverName)} — {{ __("Link berlaku") }} <strong>${ttlMin} {{ __("menit") }}</strong> &amp; <strong>{{ __("hanya 1x pakai") }}</strong>.</div>
+                        <div class="p-2 rounded-3 border bg-body-tertiary font-monospace small text-break mb-3" style="user-select: all;">${escHtml(loginUrl)}</div>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <a href="${escHtml(loginUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm rounded-pill px-3">
+                                <i class="fas fa-arrow-up-right-from-square me-1"></i>{{ __("Buka Panel Admin") }}
+                            </a>
+                            <button type="button" id="swalCopyRecoveryUrl" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                                <i class="fas fa-copy me-1"></i>{{ __("Salin Link") }}
+                            </button>
+                        </div>
+                    `,
+                    showConfirmButton: true,
+                    showCancelButton: false,
+                    showDenyButton: false,
+                    confirmButtonText: '{{ __("Tutup") }}',
+                    didOpen: () => {
+                        const copyBtn = document.getElementById('swalCopyRecoveryUrl');
+                        copyBtn?.addEventListener('click', () => {
+                            navigator.clipboard?.writeText(loginUrl);
+                            copyBtn.innerHTML = '<i class="fas fa-check text-success me-1"></i>{{ __("Tersalin!") }}';
+                            setTimeout(() => {
+                                copyBtn.innerHTML = '<i class="fas fa-copy me-1"></i>{{ __("Salin Link") }}';
+                            }, 1500);
+                        });
+                    }
+                });
+            } else {
+                window.open(loginUrl, '_blank', 'noopener,noreferrer');
+            }
+        } catch (e) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    html: '<div class="small">{{ __("Tidak dapat menghubungi server untuk membuat link recovery.") }}</div>',
+                    showCancelButton: false,
+                    showDenyButton: false,
+                    confirmButtonText: 'OK'
+                });
+            }
+        } finally {
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.innerHTML = origHtml;
+            }
+        }
+    }
+
+    document.querySelectorAll('.btn-recovery-link-server').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            requestAdminRecoveryLink(this.dataset.url, this.dataset.name || 'Server VPN', this);
+        });
+    });
+
+    let activePureApiState = { updateUrl: '', recoveryUrl: '', serverName: '' };
+    const pureApiModalEl = document.getElementById('vpnPureApiModal');
+
+    document.querySelectorAll('.btn-pure-api-server').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            if (!pureApiModalEl) return;
+            const statusUrl = this.dataset.statusUrl || '';
+            activePureApiState = {
+                updateUrl: this.dataset.updateUrl || '',
+                recoveryUrl: this.dataset.recoveryUrl || '',
+                serverName: this.dataset.name || 'Server VPN'
+            };
+
+            const loadingEl = document.getElementById('vpnPureApiLoading');
+            const errEl = document.getElementById('vpnPureApiError');
+            const contentEl = document.getElementById('vpnPureApiContent');
+            const saveBtn = document.getElementById('btnSavePureApi');
+            const hardLockWarn = document.getElementById('vpnPureApiHardLockWarn');
+
+            document.getElementById('vpnPureApiTitle').textContent = '{{ __("Pure API:") }} ' + activePureApiState.serverName;
+            loadingEl.classList.remove('d-none');
+            errEl.classList.add('d-none');
+            contentEl.classList.add('d-none');
+            saveBtn.classList.add('d-none');
+            hardLockWarn.classList.add('d-none');
+
+            bootstrap.Modal.getOrCreateInstance(pureApiModalEl).show();
+
+            try {
+                const res = await fetch(statusUrl, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const json = await res.json();
+                loadingEl.classList.add('d-none');
+
+                if (!res.ok || !json.success) {
+                    errEl.textContent = json.message || '{{ __("Gagal memuat status Pure API. Pastikan panel vpnxray-main sudah diperbarui.") }}';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+
+                const data = json.data || {};
+                document.getElementById('pureApiToggleEnabled').checked = Boolean(data.enabled);
+                document.getElementById('pureApiRedirectUrl').value = data.redirect_url || 'https://belajaridn.id';
+                document.getElementById('pureApiAdminKeyPreview').textContent = data.has_admin_key ? (data.admin_key_preview || 'Aktif') : '{{ __("Belum diatur (otomatis saat aktif)") }}';
+                hardLockWarn.classList.toggle('d-none', !data.block_all_web);
+
+                contentEl.classList.remove('d-none');
+                saveBtn.classList.remove('d-none');
+            } catch (e) {
+                loadingEl.classList.add('d-none');
+                errEl.textContent = '{{ __("Gagal menghubungi server VPN untuk membaca status Pure API.") }}';
+                errEl.classList.remove('d-none');
+            }
+        });
+    });
+
+    document.getElementById('btnSavePureApi')?.addEventListener('click', async function () {
+        if (!activePureApiState.updateUrl) return;
+        const enabled = document.getElementById('pureApiToggleEnabled').checked;
+        const redirectUrl = (document.getElementById('pureApiRedirectUrl').value || '').trim();
+        const errEl = document.getElementById('vpnPureApiError');
+        errEl.classList.add('d-none');
+
+        const orig = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menyimpan...") }}';
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(activePureApiState.updateUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    enabled: enabled,
+                    redirect_url: redirectUrl || null
+                })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                errEl.textContent = json.message || '{{ __("Gagal menyimpan pengaturan Pure API.") }}';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            if (json.data?.admin_key_preview) {
+                document.getElementById('pureApiAdminKeyPreview').textContent = json.data.admin_key_preview;
+            }
+            bootstrap.Modal.getOrCreateInstance(pureApiModalEl).hide();
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: activePureApiState.serverName,
+                    html: '<div class="small text-break">' + escHtml(json.message || '{{ __("Pengaturan Pure API diperbarui.") }}') + '</div>',
+                    showCancelButton: false,
+                    showDenyButton: false,
+                    confirmButtonText: 'OK'
+                });
+            }
+        } catch (e) {
+            errEl.textContent = '{{ __("Terjadi kesalahan jaringan saat menyimpan Pure API.") }}';
+            errEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+            this.innerHTML = orig;
+        }
+    });
+
+    document.getElementById('btnModalRecoveryLink')?.addEventListener('click', function () {
+        if (!activePureApiState.recoveryUrl) return;
+        requestAdminRecoveryLink(activePureApiState.recoveryUrl, activePureApiState.serverName, this);
     });
 
     // =========================================================================

@@ -23,8 +23,9 @@ class RoleSidebarNavigationTest extends TestCase
         $response = $this->actingAs($customer)->get(route('dashboard'));
 
         $response->assertStatus(200);
-        // Customer MUST NOT see segmented switcher tab
-        $response->assertDontSee('m3-segmented-switch', false);
+        // Customer MUST NOT see segmented switcher tab element
+        $response->assertDontSee('<div class="m3-segmented-switch', false);
+        $response->assertDontSee('switchSidebarRoleTab(', false);
         // Customer sees shopping menu items
         $response->assertSee('MENU UTAMA');
         $response->assertSee('Home');

@@ -269,9 +269,9 @@ class ResellerApiController extends Controller
             ], 404);
         }
 
-        $spendPolicy = $walletService->getSpendPolicy();
+        $spendPolicy = $walletService->getSpendPolicy($user);
         if (!empty($spendPolicy['apply_reseller_api'])) {
-            $walletEval = $walletService->evaluateProductsEligibility([$product], $spendPolicy);
+            $walletEval = $walletService->evaluateProductsEligibility([$product], $spendPolicy, $user);
             if (!$walletEval['eligible']) {
                 $request->attributes->set('reseller_response_summary', 'Wallet spend policy blocked product #' . $product->id);
                 return response()->json([
