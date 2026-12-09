@@ -331,4 +331,68 @@ class VpnCouponCreateAndRenewTest extends TestCase
         $this->assertSame(2000, (int) $qrisOrder->discount_amount);
         $this->assertSame(3500 + (int) $qrisOrder->unique_code, (int) $qrisOrder->total_amount);
     }
+
+    public function test_my_vpn_create_modal_allows_custom_ip_limit_and_fixes_button_text_escaping(): void
+    {
+        $this->vpnProduct->forceFill([
+            'vpn_ip_limit' => 2,
+            'vpn_max_ip_limit' => 6,
+            'vpn_extra_ip_price' => 2500,
+        ])->save();
+
+        $this->customer->forceFill(['customer_wallet_balance' => 50000])->save();
+
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/accounts*' => Http::response(['success' => true, 'data' => ['accounts' => []]], 200),
+            'https://dev.serverope.tech/api/v1/vpn/traffic' => Http::response(['success' => true, 'data' => []], 200),
+            'https://dev.serverope.tech/api/v1/vpn/check-username*' => Http::response(['success' => true, 'data' => ['available' => true]], 200),
+            'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+        ]);
+
+        // 1. Page renders custom IP limit input & does NOT output literal "'Buat &amp; Aktifkan'" into JS textContent
+        $page = $this->actingAs($this->customer)->get(route('vpn.my-accounts'));
+        $page->assertOk()
+            ->assertSee('id="custCreateIpLimit"', false)
+            ->assertSee('data-max-ip="6"', false)
+            ->assertSee('data-extra-ip-price="2500"', false)
+            ->assertDontSee("textContent = useQris ? 'Bayar via QRIS' : 'Buat &amp; Aktifkan'", false);
+
+        // 2. Coupon validation calculates subtotal including 2 extra devices (4 IP total: 5500 + 2*2500 = 10500)
+        $this->actingAs($this->customer)->postJson(route('vpn.validate-coupon'), [
+            'mode' => 'create',
+            'coupon_code' => 'HEMAT2000',
+            'product_id' => $this->vpnProduct->id,
+            'vpn_ip_limit' => 4,
+        ])->assertOk()
+            ->assertJson([
+                'valid' => true,
+                'subtotal' => 10500,
+                'discount' => 2000,
+                'final_price' => 8500,
+            ]);
+
+        // 3. Creating VPN account with custom ip_limit=4 provisions 4 IP and charges 8500 (10500 - 2000)
+        $resp = $this->actingAs($this->customer)->post(route('vpn.store'), [
+            'product_id' => $this->vpnProduct->id,
+            'protocol' => 'vmess',
+            'username' => 'eve_customip',
+            'vpn_ip_limit' => 4,
+            'sni_mode' => '3',
+            'payment_method' => 'wallet',
+            'coupon_code' => 'HEMAT2000',
+        ]);
+        $resp->assertRedirect(route('vpn.my-accounts'))
+            ->assertSessionHas('success');
+
+        $account = VpnAccount::where('username', 'eve_customip')->firstOrFail();
+        $this->assertSame(4, (int) $account->ip_limit);
+        $this->assertSame(10500, (int) $account->purchase_price);
+        $this->assertSame(41500, (int) $this->customer->fresh()->customer_wallet_balance);
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/api/v1/vpn/accounts')
+                && $request->method() === 'POST'
+                && ($request->data()['ip_limit'] ?? null) === 4;
+        });
+    }
 }

@@ -177,6 +177,7 @@ class CustomerVpnController extends Controller
             'product_id' => 'required_if:mode,create|nullable|integer|exists:products,id',
             'account_id' => 'required_if:mode,renew|nullable|integer',
             'days' => 'nullable|integer|min:1|max:365',
+            'vpn_ip_limit' => 'nullable|integer|min:1|max:50',
         ]);
 
         $userId = (int) Auth::id();
@@ -190,7 +191,12 @@ class CustomerVpnController extends Controller
                     'message' => __('Produk VPN yang dipilih tidak tersedia.'),
                 ], 422);
             }
-            $subtotal = max(0, (int) $product->price);
+            $createDays = max(1, (int) ($product->vpn_duration_days ?: 30));
+            $baseIp = max(1, min(50, (int) ($product->vpn_ip_limit ?: 1)));
+            $maxIp = $product->getEffectiveMaxVpnIpLimit();
+            $reqIp = (int) ($validated['vpn_ip_limit'] ?? $baseIp);
+            $effectiveIp = max($baseIp, min($maxIp, $reqIp ?: $baseIp));
+            $subtotal = max(0, (int) $product->calculateVpnPrice($createDays, $effectiveIp));
         } else {
             $account = $this->findOwnedAccount((int) $validated['account_id']);
             if (!$account->canCustomerRenew()) {
@@ -256,6 +262,7 @@ class CustomerVpnController extends Controller
             'protocol' => 'nullable|in:ssh,vmess,vless,trojan,shadowsocks',
             'username' => ['required', 'string', 'regex:/^[a-zA-Z0-9_-]{3,24}$/'],
             'password' => ['nullable', 'string', 'min:3', 'max:64', 'regex:/^[^\r\n\0\s]+$/'],
+            'vpn_ip_limit' => 'nullable|integer|min:1|max:50',
             'sni_mode' => 'nullable|in:1,2,3',
             'payment_method' => 'nullable|in:wallet,qris',
             'coupon_code' => 'nullable|string|max:64',
@@ -287,10 +294,13 @@ class CustomerVpnController extends Controller
         }
 
         $userId = (int) Auth::id();
-        $basePrice = max(0, (int) $product->price);
         $days = max(1, (int) ($product->vpn_duration_days ?: 30));
         $quotaGb = max(0, (int) ($product->vpn_quota_gb ?? 0));
-        $ipLimit = max(1, (int) ($product->vpn_ip_limit ?? 1));
+        $baseIpLimit = max(1, min(50, (int) ($product->vpn_ip_limit ?: 1)));
+        $maxIpLimit = $product->getEffectiveMaxVpnIpLimit();
+        $reqIpLimit = (int) ($validated['vpn_ip_limit'] ?? $baseIpLimit);
+        $ipLimit = max($baseIpLimit, min($maxIpLimit, $reqIpLimit ?: $baseIpLimit));
+        $basePrice = max(0, (int) $product->calculateVpnPrice($days, $ipLimit));
         $sniMode = (string) ($validated['sni_mode'] ?? $product->vpn_sni_mode ?? '3');
         if (!in_array($sniMode, ['1', '2', '3'], true)) {
             $sniMode = '3';
@@ -467,8 +477,11 @@ class CustomerVpnController extends Controller
                     'vpn_password' => $validated['password'] ?? null,
                     'vpn_meta' => [
                         'label' => $product->name . ' — ' . strtoupper($chosenProto) . ' (' . $validated['username'] . ') ' . $days . ' Hari',
+                        'server_id' => $server->exists ? $server->id : null,
                         'protocol' => $chosenProto,
                         'days' => $days,
+                        'quota_gb' => $quotaGb,
+                        'ip_limit' => $ipLimit,
                         'sni_mode' => $sniMode,
                     ],
                 ]);

@@ -230,8 +230,8 @@
                         inputOptions: adminOptions,
                         inputPlaceholder: '{{ __('Pilih admin...') }}',
                         showCancelButton: true,
-                        confirmButtonText: '{{ __('Pilih & Hubungi') }}',
-                        cancelButtonText: '{{ __('Batal') }}',
+                        confirmButtonText: @js(__('Pilih & Hubungi')),
+                        cancelButtonText: @js(__('Batal')),
                         inputValidator: (value) => {
                             return new Promise((resolve) => {
                                 if (value) {

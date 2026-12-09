@@ -728,6 +728,11 @@
                                         data-protocols='@json($vpProtos)'
                                         data-sni-mode="{{ $vp->vpn_sni_mode ?? '3' }}"
                                         data-price="{{ max(0, (int) $vp->price) }}"
+                                        data-days="{{ max(1, (int) ($vp->vpn_duration_days ?: 30)) }}"
+                                        data-base-ip="{{ max(1, min(50, (int) ($vp->vpn_ip_limit ?: 1))) }}"
+                                        data-max-ip="{{ $vp->getEffectiveMaxVpnIpLimit() }}"
+                                        data-extra-ip-price="{{ max(0, (int) ($vp->vpn_extra_ip_price ?? 0)) }}"
+                                        data-quota-gb="{{ (int) ($vp->vpn_quota_gb ?? 0) }}"
                                         data-check-url="{{ route('catalog.check-vpn-username', $vp->id) }}">
                                     {{ $vp->name }} — {{ strtoupper(implode('/', $vpProtos)) }} ({{ $vp->vpn_duration_days }} {{ __('hari') }}) — {{ $vp->formatted_price }}
                                 </option>
@@ -738,11 +743,26 @@
                         <label class="form-label small fw-bold">{{ __('Protokol VPN') }} <span class="text-danger">*</span></label>
                         <select name="protocol" id="custCreateProto" class="form-select"></select>
                     </div>
+                    <div class="mb-2.5" id="custCreateIpWrap">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label for="custCreateIpLimit" class="form-label small fw-bold mb-0">{{ __('Limit Perangkat (IP)') }} <span class="text-danger">*</span></label>
+                            <span id="custCreateIpBadge" class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.7rem;">{{ __('Bawaan') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="input-group input-group-sm" style="max-width: 155px;">
+                                <button type="button" class="btn btn-outline-secondary fw-bold" id="btnCustIpMinus" aria-label="{{ __('Kurangi perangkat') }}">−</button>
+                                <input type="number" name="vpn_ip_limit" id="custCreateIpLimit" class="form-control text-center fw-bold m3-tabular-nums" value="1" min="1" max="50" required>
+                                <button type="button" class="btn btn-outline-secondary fw-bold" id="btnCustIpPlus" aria-label="{{ __('Tambah perangkat') }}">+</button>
+                            </div>
+                            <div class="small text-muted flex-grow-1" id="custCreateIpPriceNote" style="font-size: 0.74rem;"></div>
+                        </div>
+                        <small class="form-text text-muted">{{ __('Jumlah koneksi dari IP/perangkat berbeda secara bersamaan.') }}</small>
+                    </div>
                     <div class="mb-2.5">
                         <label class="form-label small fw-bold">{{ __('Username VPN') }} <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <input type="text" name="username" id="custCreateUsername" class="form-control font-monospace" required autocomplete="off" pattern="[a-zA-Z0-9_-]{3,24}" placeholder="nama_anda01">
-                            <span class="input-group-text bg-white" id="custUsernameIndicator">
+                            <span class="input-group-text" id="custUsernameIndicator">
                                 <i class="fas fa-user-check text-muted"></i>
                             </span>
                         </div>
@@ -767,7 +787,7 @@
                         <label class="form-label small fw-bold">{{ __('Kode Kupon') }} <span class="text-muted fw-normal">({{ __('Opsional') }})</span></label>
                         <input type="hidden" name="coupon_code" id="custCreateCouponHidden" value="">
                         <div class="input-group">
-                            <span class="input-group-text bg-white"><i class="fas fa-ticket-alt text-primary"></i></span>
+                            <span class="input-group-text"><i class="fas fa-ticket-alt text-primary"></i></span>
                             <input type="text" id="custCreateCouponInput" class="form-control font-monospace text-uppercase" maxlength="64" autocomplete="off" placeholder="{{ __('Masukkan kode kupon...') }}">
                             <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="btnApplyCreateCoupon">{{ __('Terapkan') }}</button>
                             <button type="button" class="btn btn-outline-danger px-2.5 d-none" id="btnClearCreateCoupon" title="{{ __('Hapus kupon') }}"><i class="fas fa-times"></i></button>
@@ -780,6 +800,10 @@
                         <div class="d-flex align-items-center justify-content-between">
                             <span class="text-muted">{{ __('Harga Paket:') }}</span>
                             <strong class="text-primary fs-6" id="custCreateCostPreview">-</strong>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between d-none" id="custCreateExtraIpRow">
+                            <span class="text-muted"><i class="fas fa-laptop-medical me-1 text-primary"></i><span id="custCreateExtraIpLabel">{{ __('Tambahan Limit IP:') }}</span></span>
+                            <strong class="text-primary" id="custCreateExtraIpCost">+Rp 0</strong>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-success d-none" id="custCreateDiscountRow">
                             <span><i class="fas fa-tag me-1"></i>{{ __('Diskon Kupon:') }}</span>
@@ -872,7 +896,7 @@
                             <label class="form-label small fw-bold">{{ __('Kode Kupon') }} <span class="text-muted fw-normal">({{ __('Opsional') }})</span></label>
                             <input type="hidden" name="coupon_code" id="custRenewCouponHidden" value="">
                             <div class="input-group">
-                                <span class="input-group-text bg-white"><i class="fas fa-ticket-alt text-primary"></i></span>
+                                <span class="input-group-text"><i class="fas fa-ticket-alt text-primary"></i></span>
                                 <input type="text" id="custRenewCouponInput" class="form-control font-monospace text-uppercase" maxlength="64" autocomplete="off" placeholder="{{ __('Masukkan kode kupon...') }}">
                                 <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="btnApplyRenewCoupon">{{ __('Terapkan') }}</button>
                                 <button type="button" class="btn btn-outline-danger px-2.5 d-none" id="btnClearRenewCoupon" title="{{ __('Hapus kupon') }}"><i class="fas fa-times"></i></button>
@@ -1125,6 +1149,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token());
 
     const custCreateCostEl = document.getElementById('custCreateCostPreview');
+    const custCreateIpInput = document.getElementById('custCreateIpLimit');
+    const btnCustIpMinus = document.getElementById('btnCustIpMinus');
+    const btnCustIpPlus = document.getElementById('btnCustIpPlus');
+    const custCreateIpBadge = document.getElementById('custCreateIpBadge');
+    const custCreateIpPriceNote = document.getElementById('custCreateIpPriceNote');
+    const custCreateExtraIpRow = document.getElementById('custCreateExtraIpRow');
+    const custCreateExtraIpLabel = document.getElementById('custCreateExtraIpLabel');
+    const custCreateExtraIpCostEl = document.getElementById('custCreateExtraIpCost');
     const custCreateDiscountRow = document.getElementById('custCreateDiscountRow');
     const custCreateDiscountEl = document.getElementById('custCreateDiscountPreview');
     const custCreateFinalRow = document.getElementById('custCreateFinalRow');
@@ -1144,6 +1176,30 @@ document.addEventListener('DOMContentLoaded', function () {
     const custCreateLowBalAlert = document.getElementById('custCreateLowBalanceAlert');
 
     let createCouponState = { code: '', discount: 0 };
+
+    const getCustIpBounds = () => {
+        const opt = prodSelect ? prodSelect.options[prodSelect.selectedIndex] : null;
+        const baseIp = Math.max(1, Math.min(50, parseInt(opt?.dataset?.baseIp || '1', 10) || 1));
+        const maxIp = Math.max(baseIp, Math.min(50, parseInt(opt?.dataset?.maxIp || String(Math.max(baseIp, 10)), 10) || baseIp));
+        const extraIpPrice = Math.max(0, parseInt(opt?.dataset?.extraIpPrice || '0', 10) || 0);
+        const packagePrice = Math.max(0, parseInt(opt?.dataset?.price || '0', 10) || 0);
+        return { baseIp, maxIp, extraIpPrice, packagePrice };
+    };
+
+    const clampCustIpLimit = (resetToBase = false) => {
+        const { baseIp, maxIp } = getCustIpBounds();
+        if (!custCreateIpInput) return baseIp;
+        custCreateIpInput.min = String(baseIp);
+        custCreateIpInput.max = String(maxIp);
+        if (resetToBase) {
+            custCreateIpInput.value = String(baseIp);
+            return baseIp;
+        }
+        const raw = parseInt(custCreateIpInput.value || String(baseIp), 10) || baseIp;
+        const clamped = Math.max(baseIp, Math.min(maxIp, raw));
+        custCreateIpInput.value = String(clamped);
+        return clamped;
+    };
 
     const setCreateCouponFeedback = (msg, type = 'muted') => {
         if (!custCreateCouponFeedback) return;
@@ -1168,32 +1224,71 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const syncCreatePaymentUI = (autoSwitch = false) => {
         if (!prodSelect) return;
-        const opt = prodSelect.options[prodSelect.selectedIndex];
-        const basePrice = Math.max(0, parseInt(opt?.dataset?.price || '0', 10) || 0);
+        const { baseIp, maxIp, extraIpPrice, packagePrice } = getCustIpBounds();
+        const effectiveIp = clampCustIpLimit(false);
+        const extraDevices = Math.max(0, effectiveIp - baseIp);
+        const extraIpCost = extraDevices * extraIpPrice;
+        const basePrice = packagePrice + extraIpCost;
         const discount = createCouponState.code ? Math.min(basePrice, Math.max(0, createCouponState.discount)) : 0;
         const finalPrice = Math.max(0, basePrice - discount);
         const isFreeByCoupon = createCouponState.code !== '' && basePrice > 0 && finalPrice === 0;
 
-        if (custCreateCostEl) {
-            custCreateCostEl.textContent = basePrice > 0 ? ('Rp ' + basePrice.toLocaleString('id-ID')) : '{{ __("Gratis") }}';
-            custCreateCostEl.classList.toggle('text-decoration-line-through', discount > 0);
-            custCreateCostEl.classList.toggle('text-muted', discount > 0);
-            custCreateCostEl.classList.toggle('text-primary', discount <= 0);
+        if (btnCustIpMinus) btnCustIpMinus.disabled = effectiveIp <= baseIp;
+        if (btnCustIpPlus) btnCustIpPlus.disabled = effectiveIp >= maxIp;
+        if (custCreateIpInput) custCreateIpInput.readOnly = maxIp <= baseIp;
+
+        if (custCreateIpBadge) {
+            if (maxIp <= baseIp) {
+                custCreateIpBadge.textContent = @js(__('Tetap')) + ': ' + baseIp + ' IP';
+            } else if (extraDevices > 0) {
+                custCreateIpBadge.textContent = '+' + extraDevices + ' ' + @js(__('Perangkat'));
+            } else {
+                custCreateIpBadge.textContent = @js(__('Bawaan')) + ' (' + baseIp + ' IP)';
+            }
         }
+        if (custCreateIpPriceNote) {
+            if (maxIp <= baseIp) {
+                custCreateIpPriceNote.textContent = @js(__('Paket ini mengunci limit perangkat di')) + ' ' + baseIp + ' IP.';
+            } else if (extraIpPrice > 0) {
+                custCreateIpPriceNote.textContent = '+Rp ' + extraIpPrice.toLocaleString('id-ID') + ' ' + @js(__('/ IP tambahan')) + ' (' + @js(__('maks')) + ' ' + maxIp + ' IP)';
+            } else {
+                custCreateIpPriceNote.textContent = @js(__('Bawaan')) + ' ' + baseIp + ' IP • ' + @js(__('maks')) + ' ' + maxIp + ' IP';
+            }
+        }
+
+        if (custCreateCostEl) {
+            custCreateCostEl.textContent = packagePrice > 0 ? ('Rp ' + packagePrice.toLocaleString('id-ID')) : @js(__('Gratis'));
+            custCreateCostEl.classList.toggle('text-decoration-line-through', discount > 0 && extraIpCost === 0);
+            custCreateCostEl.classList.toggle('text-muted', discount > 0 && extraIpCost === 0);
+            custCreateCostEl.classList.toggle('text-primary', !(discount > 0 && extraIpCost === 0));
+        }
+
+        custCreateExtraIpRow?.classList.toggle('d-none', extraDevices <= 0);
+        if (extraDevices > 0) {
+            if (custCreateExtraIpLabel) {
+                custCreateExtraIpLabel.textContent = @js(__('Tambahan Limit IP')) + ' (+' + extraDevices + ' IP):';
+            }
+            if (custCreateExtraIpCostEl) {
+                custCreateExtraIpCostEl.textContent = extraIpCost > 0 ? ('+Rp ' + extraIpCost.toLocaleString('id-ID')) : @js(__('Gratis'));
+            }
+        }
+
         custCreateDiscountRow?.classList.toggle('d-none', discount <= 0);
         if (custCreateDiscountEl && discount > 0) {
             custCreateDiscountEl.textContent = '-Rp ' + discount.toLocaleString('id-ID');
         }
-        custCreateFinalRow?.classList.toggle('d-none', discount <= 0);
-        if (custCreateFinalEl && discount > 0) {
-            custCreateFinalEl.textContent = finalPrice > 0 ? ('Rp ' + finalPrice.toLocaleString('id-ID')) : '{{ __("Rp 0 (Gratis)") }}';
+
+        const showFinalRow = discount > 0 || extraIpCost > 0;
+        custCreateFinalRow?.classList.toggle('d-none', !showFinalRow);
+        if (custCreateFinalEl && showFinalRow) {
+            custCreateFinalEl.textContent = finalPrice > 0 ? ('Rp ' + finalPrice.toLocaleString('id-ID')) : @js(__('Rp 0 (Gratis)'));
         }
         custCreateFreeBanner?.classList.toggle('d-none', !isFreeByCoupon);
 
         const insufficient = finalPrice > 0 && custWalletBalance < finalPrice;
         if (custCreatePayWrap) custCreatePayWrap.classList.toggle('d-none', finalPrice <= 0);
         if (custCreateWalletHint) {
-            custCreateWalletHint.textContent = insufficient ? '{{ __("Saldo kurang") }}' : '{{ __("Langsung aktif instan") }}';
+            custCreateWalletHint.textContent = insufficient ? @js(__('Saldo kurang')) : @js(__('Langsung aktif instan'));
             custCreateWalletHint.className = 'd-block ' + (insufficient ? 'text-danger fw-semibold' : 'text-muted');
         }
         if (autoSwitch && insufficient && custCreatePayQris) {
@@ -1208,10 +1303,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (custCreateSubmitBtn) {
             if (isFreeByCoupon) {
                 custCreateSubmitBtn.className = 'btn btn-success rounded-pill px-4 fw-semibold';
-                custCreateSubmitBtn.textContent = '{{ __("Klaim & Aktifkan Gratis") }}';
+                custCreateSubmitBtn.textContent = @js(__('Klaim & Aktifkan Gratis'));
             } else {
                 custCreateSubmitBtn.className = 'btn btn-primary rounded-pill px-4 fw-semibold';
-                custCreateSubmitBtn.textContent = useQris ? '{{ __("Bayar via QRIS") }}' : '{{ __("Buat & Aktifkan") }}';
+                custCreateSubmitBtn.textContent = useQris ? @js(__('Bayar via QRIS')) : @js(__('Buat & Aktifkan'));
             }
         }
     };
@@ -1243,6 +1338,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     mode: 'create',
                     coupon_code: code,
                     product_id: parseInt(prodSelect.value, 10),
+                    vpn_ip_limit: clampCustIpLimit(false),
                 }),
             });
             const data = await res.json();
@@ -1250,17 +1346,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 createCouponState = { code: data.code || code, discount: parseInt(data.discount || '0', 10) || 0 };
                 if (custCreateCouponHidden) custCreateCouponHidden.value = createCouponState.code;
                 btnClearCreateCoupon?.classList.remove('d-none');
-                setCreateCouponFeedback(data.message || '{{ __("Kupon berhasil diterapkan.") }}', 'success');
+                setCreateCouponFeedback(data.message || @js(__('Kupon berhasil diterapkan.')), 'success');
                 syncCreatePaymentUI(true);
             } else {
                 createCouponState = { code: '', discount: 0 };
                 if (custCreateCouponHidden) custCreateCouponHidden.value = '';
                 btnClearCreateCoupon?.classList.remove('d-none');
-                setCreateCouponFeedback(data.message || '{{ __("Kupon tidak valid.") }}', 'danger');
+                setCreateCouponFeedback(data.message || @js(__('Kupon tidak valid.')), 'danger');
                 syncCreatePaymentUI(true);
             }
         } catch (e) {
-            setCreateCouponFeedback('{{ __("Gagal memvalidasi kupon. Coba lagi.") }}', 'danger');
+            setCreateCouponFeedback(@js(__('Gagal memvalidasi kupon. Coba lagi.')), 'danger');
         } finally {
             if (btnApplyCreateCoupon) {
                 btnApplyCreateCoupon.disabled = false;
@@ -1268,6 +1364,38 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     };
+
+    const handleCustIpChanged = () => {
+        syncCreatePaymentUI(true);
+        if (createCouponState.code) {
+            applyCreateCoupon(true);
+        }
+    };
+
+    btnCustIpMinus?.addEventListener('click', () => {
+        const { baseIp } = getCustIpBounds();
+        const cur = clampCustIpLimit(false);
+        if (cur > baseIp && custCreateIpInput) {
+            custCreateIpInput.value = String(cur - 1);
+            handleCustIpChanged();
+        }
+    });
+    btnCustIpPlus?.addEventListener('click', () => {
+        const { maxIp } = getCustIpBounds();
+        const cur = clampCustIpLimit(false);
+        if (cur < maxIp && custCreateIpInput) {
+            custCreateIpInput.value = String(cur + 1);
+            handleCustIpChanged();
+        }
+    });
+    custCreateIpInput?.addEventListener('input', () => {
+        const { baseIp, maxIp } = getCustIpBounds();
+        const raw = parseInt(custCreateIpInput.value || '0', 10);
+        if (raw >= baseIp && raw <= maxIp) {
+            handleCustIpChanged();
+        }
+    });
+    custCreateIpInput?.addEventListener('blur', handleCustIpChanged);
 
     btnApplyCreateCoupon?.addEventListener('click', () => applyCreateCoupon(false));
     btnClearCreateCoupon?.addEventListener('click', () => resetCreateCoupon(true));
@@ -1289,6 +1417,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (prodSelect) {
         prodSelect.addEventListener('change', function () {
             syncProductProtocols();
+            clampCustIpLimit(true);
             toggleSsh();
             syncCreatePaymentUI(true);
             triggerCustUsernameCheck();
@@ -1297,6 +1426,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
         syncProductProtocols();
+        clampCustIpLimit(true);
         toggleSsh();
         syncCreatePaymentUI(true);
     }
