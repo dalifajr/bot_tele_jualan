@@ -305,7 +305,9 @@
                     @php
                         $walletBalance = (int) (Auth::user()->customer_wallet_balance ?? 0);
                         $walletExactTotal = max(0, (int) $subtotal - (int) $discount);
-                        $canPayWithWallet = $walletBalance >= $walletExactTotal && $walletExactTotal > 0;
+                        $walletEligible = isset($walletEligibility) ? (bool) ($walletEligibility['eligible'] ?? true) : true;
+                        $walletIneligibleLabel = isset($walletEligibility) ? (string) ($walletEligibility['short_label'] ?? '') : '';
+                        $canPayWithWallet = $walletEligible && $walletBalance >= $walletExactTotal && $walletExactTotal > 0;
                     @endphp
                     @if($totalAmount == 0)
                         <div class="p-3 rounded-4 border border-success bg-success-subtle mb-3 text-success-emphasis">
@@ -334,8 +336,14 @@
                                 <label class="form-check-label small fw-semibold {{ $canPayWithWallet ? 'text-primary' : 'text-muted' }}" for="payMethodWallet">
                                     {{ __('Dompet Saldo Instan (1-Klik)') }}
                                     <span class="d-block fw-normal" style="font-size: 0.72rem;">
-                                        {{ __('Saldo Anda: Rp:bal', ['bal' => number_format($walletBalance, 0, ',', '.')]) }}
-                                        @if($canPayWithWallet) · {{ __('Tanpa kode unik') }} @else · {{ __('Saldo belum cukup') }} @endif
+                                        {{ __('Saldo Anda: Rp :bal', ['bal' => number_format($walletBalance, 0, ',', '.')]) }}
+                                        @if(!$walletEligible)
+                                            · <span class="text-warning-emphasis fw-semibold">{{ __('Tidak berlaku untuk produk ini') }}{{ $walletIneligibleLabel ? ' (' . $walletIneligibleLabel . ')' : '' }}</span>
+                                        @elseif($canPayWithWallet)
+                                            · {{ __('Tanpa kode unik') }}
+                                        @else
+                                            · {{ __('Saldo belum cukup') }}
+                                        @endif
                                     </span>
                                 </label>
                             </div>

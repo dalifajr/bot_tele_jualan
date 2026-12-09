@@ -153,6 +153,7 @@ class CheckoutController extends Controller
         $isFree = ($subtotal - $discount) <= 0;
         $uniqueCode = $isFree ? 0 : rand(1, 200);
         $totalAmount = max(0, $subtotal - $discount) + $uniqueCode;
+        $walletEligibility = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product]);
 
         return view('checkout.review', compact(
             'product',
@@ -173,6 +174,7 @@ class CheckoutController extends Controller
             'vccServices',
             'subtotal',
             'discount',
+            'walletEligibility',
             'coupon',
             'couponCode',
             'couponError',
@@ -337,7 +339,14 @@ class CheckoutController extends Controller
             $orderRef = 'ORD' . $timestamp . $randomHex;
 
             if ($payWithWallet && $totalAmount > 0) {
-                app(\App\Services\WalletService::class)->debit(
+                $walletService = app(\App\Services\WalletService::class);
+                $walletEval = $walletService->evaluateProductsEligibility([$product]);
+                if (!$walletEval['eligible']) {
+                    DB::rollBack();
+                    return back()->with('error', $walletEval['reason']);
+                }
+
+                $walletService->debit(
                     $user->id,
                     (int) $totalAmount,
                     'checkout',

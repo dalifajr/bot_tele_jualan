@@ -296,8 +296,9 @@ class CartController extends Controller
         $isFree = ($subtotal - $discount) <= 0;
         $uniqueCode = $isFree ? 0 : rand(1, 200);
         $total = max(0, $subtotal - $discount) + $uniqueCode;
+        $walletEligibility = app(\App\Services\WalletService::class)->evaluateProductsEligibility($cartItems->pluck('product')->filter());
 
-        return view('cart.checkout', compact('cartItems', 'subtotal', 'discount', 'coupon', 'couponError', 'uniqueCode', 'total', 'couponCode'));
+        return view('cart.checkout', compact('cartItems', 'subtotal', 'discount', 'coupon', 'couponError', 'uniqueCode', 'total', 'couponCode', 'walletEligibility'));
     }
 
     /**
@@ -422,7 +423,14 @@ class CartController extends Controller
             $orderRef = 'ORD' . $timestamp . $randomHex;
 
             if ($payWithWallet && $totalAmount > 0) {
-                app(\App\Services\WalletService::class)->debit(
+                $walletService = app(\App\Services\WalletService::class);
+                $walletEval = $walletService->evaluateProductsEligibility($cartItems->pluck('product')->filter());
+                if (!$walletEval['eligible']) {
+                    DB::rollBack();
+                    return back()->with('error', $walletEval['reason']);
+                }
+
+                $walletService->debit(
                     $user->id,
                     (int) $totalAmount,
                     'checkout',

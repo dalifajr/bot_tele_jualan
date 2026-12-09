@@ -269,6 +269,19 @@ class ResellerApiController extends Controller
             ], 404);
         }
 
+        $spendPolicy = $walletService->getSpendPolicy();
+        if (!empty($spendPolicy['apply_reseller_api'])) {
+            $walletEval = $walletService->evaluateProductsEligibility([$product], $spendPolicy);
+            if (!$walletEval['eligible']) {
+                $request->attributes->set('reseller_response_summary', 'Wallet spend policy blocked product #' . $product->id);
+                return response()->json([
+                    'success' => false,
+                    'error' => 'wallet_product_restricted',
+                    'message' => $walletEval['reason'],
+                ], 422);
+            }
+        }
+
         $vccServices = $validated['vcc_services'] ?? [];
         if ($product->is_vcc) {
             if (empty($vccServices)) {

@@ -308,6 +308,14 @@ class CustomerVpnController extends Controller
         }
         $estimatedFinal = max(0, $basePrice - $estimatedDiscount);
 
+        // Enforce wallet spend policy when customer pays using Wallet Balance
+        if ($paymentMethod === 'wallet' && $estimatedFinal > 0) {
+            $walletEval = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product]);
+            if (!$walletEval['eligible']) {
+                return back()->with('error', $walletEval['reason'])->withInput();
+            }
+        }
+
         // Direct QRIS payment mode (ONLY when final price after coupon is > 0; 100% coupon bypasses QRIS!)
         if ($paymentMethod === 'qris' && $estimatedFinal > 0) {
             $pendingCount = Order::where('customer_id', $userId)->where('status', 'pending_payment')->count();
@@ -608,6 +616,20 @@ class CustomerVpnController extends Controller
             $estimatedDiscount = (int) $preEval['discount'];
         }
         $estimatedFinal = max(0, $baseRenewCost - $estimatedDiscount);
+
+        // Enforce wallet spend policy when renewing VPN account via Wallet Balance
+        if ($paymentMethod === 'wallet' && $estimatedFinal > 0) {
+            $walletService = app(\App\Services\WalletService::class);
+            if ($renewProduct) {
+                $walletEval = $walletService->evaluateProductsEligibility([$renewProduct]);
+                if (!$walletEval['eligible']) {
+                    return back()->with('error', $walletEval['reason']);
+                }
+            } elseif (!$walletService->isVpnCategoryEligibleForWallet()) {
+                $desc = $walletService->describeSpendPolicy();
+                return back()->with('error', $desc['banner_text'] ?: __('Dompet Saldo tidak dapat digunakan untuk perpanjangan VPN ini. Silakan gunakan pembayaran QRIS.'));
+            }
+        }
 
         // QRIS payment mode (ONLY when final cost after coupon > 0; 100% coupon bypasses QRIS!)
         if ($paymentMethod === 'qris' && $estimatedFinal > 0) {

@@ -207,7 +207,9 @@
                     @php
                         $cartWalletBal = (int) (Auth::user()->customer_wallet_balance ?? 0);
                         $cartWalletNeed = max(0, (int) $subtotal - (int) $discount);
-                        $canCartWallet = $cartWalletBal >= $cartWalletNeed && $cartWalletNeed > 0;
+                        $cartWalletEligible = isset($walletEligibility) ? (bool) ($walletEligibility['eligible'] ?? true) : true;
+                        $cartWalletRuleLabel = isset($walletEligibility) ? (string) ($walletEligibility['short_label'] ?? '') : '';
+                        $canCartWallet = $cartWalletEligible && $cartWalletBal >= $cartWalletNeed && $cartWalletNeed > 0;
                     @endphp
                     @if($total == 0)
                         <div class="p-3 rounded-4 border border-success bg-success-subtle mb-3 text-success-emphasis">
@@ -233,7 +235,16 @@
                                 <input class="form-check-input" type="radio" name="payment_method" id="cartPayWallet" value="wallet" {{ $canCartWallet ? '' : 'disabled' }}>
                                 <label class="form-check-label small fw-semibold {{ $canCartWallet ? 'text-primary' : 'text-muted' }}" for="cartPayWallet">
                                     {{ __('Dompet Saldo Instan (1-Klik)') }}
-                                    <span class="d-block fw-normal" style="font-size: 0.72rem;">{{ __('Saldo Anda: Rp:bal', ['bal' => number_format($cartWalletBal, 0, ',', '.')]) }}</span>
+                                    <span class="d-block fw-normal" style="font-size: 0.72rem;">
+                                        {{ __('Saldo Anda: Rp :bal', ['bal' => number_format($cartWalletBal, 0, ',', '.')]) }}
+                                        @if(!$cartWalletEligible)
+                                            · <span class="text-warning-emphasis fw-semibold">{{ __('Keranjang memuat produk non-saldo') }}{{ $cartWalletRuleLabel ? ' (' . $cartWalletRuleLabel . ')' : '' }}</span>
+                                        @elseif($canCartWallet)
+                                            · {{ __('Tanpa kode unik') }}
+                                        @else
+                                            · {{ __('Saldo belum cukup') }}
+                                        @endif
+                                    </span>
                                 </label>
                             </div>
                         </div>

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\BotSetting;
 use App\Models\EscrowTransaction;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
@@ -69,6 +71,7 @@ class WalletController extends Controller
         $bankInfo = BotSetting::where('key', 'escrow.bank_info')->value('value')
             ?? BotSetting::where('key', 'payment_bank_info')->value('value');
         $hasQrisConfigured = !empty($staticQris);
+        $walletSpendSummary = app(WalletService::class)->describeSpendPolicy();
 
         return view('wallet.index', compact(
             'user',
@@ -78,7 +81,8 @@ class WalletController extends Controller
             'totalCredits',
             'totalDebits',
             'bankInfo',
-            'hasQrisConfigured'
+            'hasQrisConfigured',
+            'walletSpendSummary'
         ));
     }
 
@@ -243,6 +247,14 @@ class WalletController extends Controller
             ->limit(15)
             ->get();
 
+        $walletService = app(WalletService::class);
+        $spendPolicy = $walletService->getSpendPolicy();
+        $spendSummary = $walletService->describeSpendPolicy($spendPolicy);
+        $allProducts = Product::orderByDesc('is_vpn')
+            ->orderByDesc('is_vcc')
+            ->orderBy('name')
+            ->get(['id', 'name', 'price', 'is_vpn', 'is_vcc', 'is_suspended']);
+
         return view('admin.wallet.index', compact(
             'topups',
             'statusFilter',
@@ -252,8 +264,52 @@ class WalletController extends Controller
             'totalCustomerBalance',
             'totalPaidTopup',
             'customers',
-            'recentAdjustments'
+            'recentAdjustments',
+            'spendPolicy',
+            'spendSummary',
+            'allProducts'
         ));
+    }
+
+    /**
+     * Admin saves wallet spending restriction rules (all / vpn_only / selected_products).
+     */
+    public function adminUpdateSpendRules(Request $request, WalletService $walletService)
+    {
+        $validated = $request->validate([
+            'mode' => 'required|in:all,vpn_only,selected_products',
+            'allow_vpn' => 'nullable|boolean',
+            'allow_vcc' => 'nullable|boolean',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'integer|exists:products,id',
+            'apply_reseller_api' => 'nullable|boolean',
+            'custom_notice' => 'nullable|string|max:400',
+        ]);
+
+        $saved = $walletService->saveSpendPolicy([
+            'mode' => $validated['mode'],
+            'allow_vpn' => $request->boolean('allow_vpn'),
+            'allow_vcc' => $request->boolean('allow_vcc'),
+            'product_ids' => $validated['product_ids'] ?? [],
+            'apply_reseller_api' => $request->boolean('apply_reseller_api'),
+            'custom_notice' => $validated['custom_notice'] ?? '',
+        ]);
+
+        try {
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'wallet_spend_rules_updated',
+                'detail' => json_encode($saved),
+                'ip_address' => $request->ip(),
+            ]);
+        } catch (\Throwable $e) {
+            // Non-fatal audit failure
+        }
+
+        $summary = $walletService->describeSpendPolicy($saved);
+
+        return redirect()->route('admin.wallet.index')
+            ->with('success', __('Aturan penggunaan Saldo Dompet berhasil disimpan (:rule).', ['rule' => $summary['short_label']]));
     }
 
     /**

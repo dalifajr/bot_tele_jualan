@@ -433,6 +433,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
 
         // Admin Customer Wallet Top-ups
         Route::get('/wallet', [\App\Http\Controllers\WalletController::class, 'adminIndex'])->name('wallet.index');
+        Route::post('/wallet/spend-rules', [\App\Http\Controllers\WalletController::class, 'adminUpdateSpendRules'])->name('wallet.spend-rules.update');
         Route::post('/wallet/manual-credit', [\App\Http\Controllers\WalletController::class, 'adminManualCredit'])->name('wallet.manual-credit');
         Route::post('/wallet/topup/{id}/confirm', [\App\Http\Controllers\WalletController::class, 'adminConfirmTopup'])->name('wallet.topup.confirm');
         Route::post('/wallet/topup/{id}/reject', [\App\Http\Controllers\WalletController::class, 'adminRejectTopup'])->name('wallet.topup.reject');

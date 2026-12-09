@@ -4,6 +4,15 @@
 @section('page_subtitle', __('Top-up saldo QRIS otomatis & checkout instan 1-klik'))
 
 @section('content')
+@if(!empty($walletSpendSummary['restricted']) && !empty($walletSpendSummary['banner_text']))
+<div class="alert alert-info border rounded-4 d-flex align-items-start gap-2.5 mb-3 mb-lg-4 shadow-sm" style="border-color: var(--outline-variant) !important;">
+    <i class="fas fa-circle-info fs-5 mt-0.5 flex-shrink-0 text-primary"></i>
+    <div class="small">
+        <div class="fw-bold text-body mb-0.5">{{ __('Ketentuan Penggunaan Saldo Dompet') }} ({{ $walletSpendSummary['short_label'] }})</div>
+        <div class="text-secondary">{{ $walletSpendSummary['banner_text'] }}</div>
+    </div>
+</div>
+@endif
 <div class="row g-3 g-lg-4">
     {{-- Balance Overview & Top-Up Card --}}
     <div class="col-12 col-lg-5">

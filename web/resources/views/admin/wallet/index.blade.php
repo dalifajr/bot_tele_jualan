@@ -40,9 +40,104 @@
 </div>
 
 <div class="row g-4">
-    {{-- Left: Injeksi & Penyesuaian Saldo User (Desktop Only) --}}
-    <div class="col-lg-4 d-none d-lg-block">
-        <div class="card border-0 rounded-4 shadow-sm">
+    {{-- Left: Aturan Saldo (Semua Viewport) + Injeksi Saldo User (Desktop Only) --}}
+    <div class="col-12 col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <h6 class="fw-bold text-body mb-0">
+                        <i class="fas fa-shield-halved text-primary me-1.5"></i>{{ __('Aturan Penggunaan Saldo') }}
+                    </h6>
+                    <span class="badge rounded-pill {{ ($spendSummary['restricted'] ?? false) ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success' }}" style="font-size: 0.7rem;">
+                        {{ ($spendSummary['restricted'] ?? false) ? __('Dibatasi') : __('Semua Produk') }}
+                    </span>
+                </div>
+                <p class="small text-secondary mb-3">
+                    {{ __('Tentukan produk apa saja yang boleh dibeli pelanggan menggunakan Saldo Dompet.') }}
+                </p>
+
+                <form action="{{ route('admin.wallet.spend-rules.update') }}" method="POST" id="walletSpendRulesForm">
+                    @csrf
+                    @php
+                        $curMode = $spendPolicy['mode'] ?? 'all';
+                        $selectedProdIds = $spendPolicy['product_ids'] ?? [];
+                    @endphp
+
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <label class="p-2.5 rounded-3 border d-flex align-items-start gap-2 cursor-pointer" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                            <input type="radio" name="mode" value="all" class="form-check-input mt-0.5 wallet-rule-mode-radio" {{ $curMode === 'all' ? 'checked' : '' }}>
+                            <span class="small">
+                                <strong class="d-block text-body">{{ __('Semua Produk (Bebas)') }}</strong>
+                                <span class="text-secondary" style="font-size: 0.75rem;">{{ __('Saldo dapat digunakan untuk membeli semua produk di katalog.') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="p-2.5 rounded-3 border d-flex align-items-start gap-2 cursor-pointer" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                            <input type="radio" name="mode" value="vpn_only" class="form-check-input mt-0.5 wallet-rule-mode-radio" {{ $curMode === 'vpn_only' ? 'checked' : '' }}>
+                            <span class="small">
+                                <strong class="d-block text-body">{{ __('Khusus Produk VPN Saja') }}</strong>
+                                <span class="text-secondary" style="font-size: 0.75rem;">{{ __('Saldo hanya bisa dipakai beli/perpanjang VPN. Produk non-VPN wajib QRIS.') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="p-2.5 rounded-3 border d-flex align-items-start gap-2 cursor-pointer" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                            <input type="radio" name="mode" value="selected_products" class="form-check-input mt-0.5 wallet-rule-mode-radio" {{ $curMode === 'selected_products' ? 'checked' : '' }}>
+                            <span class="small">
+                                <strong class="d-block text-body">{{ __('Produk & Kategori Pilihan') }}</strong>
+                                <span class="text-secondary" style="font-size: 0.75rem;">{{ __('Pilih kategori (VPN/VCC) dan/atau produk spesifik secara bebas.') }}</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div id="walletSelectedProductsBox" class="p-3 rounded-3 border mb-3 {{ $curMode === 'selected_products' ? '' : 'd-none' }}" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                        <div class="small fw-bold text-body mb-2">{{ __('Kategori Otomatis') }}</div>
+                        <div class="form-check form-switch mb-1.5">
+                            <input class="form-check-input" type="checkbox" role="switch" id="ruleAllowVpn" name="allow_vpn" value="1" {{ !empty($spendPolicy['allow_vpn']) ? 'checked' : '' }}>
+                            <label class="form-check-label small text-body" for="ruleAllowVpn">{{ __('Izinkan Semua Produk VPN') }}</label>
+                        </div>
+                        <div class="form-check form-switch mb-2.5">
+                            <input class="form-check-input" type="checkbox" role="switch" id="ruleAllowVcc" name="allow_vcc" value="1" {{ !empty($spendPolicy['allow_vcc']) ? 'checked' : '' }}>
+                            <label class="form-check-label small text-body" for="ruleAllowVcc">{{ __('Izinkan Semua Produk VCC') }}</label>
+                        </div>
+
+                        <div class="small fw-bold text-body mb-1.5">{{ __('Produk Spesifik Tambahan') }}</div>
+                        <div class="overflow-y-auto border rounded-3 p-2 d-flex flex-column gap-1" style="max-height: 170px; background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
+                            @forelse($allProducts ?? [] as $prod)
+                                <label class="form-check small mb-0 py-0.5 d-flex align-items-center gap-2">
+                                    <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="product_ids[]" value="{{ $prod->id }}" {{ in_array((int) $prod->id, $selectedProdIds, true) ? 'checked' : '' }}>
+                                    <span class="text-body text-truncate flex-grow-1">{{ $prod->name }}</span>
+                                    @if($prod->is_vpn)
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.62rem;">VPN</span>
+                                    @elseif($prod->is_vcc)
+                                        <span class="badge bg-info-subtle text-info rounded-pill" style="font-size: 0.62rem;">VCC</span>
+                                    @endif
+                                </label>
+                            @empty
+                                <span class="text-muted small">{{ __('Belum ada produk.') }}</span>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div id="walletRestrictionExtraBox" class="{{ $curMode === 'all' ? 'd-none' : '' }}">
+                        <div class="form-check form-switch mb-2.5">
+                            <input class="form-check-input" type="checkbox" role="switch" id="ruleApplyResellerApi" name="apply_reseller_api" value="1" {{ !empty($spendPolicy['apply_reseller_api']) ? 'checked' : '' }}>
+                            <label class="form-check-label small text-body" for="ruleApplyResellerApi">{{ __('Terapkan juga pada Reseller API (H2H)') }}</label>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary mb-1">{{ __('Catatan Info untuk Pelanggan (Opsional)') }}</label>
+                            <textarea name="custom_notice" rows="2" class="form-control form-control-sm" maxlength="400" placeholder="{{ __('Kosongkan untuk memakai pesan otomatis dari sistem...') }}">{{ $spendPolicy['custom_notice'] ?? '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold btn-sm py-2">
+                        <i class="fas fa-save me-1"></i>{{ __('Simpan Aturan Saldo') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm d-none d-lg-block">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-1">
                     <i class="fas fa-bolt text-primary me-1.5"></i>{{ __('Injeksi Saldo ke User') }}
@@ -489,6 +584,19 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     });
+
+    // 3. Toggle dynamic visibility for Wallet Spend Rules form
+    const modeRadios = document.querySelectorAll('.wallet-rule-mode-radio');
+    const selectedBox = document.getElementById('walletSelectedProductsBox');
+    const extraBox = document.getElementById('walletRestrictionExtraBox');
+    const syncSpendRuleBoxes = () => {
+        const checked = document.querySelector('.wallet-rule-mode-radio:checked');
+        const mode = checked ? checked.value : 'all';
+        if (selectedBox) selectedBox.classList.toggle('d-none', mode !== 'selected_products');
+        if (extraBox) extraBox.classList.toggle('d-none', mode === 'all');
+    };
+    modeRadios.forEach(r => r.addEventListener('change', syncSpendRuleBoxes));
+    syncSpendRuleBoxes();
 
     @if($errors->hasAny(['user_id', 'amount', 'action_type', 'note']))
         if (window.innerWidth < 992) {
