@@ -23,23 +23,36 @@
             display: none !important;
         }
 
+        html,
+        body {
+            height: 100% !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
         body {
             padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-            overflow-y: hidden;
         }
 
         .chat-viewport-card {
+            position: fixed !important;
+            top: var(--total-header-height, 56px) !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            z-index: 20 !important;
             border-radius: 0 !important;
             border: none !important;
             box-shadow: none !important;
             margin: 0 !important;
             width: 100% !important;
-            height: calc(100vh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
-            height: calc(100dvh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
-            min-height: calc(100vh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
-            min-height: calc(100dvh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
-            max-height: calc(100vh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
-            max-height: calc(100dvh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        .chat-viewport-card.is-keyboard-open {
+            bottom: var(--chat-kb-bottom, 0px) !important;
         }
 
         .chat-contacts-header,
@@ -80,8 +93,28 @@
         }
 
         .chat-bubble {
-            max-width: 82% !important;
+            max-width: 80% !important;
         }
+    }
+
+    /* Lock flex columns so header & footer never scroll off-screen */
+    .chat-viewport-card > .row,
+    .chat-col-pane {
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .chat-box-header,
+    .chat-contacts-header,
+    .chat-form-footer {
+        flex-shrink: 0 !important;
+    }
+
+    #chatHistory {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        -webkit-overflow-scrolling: touch;
+        overflow-x: hidden;
     }
 
     /* Flat M3 Expressive Chat Surfaces (Light & Dark Safe) */
@@ -96,13 +129,19 @@
     }
 
     .chat-msg-row {
+        position: relative;
         display: flex;
         align-items: flex-end;
-        gap: 6px;
+        gap: 8px;
         margin-bottom: 0.85rem;
         border-radius: 16px;
         padding: 2px 4px;
         transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 260ms ease;
+        touch-action: pan-y;
+    }
+
+    .chat-msg-row.is-swiping {
+        transition: none !important;
     }
 
     .chat-msg-row.is-mine {
@@ -111,6 +150,30 @@
 
     .chat-msg-row.is-other {
         justify-content: flex-start;
+    }
+
+    .chat-swipe-hint {
+        position: absolute;
+        right: -36px;
+        top: 50%;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--primary-container, rgba(101, 85, 143, 0.2));
+        color: var(--on-primary-container, var(--primary));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(-50%) scale(0.5);
+        transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    .chat-swipe-hint.is-latched {
+        background: var(--primary);
+        color: var(--on-primary, #ffffff);
     }
 
     .chat-bubble {
@@ -141,8 +204,16 @@
     }
 
     .chat-bubble-meta-mine {
-        color: rgba(255, 255, 255, 0.72);
+        color: rgba(255, 255, 255, 0.78);
         font-size: 0.69rem;
+    }
+
+    .chat-tick-read {
+        color: #a7f3d0;
+    }
+
+    .chat-tick-sent {
+        color: rgba(255, 255, 255, 0.56);
     }
 
     .chat-bubble-meta-other {
@@ -150,31 +221,43 @@
         font-size: 0.69rem;
     }
 
-    /* Subtle Reply Trigger Button beside each bubble */
+    /* Subtle Reply Trigger Button beside each bubble (36px touch-friendly target on mobile) */
     .chat-reply-trigger {
-        width: 30px;
-        height: 30px;
-        min-width: 30px;
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
         border-radius: 999px;
-        border: 1px solid transparent;
-        background: transparent;
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        background: var(--surface-container-low, rgba(127, 127, 127, 0.08));
         color: var(--on-surface-variant, var(--bs-secondary-color));
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.76rem;
+        font-size: 0.78rem;
         cursor: pointer;
-        opacity: 0.58;
+        opacity: 0.85;
         transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, transform 120ms ease;
     }
 
-    @media (hover: hover) {
+    @media (max-width: 767.98px) {
+        .chat-reply-trigger {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            opacity: 0.92;
+            background: var(--surface-container, rgba(127, 127, 127, 0.12));
+        }
+    }
+
+    @media (hover: hover) and (min-width: 768px) {
         .chat-reply-trigger {
             opacity: 0;
+            border-color: transparent;
+            background: transparent;
         }
         .chat-msg-row:hover .chat-reply-trigger,
         .chat-msg-row:focus-within .chat-reply-trigger {
-            opacity: 0.85;
+            opacity: 0.9;
         }
     }
 
@@ -375,10 +458,10 @@
 @endpush
 
 @section('content')
-<div class="card border-0 shadow-sm chat-viewport-card" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
+<div class="card border-0 shadow-sm chat-viewport-card" id="chatViewportCard" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
     <div class="row g-0 h-100">
         {{-- Left Contacts List --}}
-        <div class="col-md-4 border-end d-flex flex-column h-100 {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
+        <div class="col-md-4 border-end d-flex flex-column h-100 chat-col-pane {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
             <div class="p-3 border-bottom d-flex align-items-center justify-content-between chat-contacts-header">
                 <h5 class="fw-bold mb-0 text-body"><i class="fas fa-comments text-primary me-2"></i>{{ __('Obrolan Saya') }}</h5>
                 @if(in_array(Auth::user()->role, ['admin', 'seller']))
@@ -463,7 +546,7 @@
         </div>
 
         {{-- Right Chat Box --}}
-        <div class="col-md-8 d-flex flex-column h-100 chat-thread-surface {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
+        <div class="col-md-8 d-flex flex-column h-100 chat-col-pane chat-thread-surface {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
             @if($selectedContact)
                 {{-- Chat Box Header --}}
                 <div class="p-3 border-bottom d-flex align-items-center gap-3 chat-box-header">
@@ -643,8 +726,76 @@
 @endphp
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const chatViewportCard = document.getElementById('chatViewportCard');
+        const mobileBottomWrapper = document.getElementById('mobileBottomWrapper');
         const chatHistory = document.getElementById('chatHistory');
         const container = document.getElementById('messageBubbleContainer');
+
+        // Keep mobile chat card strictly pinned between top navbar and soft keyboard / bottom nav
+        const syncMobileChatViewport = () => {
+            if (!chatViewportCard) return;
+            if (window.innerWidth >= 768) {
+                chatViewportCard.classList.remove('is-keyboard-open');
+                chatViewportCard.style.removeProperty('--chat-kb-bottom');
+                chatViewportCard.style.top = '';
+                if (mobileBottomWrapper) {
+                    mobileBottomWrapper.style.visibility = '';
+                    mobileBottomWrapper.style.pointerEvents = '';
+                }
+                return;
+            }
+
+            // Prevent Android Chrome document scroll from pushing chat header behind fixed navbar
+            if (window.scrollY !== 0) {
+                window.scrollTo(0, 0);
+            }
+
+            if (window.visualViewport) {
+                const vv = window.visualViewport;
+                const kbInset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+                const isKeyboardOpen = kbInset > 90;
+
+                if (vv.offsetTop > 1) {
+                    chatViewportCard.style.top = `calc(var(--total-header-height, 56px) + ${Math.round(vv.offsetTop)}px)`;
+                } else {
+                    chatViewportCard.style.top = '';
+                }
+
+                if (isKeyboardOpen) {
+                    chatViewportCard.classList.add('is-keyboard-open');
+                    chatViewportCard.style.setProperty('--chat-kb-bottom', kbInset + 'px');
+                    if (mobileBottomWrapper) {
+                        mobileBottomWrapper.style.visibility = 'hidden';
+                        mobileBottomWrapper.style.pointerEvents = 'none';
+                    }
+                } else {
+                    chatViewportCard.classList.remove('is-keyboard-open');
+                    chatViewportCard.style.removeProperty('--chat-kb-bottom');
+                    if (mobileBottomWrapper) {
+                        mobileBottomWrapper.style.visibility = '';
+                        mobileBottomWrapper.style.pointerEvents = '';
+                    }
+                }
+            }
+        };
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncMobileChatViewport);
+            window.visualViewport.addEventListener('scroll', syncMobileChatViewport);
+        }
+        window.addEventListener('resize', syncMobileChatViewport);
+        window.addEventListener('scroll', () => {
+            if (window.innerWidth < 768 && window.scrollY !== 0) {
+                window.scrollTo(0, 0);
+            }
+        }, { passive: true });
+        window.addEventListener('pagehide', () => {
+            if (mobileBottomWrapper) {
+                mobileBottomWrapper.style.visibility = '';
+                mobileBottomWrapper.style.pointerEvents = '';
+            }
+        });
+        syncMobileChatViewport();
         const chatForm = document.getElementById('chatForm');
         const messageInput = document.getElementById('messageInput');
         const attachmentInput = document.getElementById('attachmentInput');
@@ -863,7 +1014,7 @@
             if (msg.is_mine) {
                 const statusIcon = isOptimistic
                     ? `<i class="fas fa-clock"></i>`
-                    : `<i class="fas fa-check-double ${msg.is_read ? 'text-info' : 'text-white-50'}" style="font-size: 0.78rem;"></i>`;
+                    : `<i class="fas fa-check-double ${msg.is_read ? 'chat-tick-read' : 'chat-tick-sent'}" style="font-size: 0.78rem;"></i>`;
                 return `
                     <div class="chat-msg-row is-mine" id="${isOptimistic ? '' : 'chat-msg-' + escapeHtml(msg.id)}" data-msg-id="${isOptimistic ? '' : escapeHtml(msg.id)}">
                         ${replyBtn}
@@ -877,6 +1028,7 @@
                                 ${statusIcon}
                             </div>
                         </div>
+                        ${isOptimistic ? '' : '<span class="chat-swipe-hint" aria-hidden="true"><i class="fas fa-reply"></i></span>'}
                     </div>
                 `;
             }
@@ -891,6 +1043,7 @@
                         <div class="chat-bubble-meta-other mt-1">${escapeHtml(msg.time || '')}</div>
                     </div>
                     ${replyBtn}
+                    <span class="chat-swipe-hint" aria-hidden="true"><i class="fas fa-reply"></i></span>
                 </div>
             `;
         };
@@ -929,11 +1082,13 @@
             }
         });
 
-        // Mobile Touch Swipe-Right-to-Reply on message rows
+        // Mobile Touch Swipe-to-Reply (Telegram-style Swipe-LEFT on ALL messages, plus safe Swipe-RIGHT away from Android edge on incoming)
         let swipeRow = null;
+        let swipeHint = null;
         let swipeStartX = 0;
         let swipeStartY = 0;
-        let swipeDeltaX = 0;
+        let swipePull = 0;
+        let swipeLatched = false;
         let swipeCancelled = false;
 
         container.addEventListener('touchstart', function(e) {
@@ -941,9 +1096,11 @@
             const row = e.target.closest('.chat-msg-row[data-msg-id]');
             if (!row || !row.getAttribute('data-msg-id')) return;
             swipeRow = row;
+            swipeHint = row.querySelector('.chat-swipe-hint');
             swipeStartX = e.touches[0].clientX;
             swipeStartY = e.touches[0].clientY;
-            swipeDeltaX = 0;
+            swipePull = 0;
+            swipeLatched = false;
             swipeCancelled = false;
         }, { passive: true });
 
@@ -954,25 +1111,73 @@
 
             if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
                 swipeCancelled = true;
+                swipeRow.classList.remove('is-swiping');
                 swipeRow.style.transform = '';
+                if (swipeHint) {
+                    swipeHint.style.opacity = '0';
+                    swipeHint.classList.remove('is-latched');
+                }
                 return;
             }
 
-            if (dx > 12) {
-                swipeDeltaX = Math.min(dx, 68);
-                swipeRow.style.transform = `translate3d(${swipeDeltaX * 0.6}px, 0, 0)`;
+            const isOther = swipeRow.classList.contains('is-other');
+            let pull = 0;
+            let visualOffset = 0;
+
+            if (dx < -10) {
+                // Swipe LEFT works on ALL bubbles (never triggers Android Back gesture)
+                pull = Math.min(Math.abs(dx), 64);
+                visualOffset = -(pull * 0.72);
+            } else if (dx > 10 && isOther && swipeStartX > 44) {
+                // Safe swipe RIGHT on incoming bubble away from screen left edge
+                pull = Math.min(dx, 64);
+                visualOffset = pull * 0.62;
+            }
+
+            if (pull > 0) {
+                swipePull = pull;
+                swipeRow.classList.add('is-swiping');
+                swipeRow.style.transform = `translate3d(${visualOffset}px, 0, 0)`;
+
+                const progress = Math.min(1, pull / 44);
+                if (swipeHint) {
+                    swipeHint.style.opacity = String(progress);
+                    swipeHint.style.transform = `translateY(-50%) scale(${0.55 + progress * 0.45})`;
+                    swipeHint.classList.toggle('is-latched', pull >= 44);
+                }
+
+                if (pull >= 44 && !swipeLatched) {
+                    swipeLatched = true;
+                    if (navigator.vibrate) {
+                        try { navigator.vibrate(10); } catch (err) {}
+                    }
+                } else if (pull < 44 && swipeLatched) {
+                    swipeLatched = false;
+                }
             }
         }, { passive: true });
 
         const finishSwipeReply = () => {
             if (!swipeRow) return;
             const row = swipeRow;
-            const triggered = !swipeCancelled && swipeDeltaX >= 48;
+            const hint = swipeHint;
+            const triggered = !swipeCancelled && swipePull >= 44;
             const msgId = row.getAttribute('data-msg-id');
+
+            row.classList.remove('is-swiping');
             row.style.transform = '';
+            if (hint) {
+                hint.style.opacity = '0';
+                hint.style.transform = 'translateY(-50%) scale(0.5)';
+                hint.classList.remove('is-latched');
+            }
+
             swipeRow = null;
-            swipeDeltaX = 0;
+            swipeHint = null;
+            swipePull = 0;
+            swipeLatched = false;
             swipeCancelled = false;
+
             if (triggered && msgId) {
                 setReplyTarget(msgId);
             }

@@ -263,11 +263,13 @@ function initSidebar() {
             if (bottomNavToggle) bottomNavToggle.classList.remove('active');
         } else if (state === 'normal') {
             const h = getNormalHeight();
+            sidebar.style.visibility = '';
             sidebar.style.height = h + 'px';
             sidebar.style.maxHeight = h + 'px';
             sidebar.style.transform = 'translateY(0)';
             sidebar.classList.add('show');
             if (overlay) {
+                overlay.style.visibility = '';
                 overlay.classList.add('show');
                 overlay.style.opacity = '1';
             }
@@ -275,11 +277,13 @@ function initSidebar() {
             if (bottomNavToggle) bottomNavToggle.classList.add('active');
         } else if (state === 'expanded') {
             const h = getExpandedHeight();
+            sidebar.style.visibility = '';
             sidebar.style.height = h + 'px';
             sidebar.style.maxHeight = h + 'px';
             sidebar.style.transform = 'translateY(0)';
             sidebar.classList.add('show');
             if (overlay) {
+                overlay.style.visibility = '';
                 overlay.classList.add('show');
                 overlay.style.opacity = '1';
             }
@@ -565,12 +569,14 @@ function initSidebar() {
         sheetState = 'closed';
         isDragging = false;
         sidebar.classList.remove('show', 'is-dragging', 'is-animating');
+        sidebar.style.visibility = '';
         sidebar.style.transform = '';
         sidebar.style.height = '';
         sidebar.style.maxHeight = '';
         sidebar.style.transition = '';
         if (overlay) {
             overlay.classList.remove('show');
+            overlay.style.visibility = '';
             overlay.style.opacity = '';
             overlay.style.transition = '';
         }

@@ -503,14 +503,16 @@
                     if (window.innerWidth < 992) {
                         var mobileSb = document.getElementById('sidebar');
                         var mobileOv = document.getElementById('sidebarOverlay');
-                        if (mobileSb && mobileSb.classList.contains('show')) {
+                        if (mobileSb) {
                             mobileSb.style.transition = 'none';
                             mobileSb.style.transform = 'translateY(105%)';
+                            mobileSb.style.visibility = 'hidden';
                             mobileSb.classList.remove('show', 'is-dragging', 'is-animating');
                         }
-                        if (mobileOv && mobileOv.classList.contains('show')) {
+                        if (mobileOv) {
                             mobileOv.style.transition = 'none';
                             mobileOv.style.opacity = '0';
+                            mobileOv.style.visibility = 'hidden';
                             mobileOv.classList.remove('show');
                         }
                         document.body.classList.remove('sidebar-open');
@@ -1144,7 +1146,7 @@
             @php
                 $cartCount = Auth::check() ? \App\Models\CartItem::where('user_id', Auth::id())->sum('quantity') : 0;
             @endphp
-            <span class="m3-badge-count {{ $cartCount > 0 ? '' : 'd-none' }}" id="cart-badge-count">
+            <span class="m3-badge-count {{ $cartCount > 0 ? '' : 'd-none' }}" id="cart-badge-count" @if($cartCount <= 0) hidden style="display: none;" @endif>
                 {{ $cartCount > 99 ? '99+' : $cartCount }}
             </span>
         </a>
@@ -1904,13 +1906,16 @@
         const count = parseInt(qty, 10) || 0;
         badge.textContent = count > 99 ? '99+' : count;
         if (count > 0) {
+            badge.hidden = false;
             badge.classList.remove('d-none');
-            badge.style.display = 'inline-block';
+            badge.style.display = '';
             badge.classList.remove('badge-pop-anim');
             void badge.offsetWidth;
             badge.classList.add('badge-pop-anim');
         } else {
+            badge.hidden = true;
             badge.classList.add('d-none');
+            badge.style.display = 'none';
         }
     };
 

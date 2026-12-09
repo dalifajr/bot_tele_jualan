@@ -1,9 +1,7 @@
-const CACHE_NAME = 'dzulfikri-store-v1';
+const CACHE_NAME = 'dzulfikri-store-v2';
 const PRECACHE_ASSETS = [
     '/',
     '/manifest.json',
-    '/css/app.css',
-    '/js/app.js',
     '/images/icons/icon-192x192.png',
     '/images/icons/icon-512x512.png',
     '/favicon.ico'
@@ -48,8 +46,24 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Static Assets: Cache-First, fallback to Network
-    if (url.pathname.match(/\.(css|js|png|jpg|jpeg|svg|woff2|woff|ttf|ico)$/)) {
+    // CSS & JS: Network-First (always delivers latest UI/bug fixes, falls back to cache offline)
+    if (url.pathname.match(/\.(css|js)$/)) {
+        event.respondWith(
+            fetch(request).then((networkResponse) => {
+                if (networkResponse && networkResponse.status === 200) {
+                    const responseClone = networkResponse.clone();
+                    caches.open(CACHE_NAME).then((cache) => {
+                        cache.put(request, responseClone);
+                    });
+                }
+                return networkResponse;
+            }).catch(() => caches.match(request))
+        );
+        return;
+    }
+
+    // Media & Fonts: Cache-First, fallback to Network
+    if (url.pathname.match(/\.(png|jpg|jpeg|svg|woff2|woff|ttf|ico)$/)) {
         event.respondWith(
             caches.match(request).then((cachedResponse) => {
                 if (cachedResponse) {

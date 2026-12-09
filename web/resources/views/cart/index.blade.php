@@ -311,13 +311,15 @@
             document.querySelectorAll('.cart-summary-total-price').forEach(el => el.textContent = formatRupiah(grandTotal));
             document.querySelectorAll('.cart-summary-total-qty').forEach(el => el.textContent = "{{ __(':qty unit', ['qty' => 'PLACEHOLDER']) }}".replace('PLACEHOLDER', totalItems));
             
-            const badge = document.getElementById('cart-badge-count');
-            if (badge) {
-                if (totalItems > 0) {
-                    badge.textContent = totalItems;
-                    badge.style.display = 'inline-block';
-                } else {
-                    badge.style.display = 'none';
+            if (typeof window.updateCartBadgeCount === 'function') {
+                window.updateCartBadgeCount(totalItems);
+            } else {
+                const badge = document.getElementById('cart-badge-count');
+                if (badge) {
+                    badge.textContent = totalItems > 99 ? '99+' : totalItems;
+                    badge.hidden = totalItems <= 0;
+                    badge.classList.toggle('d-none', totalItems <= 0);
+                    badge.style.display = totalItems > 0 ? '' : 'none';
                 }
             }
         }
