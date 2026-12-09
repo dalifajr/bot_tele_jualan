@@ -145,7 +145,7 @@
                             $seller = \App\Models\User::where('role', 'admin')->first();
                         }
                         $sellerId = $seller ? $seller->id : 1;
-                        $sellerChatUrl = route('chat.index', ['contact_id' => $sellerId]);
+                        $sellerChatUrl = route('chat.index', ['contact_id' => $sellerId, 'product_id' => $product->id]);
                         $sellerJoinDate = $seller && $seller->created_at ? $seller->created_at->translatedFormat('F Y') : __('Mei 2024');
                     @endphp
 

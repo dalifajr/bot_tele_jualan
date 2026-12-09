@@ -639,17 +639,35 @@ class TelegramService
         if (!$receiver->telegram_id) return;
 
         $senderName = htmlspecialchars($sender->full_name ?? $sender->username ?? 'User');
-        $messageText = htmlspecialchars($msg->message ?: '-');
-        
+        $messageText = htmlspecialchars(trim((string) ($msg->message ?? '')) ?: '-');
+
         $text = "<b>Notifikasi Chat Baru</b>\n"
-              . "Pengirim: {$senderName}\n"
-              . "Pesan: {$messageText}\n";
-              
+              . "Pengirim: {$senderName}\n";
+
+        if ($msg->relationLoaded('product') ? $msg->product : $msg->product()->first()) {
+            $prod = $msg->product;
+            $text .= "Produk: " . htmlspecialchars($prod->name) . " (" . htmlspecialchars($prod->formatted_price) . ")\n";
+        }
+
+        if ($msg->reply_to_message_id && ($replyMsg = ($msg->relationLoaded('replyTo') ? $msg->replyTo : $msg->replyTo()->first()))) {
+            $replySnippet = trim((string) ($replyMsg->message ?? ''));
+            if ($replySnippet === '' && $replyMsg->product) {
+                $replySnippet = 'Produk: ' . $replyMsg->product->name;
+            } elseif ($replySnippet === '' && $replyMsg->attachment_path) {
+                $replySnippet = $replyMsg->attachment_type === 'video' ? 'Video' : 'Foto';
+            }
+            if ($replySnippet !== '') {
+                $text .= "Membalas: \"" . htmlspecialchars(\Illuminate\Support\Str::limit($replySnippet, 80)) . "\"\n";
+            }
+        }
+
+        $text .= "Pesan: {$messageText}\n";
+
         if ($msg->attachment_path) {
             $val = $msg->attachment_type === 'video' ? '1 Video' : '1 Foto';
             $text .= "Attachment: {$val}\n";
         }
-        
+
         $text .= "\n<i>Silakan periksa dan balas pesan di website</i>";
 
         self::sendTelegramMessage($receiver->telegram_id, $text);

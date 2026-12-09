@@ -6,14 +6,10 @@
 @push('styles')
 <style>
     @media (max-width: 767.98px) {
-        /* Pepetkan container fluid di mobile ke header dzulfikrialifajri store dan tepi layar */
+        /* Pepetkan container fluid di mobile ke header toko dan tepi layar */
         .main-content > .container-fluid.position-relative.px-4,
         .main-content > .container-fluid {
             padding: 0 !important;
-            padding-top: 0 !important;
-            padding-bottom: 0 !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
             margin: 0 !important;
         }
 
@@ -23,18 +19,15 @@
             min-height: auto !important;
         }
 
-        /* Sembunyikan background gradient dekoratif agar flush */
         .main-background {
             display: none !important;
         }
 
-        /* Pastikan body padding-bottom pas dengan tinggi Android 17 bottom nav (66px) */
         body {
             padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
             overflow-y: hidden;
         }
 
-        /* Pepetkan card chat ke header atas dan navbar bawah tanpa border radius */
         .chat-viewport-card {
             border-radius: 0 !important;
             border: none !important;
@@ -49,7 +42,6 @@
             max-height: calc(100dvh - var(--total-header-height) - 66px - env(safe-area-inset-bottom, 0px)) !important;
         }
 
-        /* Header Obrolan Saya & Header Chat Box dipepetkan ke header fixed toko */
         .chat-contacts-header,
         .chat-box-header {
             border-top: none !important;
@@ -60,16 +52,13 @@
             font-size: 1.05rem !important;
         }
 
-        /* Area riwayat pesan di mobile */
         #chatHistory {
-            padding: 12px 14px !important;
+            padding: 12px 12px !important;
         }
 
-        /* Kolom Chat (input bar) dipepetkan ke navbar bawah dengan Flat M3 Surface */
         .chat-form-footer {
-            padding: 8px 12px !important;
+            padding: 8px 10px !important;
             border-bottom: none !important;
-            background-color: var(--surface-container-low) !important;
         }
 
         .chat-form-footer form {
@@ -84,16 +73,303 @@
         }
 
         .chat-form-footer button#sendBtn,
-        .chat-form-footer button[onclick*="attachmentInput"] {
+        .chat-form-footer button#attachBtn {
             width: 42px !important;
             height: 42px !important;
             min-width: 42px !important;
         }
+
+        .chat-bubble {
+            max-width: 82% !important;
+        }
     }
 
-    [data-bs-theme="dark"] .chat-box-header,
-    [data-bs-theme="dark"] .chat-form-footer {
-        background-color: var(--bs-body-bg) !important;
+    /* Flat M3 Expressive Chat Surfaces (Light & Dark Safe) */
+    .chat-box-header,
+    .chat-form-footer {
+        background-color: var(--surface-container-low, var(--bs-body-bg)) !important;
+        border-color: var(--outline-variant, var(--bs-border-color)) !important;
+    }
+
+    .chat-thread-surface {
+        background-color: var(--surface-bg, var(--bs-tertiary-bg)) !important;
+    }
+
+    .chat-msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        margin-bottom: 0.85rem;
+        border-radius: 16px;
+        padding: 2px 4px;
+        transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 260ms ease;
+    }
+
+    .chat-msg-row.is-mine {
+        justify-content: flex-end;
+    }
+
+    .chat-msg-row.is-other {
+        justify-content: flex-start;
+    }
+
+    .chat-bubble {
+        max-width: 72%;
+        padding: 10px 14px;
+        border-radius: 18px;
+        position: relative;
+        word-break: break-word;
+    }
+
+    .chat-bubble-mine {
+        background-color: var(--primary);
+        color: var(--on-primary, #ffffff);
+        border-bottom-right-radius: 5px;
+    }
+
+    .chat-bubble-other {
+        background-color: var(--surface-container-lowest, #ffffff);
+        color: var(--on-surface, var(--bs-body-color));
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        border-bottom-left-radius: 5px;
+    }
+
+    [data-bs-theme="dark"] .chat-bubble-other {
+        background-color: var(--surface-container-high, #2b2930);
+        border-color: var(--outline-variant, #49454f);
+        color: var(--on-surface, #e6e0e9);
+    }
+
+    .chat-bubble-meta-mine {
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 0.69rem;
+    }
+
+    .chat-bubble-meta-other {
+        color: var(--on-surface-variant, var(--bs-secondary-color));
+        font-size: 0.69rem;
+    }
+
+    /* Subtle Reply Trigger Button beside each bubble */
+    .chat-reply-trigger {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--on-surface-variant, var(--bs-secondary-color));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.76rem;
+        cursor: pointer;
+        opacity: 0.58;
+        transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, transform 120ms ease;
+    }
+
+    @media (hover: hover) {
+        .chat-reply-trigger {
+            opacity: 0;
+        }
+        .chat-msg-row:hover .chat-reply-trigger,
+        .chat-msg-row:focus-within .chat-reply-trigger {
+            opacity: 0.85;
+        }
+    }
+
+    .chat-reply-trigger:hover {
+        opacity: 1 !important;
+        background-color: var(--surface-container-high, rgba(127, 127, 127, 0.14));
+        color: var(--primary-ink, var(--primary));
+    }
+
+    .chat-reply-trigger:active {
+        transform: scale(0.9);
+    }
+
+    /* Quoted Reply Box inside Bubble */
+    .chat-reply-quote {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        border-left: 3px solid currentColor;
+        border-radius: 10px;
+        padding: 6px 10px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: filter 150ms ease, transform 120ms ease;
+    }
+
+    .chat-reply-quote:active {
+        transform: scale(0.985);
+    }
+
+    .chat-bubble-mine .chat-reply-quote {
+        background: rgba(255, 255, 255, 0.15);
+        border-left-color: rgba(255, 255, 255, 0.85);
+        color: var(--on-primary, #ffffff);
+    }
+
+    .chat-bubble-other .chat-reply-quote {
+        background: var(--surface-container-low, rgba(0, 0, 0, 0.04));
+        border-left-color: var(--primary-ink, var(--primary));
+        color: var(--on-surface, var(--bs-body-color));
+    }
+
+    [data-bs-theme="dark"] .chat-bubble-other .chat-reply-quote {
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .chat-reply-quote-sender {
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 2px;
+    }
+
+    .chat-bubble-other .chat-reply-quote-sender {
+        color: var(--primary-ink, var(--primary));
+    }
+
+    .chat-reply-quote-text {
+        font-size: 0.76rem;
+        opacity: 0.86;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.3;
+    }
+
+    /* Product Mention Card inside Bubble */
+    .chat-product-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        text-decoration: none !important;
+        transition: transform 140ms ease, background-color 150ms ease;
+    }
+
+    .chat-product-card:hover {
+        transform: translateY(-1px);
+    }
+
+    .chat-bubble-mine .chat-product-card {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: var(--on-primary, #ffffff);
+    }
+
+    .chat-bubble-other .chat-product-card {
+        background: var(--surface-container-low, var(--bs-tertiary-bg));
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        color: var(--on-surface, var(--bs-body-color));
+    }
+
+    [data-bs-theme="dark"] .chat-bubble-other .chat-product-card {
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .chat-product-thumb {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(127, 127, 127, 0.16);
+    }
+
+    .chat-product-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .chat-product-price {
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .chat-bubble-other .chat-product-price {
+        color: var(--primary-ink, var(--primary));
+    }
+
+    /* Composer Context Stack (Product Mention & Reply Bar) */
+    .chat-composer-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: var(--surface-container, var(--bs-tertiary-bg));
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        margin-bottom: 8px;
+    }
+
+    html:not([data-motion="reduced"]) .chat-composer-bar {
+        animation: m3ComposerSlideUp 180ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+    }
+
+    .chat-composer-reply {
+        border-left: 3.5px solid var(--primary-ink, var(--primary));
+    }
+
+    .chat-quick-chip {
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        background: var(--surface-container-lowest, var(--bs-body-bg));
+        color: var(--on-surface, var(--bs-body-color));
+        font-size: 0.74rem;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+
+    .chat-quick-chip:hover {
+        border-color: var(--primary-ink, var(--primary));
+        color: var(--primary-ink, var(--primary));
+    }
+
+    .chat-quick-chip:active {
+        transform: scale(0.96);
+    }
+
+    /* Jump-to-Original Highlight Pulse */
+    @keyframes m3ChatHighlightPulse {
+        0% {
+            background-color: rgba(var(--primary-rgb, 101, 85, 143), 0.28);
+        }
+        65% {
+            background-color: rgba(var(--primary-rgb, 101, 85, 143), 0.14);
+        }
+        100% {
+            background-color: transparent;
+        }
+    }
+
+    .chat-msg-highlight {
+        animation: m3ChatHighlightPulse 1.25s cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes m3ComposerSlideUp {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 6px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
     }
 </style>
 @endpush
@@ -102,9 +378,9 @@
 <div class="card border-0 shadow-sm chat-viewport-card" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
     <div class="row g-0 h-100">
         {{-- Left Contacts List --}}
-        <div class="col-md-4 border-end d-flex flex-column h-100 {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--bs-body-bg);">
+        <div class="col-md-4 border-end d-flex flex-column h-100 {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
             <div class="p-3 border-bottom d-flex align-items-center justify-content-between chat-contacts-header">
-                <h5 class="fw-bold mb-0"><i class="fas fa-comments text-primary me-2"></i>{{ __('Obrolan Saya') }}</h5>
+                <h5 class="fw-bold mb-0 text-body"><i class="fas fa-comments text-primary me-2"></i>{{ __('Obrolan Saya') }}</h5>
                 @if(in_array(Auth::user()->role, ['admin', 'seller']))
                     <button class="btn btn-sm btn-primary rounded-pill px-3" style="font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#startChatModal">
                         <i class="fas fa-plus me-1"></i>{{ __('Mulai Chat') }}
@@ -136,13 +412,13 @@
                             </div>
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-bold small text-primary">{{ Str::limit($contact->full_name ?? $contact->username, 16) }}</span>
+                                    <span class="fw-bold small" style="color: var(--on-primary-container);">{{ Str::limit($contact->full_name ?? $contact->username, 16) }}</span>
                                     <span class="badge bg-danger ms-2" style="font-size: 0.65rem;">{{ __('BARU') }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <small class="text-dark fw-bold text-truncate d-inline-block w-75">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
+                                    <small class="fw-semibold text-truncate d-inline-block w-75" style="color: var(--on-primary-container); opacity: 0.88;">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
                                     @if($contact->last_message_time)
-                                        <span class="text-muted" style="font-size: 0.7rem;">{{ $contact->last_message_time->format('H:i') }}</span>
+                                        <span style="font-size: 0.7rem; color: var(--on-primary-container); opacity: 0.75;">{{ $contact->last_message_time->format('H:i') }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -187,12 +463,12 @@
         </div>
 
         {{-- Right Chat Box --}}
-        <div class="col-md-8 d-flex flex-column h-100 bg-body-tertiary {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
+        <div class="col-md-8 d-flex flex-column h-100 chat-thread-surface {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
             @if($selectedContact)
                 {{-- Chat Box Header --}}
-                <div class="p-3 bg-white border-bottom d-flex align-items-center gap-3 chat-box-header">
-                    <a href="{{ route('chat.index', ['view' => 'list']) }}" class="btn btn-light d-md-none rounded-circle d-flex align-items-center justify-content-center p-0" style="width: 40px; height: 40px; min-width: 40px;">
-                        <i class="fas fa-arrow-left text-dark"></i>
+                <div class="p-3 border-bottom d-flex align-items-center gap-3 chat-box-header">
+                    <a href="{{ route('chat.index', ['view' => 'list']) }}" class="btn btn-light d-md-none rounded-circle d-flex align-items-center justify-content-center p-0" style="width: 40px; height: 40px; min-width: 40px;" aria-label="{{ __('Kembali') }}">
+                        <i class="fas fa-arrow-left text-body"></i>
                     </a>
                     <div class="position-relative">
                         <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
@@ -204,21 +480,21 @@
                         </div>
                         <span id="headerOnlineDot" class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle {{ $selectedContact->isOnline() ? '' : 'd-none' }}" style="width: 11px; height: 11px;"></span>
                     </div>
-                    <div>
-                        <h6 class="fw-bold mb-0 text-dark">
+                    <div class="min-w-0">
+                        <h6 class="fw-bold mb-0 text-body text-truncate">
                             {{ $selectedContact->full_name ?? $selectedContact->username }}
-                            <span class="text-muted fw-normal ms-1" style="font-size: 0.85rem;">
+                            <span class="text-muted fw-normal ms-1" style="font-size: 0.82rem;">
                                 {{ $selectedContact->role === 'admin' ? 'Administrator' : ($selectedContact->role === 'seller' ? 'Seller' : 'Customer') }}
                             </span>
                         </h6>
-                        <small id="headerStatusText" class="text-muted small {{ $selectedContact->isOnline() ? 'text-success fw-bold' : '' }}">
+                        <small id="headerStatusText" class="small {{ $selectedContact->isOnline() ? 'text-success fw-bold' : 'text-muted' }}">
                             {{ $selectedContact->isOnline() ? 'Online' : $selectedContact->last_active_label }}
                         </small>
                     </div>
                 </div>
 
                 {{-- Message History Display Area --}}
-                <div class="flex-grow-1 p-4 overflow-y-auto" id="chatHistory" style="height: 0; overscroll-behavior: contain;">
+                <div class="flex-grow-1 p-3 p-md-4 overflow-y-auto" id="chatHistory" style="height: 0; overscroll-behavior: contain;">
                     <div class="text-center text-muted small my-3">
                         <i class="fas fa-lock me-1"></i> {{ __('Pesan terenkripsi secara aman') }}
                     </div>
@@ -227,40 +503,95 @@
                     </div>
                 </div>
 
-                {{-- Chat Form --}}
-                <div class="p-3 bg-white border-top position-relative chat-form-footer">
+                {{-- Chat Form & Context Composer --}}
+                <div class="p-3 border-top position-relative chat-form-footer">
                     <div id="uploadProgressContainer" class="progress position-absolute top-0 start-0 w-100 d-none" style="height: 4px; border-radius: 0;">
                         <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;"></div>
+                    </div>
+
+                    {{-- Composer Context Bars: Mentioned Product + Reply Preview + Attachment Preview --}}
+                    <div id="composerContextStack">
+                        {{-- Mentioned Product Card (Auto-loaded when opened from Product Detail page) --}}
+                        <div id="productMentionComposer" class="{{ isset($mentionedProduct) && $mentionedProduct ? '' : 'd-none' }}">
+                            <div class="chat-composer-bar">
+                                <div class="chat-product-thumb">
+                                    @if(isset($mentionedProduct) && $mentionedProduct && $mentionedProduct->image_url)
+                                        <img id="mentionedProductImg" src="{{ $mentionedProduct->image_url }}" alt="{{ $mentionedProduct->name }}">
+                                    @else
+                                        <img id="mentionedProductImg" src="" alt="" class="d-none">
+                                        <i id="mentionedProductFallbackIcon" class="fas fa-box-open text-primary"></i>
+                                    @endif
+                                </div>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="text-muted fw-semibold text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.04em;">
+                                        <i class="fas fa-tag text-primary me-1"></i>{{ __('Menanyakan Produk') }}
+                                    </div>
+                                    <div id="mentionedProductName" class="fw-bold text-body text-truncate" style="font-size: 0.84rem;">
+                                        {{ isset($mentionedProduct) && $mentionedProduct ? $mentionedProduct->name : '' }}
+                                    </div>
+                                    <div id="mentionedProductPrice" class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.78rem;">
+                                        {{ isset($mentionedProduct) && $mentionedProduct ? $mentionedProduct->formatted_price : '' }}
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close flex-shrink-0" style="font-size: 0.7rem;" aria-label="{{ __('Hapus mention produk') }}" onclick="clearMentionedProduct()"></button>
+                            </div>
+                            <div id="productQuickPrompts" class="d-flex flex-nowrap gap-1.5 mb-2 m3-scroll-pills">
+                                <button type="button" class="chat-quick-chip" data-prompt="{{ __('Halo, apakah produk ini masih tersedia?') }}">
+                                    {{ __('Masih tersedia?') }}
+                                </button>
+                                <button type="button" class="chat-quick-chip" data-prompt="{{ __('Halo, bisa dibantu info detail produk ini?') }}">
+                                    {{ __('Tanya detail produk') }}
+                                </button>
+                                <button type="button" class="chat-quick-chip" data-prompt="{{ __('Halo, apakah pengiriman produk ini otomatis?') }}">
+                                    {{ __('Pengiriman otomatis?') }}
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Reply-to-Message Preview Bar --}}
+                        <div id="replyPreviewComposer" class="chat-composer-bar chat-composer-reply d-none">
+                            <i class="fas fa-reply text-primary flex-shrink-0" style="font-size: 0.85rem;"></i>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-bold text-primary text-truncate" style="font-size: 0.74rem;">
+                                    {{ __('Membalas') }} <span id="replyPreviewSender"></span>
+                                </div>
+                                <div id="replyPreviewSnippet" class="text-secondary text-truncate" style="font-size: 0.78rem;"></div>
+                            </div>
+                            <button type="button" class="btn-close flex-shrink-0" style="font-size: 0.7rem;" aria-label="{{ __('Batal balas pesan') }}" onclick="clearReplyTarget()"></button>
+                        </div>
+
+                        {{-- Attachment Preview Chip --}}
+                        <div id="filePreviewContainer" class="d-none mb-2">
+                            <div class="d-inline-flex align-items-center border rounded-pill px-3 py-1" style="background: var(--surface-container);">
+                                <i class="fas fa-file-alt text-muted me-2"></i>
+                                <span id="filePreviewName" class="small text-body text-truncate" style="max-width: 180px;"></span>
+                                <button type="button" class="btn-close ms-2" style="font-size: 0.6rem;" aria-label="{{ __('Hapus lampiran') }}" onclick="clearAttachment()"></button>
+                            </div>
+                        </div>
                     </div>
 
                     <form id="chatForm" class="d-flex gap-2 align-items-center no-loader">
                         @csrf
                         <input type="hidden" name="receiver_id" id="receiver_id" value="{{ $selectedContact->id }}">
+                        <input type="hidden" name="product_id" id="mentionedProductId" value="{{ isset($mentionedProduct) && $mentionedProduct ? $mentionedProduct->id : '' }}">
+                        <input type="hidden" name="reply_to_message_id" id="replyToMessageId" value="">
                         
                         <input type="file" name="attachment" id="attachmentInput" class="d-none" accept="image/*,video/*">
-                        <button type="button" class="btn btn-light rounded-circle border text-muted d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; min-width: 46px;" onclick="document.getElementById('attachmentInput').click()">
+                        <button type="button" id="attachBtn" class="btn btn-light rounded-circle border text-muted d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; min-width: 46px;" aria-label="{{ __('Lampirkan file') }}" onclick="document.getElementById('attachmentInput').click()">
                             <i class="fas fa-paperclip"></i>
                         </button>
 
                         <input type="text" name="message" id="messageInput" class="form-control rounded-pill px-4 border" placeholder="{{ __('Tulis pesan Anda disini...') }}" autocomplete="off" style="height: 46px;">
                         
-                        <button type="submit" id="sendBtn" class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; min-width: 46px;">
+                        <button type="submit" id="sendBtn" class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; min-width: 46px;" aria-label="{{ __('Kirim pesan') }}">
                             <i class="fas fa-paper-plane"></i>
                         </button>
                     </form>
-
-                    <div id="filePreviewContainer" class="d-none mt-2 ps-5 ms-3">
-                        <div class="d-inline-flex align-items-center bg-light border rounded-pill px-3 py-1">
-                            <i class="fas fa-file-alt text-muted me-2"></i>
-                            <span id="filePreviewName" class="small text-truncate" style="max-width: 150px;"></span>
-                            <button type="button" class="btn-close ms-2" style="font-size: 0.6rem;" onclick="clearAttachment()"></button>
-                        </div>
-                    </div>
                 </div>
             @else
                 <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-muted">
                     <i class="far fa-comments fs-1 mb-3 opacity-50"></i>
-                    <h6 class="fw-bold">{{ __('Pilih Obrolan') }}</h6>
+                    <h6 class="fw-bold text-body">{{ __('Pilih Obrolan') }}</h6>
                     <p class="small text-muted mb-0">{{ __('Pilih salah satu kontak di sebelah kiri untuk mulai mengobrol.') }}</p>
                 </div>
             @endif
@@ -274,14 +605,15 @@
 @if(in_array(Auth::user()->role, ['admin', 'seller']))
 <!-- Start Chat Modal -->
 <div class="modal fade" id="startChatModal" tabindex="-1" aria-labelledby="startChatModalLabel" aria-hidden="true" style="z-index: 1060;">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable m3-sheet-modal">
+        <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+            <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-bottom p-3">
-                <h6 class="modal-title fw-bold text-dark" id="startChatModalLabel">{{ __('Mulai Obrolan Baru') }}</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h6 class="modal-title fw-bold text-body" id="startChatModalLabel">{{ __('Mulai Obrolan Baru') }}</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
             </div>
             <div class="modal-body p-3">
-                <div class="input-group mb-3 border rounded-pill overflow-hidden bg-light" style="height: 40px;">
+                <div class="input-group mb-3 border rounded-pill overflow-hidden" style="height: 42px; background: var(--surface-container-low);">
                     <span class="input-group-text border-0 bg-transparent text-muted"><i class="fas fa-search"></i></span>
                     <input type="text" id="userSearchInput" class="form-control border-0 bg-transparent" placeholder="{{ __('Cari nama atau username...') }}" style="font-size: 0.9rem;">
                 </div>
@@ -299,6 +631,16 @@
 
 @push('scripts')
 @if($selectedContact)
+@php
+    $initialMentionedProductPayload = isset($mentionedProduct) && $mentionedProduct ? [
+        'id' => $mentionedProduct->id,
+        'name' => $mentionedProduct->name,
+        'formatted_price' => $mentionedProduct->formatted_price,
+        'image_url' => $mentionedProduct->image_url,
+        'url' => route('catalog.show', $mentionedProduct->id),
+        'is_deleted' => false,
+    ] : null;
+@endphp
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const chatHistory = document.getElementById('chatHistory');
@@ -312,7 +654,25 @@
         const uploadProgressBar = document.getElementById('uploadProgressBar');
         const sendBtn = document.getElementById('sendBtn');
         const receiverId = "{{ $selectedContact->id }}";
-        
+
+        // Product mention & Reply composer elements
+        const productMentionComposer = document.getElementById('productMentionComposer');
+        const mentionedProductIdInput = document.getElementById('mentionedProductId');
+        const replyPreviewComposer = document.getElementById('replyPreviewComposer');
+        const replyToMessageIdInput = document.getElementById('replyToMessageId');
+        const replyPreviewSender = document.getElementById('replyPreviewSender');
+        const replyPreviewSnippet = document.getElementById('replyPreviewSnippet');
+
+        const labelYou = @json(__('Anda'));
+        const labelReplyBtn = @json(__('Balas pesan ini'));
+        const labelProductDeleted = @json(__('Produk tidak lagi tersedia'));
+        const labelPhoto = @json(__('📷 Foto'));
+        const labelVideo = @json(__('🎬 Video'));
+
+        let activeMentionedProduct = @json($initialMentionedProductPayload);
+        let activeReplyTarget = null;
+        let messagesById = new Map();
+        let lastRenderSignature = '';
         let lastMessageCount = 0;
 
         // Prefill message if provided in URL
@@ -320,17 +680,108 @@
         const prefill = urlParams.get('prefill');
         if (prefill && messageInput) {
             messageInput.value = prefill;
-            if (sendBtn) {
-                sendBtn.disabled = false;
-            }
+            if (sendBtn) sendBtn.disabled = false;
         }
 
-        // Make clearAttachment globally available for inline onclick
+        // Remove product_id from URL cleanly so browser reload won't re-attach already handled product draft
+        const stripProductQueryFromUrl = () => {
+            try {
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('product_id')) {
+                    url.searchParams.delete('product_id');
+                    window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+                }
+            } catch (e) {}
+        };
+
         window.clearAttachment = function() {
             attachmentInput.value = '';
             filePreviewContainer.classList.add('d-none');
             filePreviewName.textContent = '';
         };
+
+        window.clearMentionedProduct = function() {
+            activeMentionedProduct = null;
+            if (mentionedProductIdInput) mentionedProductIdInput.value = '';
+            if (productMentionComposer) productMentionComposer.classList.add('d-none');
+            stripProductQueryFromUrl();
+        };
+
+        window.clearReplyTarget = function() {
+            activeReplyTarget = null;
+            if (replyToMessageIdInput) replyToMessageIdInput.value = '';
+            if (replyPreviewComposer) replyPreviewComposer.classList.add('d-none');
+            if (replyPreviewSender) replyPreviewSender.textContent = '';
+            if (replyPreviewSnippet) replyPreviewSnippet.textContent = '';
+        };
+
+        const buildClientSnippet = (msg) => {
+            if (!msg) return '';
+            const txt = (msg.message || '').trim();
+            if (txt) return txt.length > 120 ? txt.slice(0, 120) + '…' : txt;
+            if (msg.product && msg.product.name) return '📦 ' + msg.product.name;
+            if (msg.attachment_path) return msg.attachment_type === 'video' ? labelVideo : labelPhoto;
+            return '';
+        };
+
+        const setReplyTarget = (msgId) => {
+            const msg = messagesById.get(String(msgId));
+            if (!msg) return;
+
+            activeReplyTarget = {
+                id: msg.id,
+                sender_name: msg.is_mine ? labelYou : (msg.sender_name || 'User'),
+                is_mine: !!msg.is_mine,
+                snippet: buildClientSnippet(msg),
+            };
+
+            if (replyToMessageIdInput) replyToMessageIdInput.value = String(msg.id);
+            if (replyPreviewSender) replyPreviewSender.textContent = activeReplyTarget.sender_name;
+            if (replyPreviewSnippet) replyPreviewSnippet.textContent = activeReplyTarget.snippet || '...';
+            if (replyPreviewComposer) {
+                replyPreviewComposer.classList.remove('d-none');
+            }
+            if (messageInput) {
+                messageInput.focus();
+            }
+        };
+
+        const jumpToMessage = (targetId) => {
+            const row = document.getElementById('chat-msg-' + targetId);
+            if (!row) return;
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row.classList.remove('chat-msg-highlight');
+            void row.offsetWidth;
+            row.classList.add('chat-msg-highlight');
+            setTimeout(() => row.classList.remove('chat-msg-highlight'), 1300);
+        };
+
+        // Quick-prompt chip click handler
+        document.querySelectorAll('#productQuickPrompts .chat-quick-chip').forEach(chip => {
+            chip.addEventListener('click', function() {
+                const promptText = this.getAttribute('data-prompt') || '';
+                if (messageInput && promptText) {
+                    messageInput.value = promptText;
+                    messageInput.focus();
+                }
+            });
+        });
+
+        // Escape key cancels active reply (or product mention if no reply active)
+        if (messageInput) {
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    if (activeReplyTarget) {
+                        clearReplyTarget();
+                    } else if (activeMentionedProduct) {
+                        clearMentionedProduct();
+                    }
+                }
+            });
+            messageInput.addEventListener('focus', function() {
+                setTimeout(scrollToBottom, 300);
+            });
+        }
 
         attachmentInput.addEventListener('change', function() {
             if (this.files && this.files[0]) {
@@ -354,65 +805,191 @@
             chatHistory.scrollTop = chatHistory.scrollHeight;
         };
 
-        if (messageInput) {
-            messageInput.addEventListener('focus', function() {
-                setTimeout(scrollToBottom, 300);
-            });
-        }
-
         const renderAttachment = (path, type) => {
             if (!path) return '';
+            const safePath = escapeHtml(path);
             if (type === 'video') {
-                return `<div class="mb-2"><video src="${path}" controls class="w-100 rounded-3" style="max-height: 250px; background: #000;"></video></div>`;
-            } else {
-                return `<div class="mb-2"><a href="${path}" target="_blank"><img src="${path}" class="w-100 rounded-3" style="max-height: 250px; object-fit: cover;"></a></div>`;
+                return `<div class="mb-2"><video src="${safePath}" controls class="w-100 rounded-3" style="max-height: 250px; background: #000;"></video></div>`;
+            }
+            return `<div class="mb-2"><a href="${safePath}" target="_blank" rel="noopener"><img src="${safePath}" class="w-100 rounded-3" style="max-height: 250px; object-fit: cover;"></a></div>`;
+        };
+
+        const renderProductCard = (product) => {
+            if (!product) return '';
+            const thumb = product.image_url
+                ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}">`
+                : `<i class="fas fa-box-open" style="font-size: 1.05rem;"></i>`;
+            const priceLine = product.is_deleted
+                ? `<span class="opacity-75" style="font-size: 0.72rem;">${escapeHtml(labelProductDeleted)}</span>`
+                : `<div class="chat-product-price m3-tabular-nums">${escapeHtml(product.formatted_price || '')}</div>`;
+            const inner = `
+                <div class="chat-product-thumb">${thumb}</div>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="fw-bold text-truncate" style="font-size: 0.82rem;">${escapeHtml(product.name || '')}</div>
+                    ${priceLine}
+                </div>
+                ${product.url ? '<i class="fas fa-arrow-up-right-from-square opacity-75 flex-shrink-0" style="font-size: 0.72rem;"></i>' : ''}
+            `;
+            if (product.url) {
+                return `<a href="${escapeHtml(product.url)}" class="chat-product-card">${inner}</a>`;
+            }
+            return `<div class="chat-product-card">${inner}</div>`;
+        };
+
+        const renderReplyQuote = (replyTo) => {
+            if (!replyTo) return '';
+            const senderLabel = replyTo.is_mine ? labelYou : (replyTo.sender_name || 'User');
+            return `
+                <button type="button" class="chat-reply-quote" data-jump-msg-id="${escapeHtml(replyTo.id)}">
+                    <div class="chat-reply-quote-sender text-truncate">${escapeHtml(senderLabel)}</div>
+                    <div class="chat-reply-quote-text">${escapeHtml(replyTo.snippet || '...')}</div>
+                </button>
+            `;
+        };
+
+        const buildBubbleRowHtml = (msg, isOptimistic = false) => {
+            const replyHtml = renderReplyQuote(msg.reply_to);
+            const productHtml = renderProductCard(msg.product);
+            const attachmentHtml = msg.optimistic_attachment || renderAttachment(msg.attachment_path, msg.attachment_type);
+            const rawMessage = (msg.message || '').trim();
+            const messageHtml = rawMessage
+                ? `<p class="mb-1 text-break" style="font-size: 0.92rem; white-space: pre-wrap;">${escapeHtml(rawMessage)}</p>`
+                : '';
+
+            const replyBtn = isOptimistic
+                ? ''
+                : `<button type="button" class="chat-reply-trigger" data-reply-msg-id="${escapeHtml(msg.id)}" title="${escapeHtml(labelReplyBtn)}" aria-label="${escapeHtml(labelReplyBtn)}"><i class="fas fa-reply"></i></button>`;
+
+            if (msg.is_mine) {
+                const statusIcon = isOptimistic
+                    ? `<i class="fas fa-clock"></i>`
+                    : `<i class="fas fa-check-double ${msg.is_read ? 'text-info' : 'text-white-50'}" style="font-size: 0.78rem;"></i>`;
+                return `
+                    <div class="chat-msg-row is-mine" id="${isOptimistic ? '' : 'chat-msg-' + escapeHtml(msg.id)}" data-msg-id="${isOptimistic ? '' : escapeHtml(msg.id)}">
+                        ${replyBtn}
+                        <div class="chat-bubble chat-bubble-mine shadow-sm" style="${isOptimistic ? 'opacity: 0.72;' : ''}">
+                            ${replyHtml}
+                            ${productHtml}
+                            ${attachmentHtml}
+                            ${messageHtml}
+                            <div class="chat-bubble-meta-mine mt-1 d-flex justify-content-end align-items-center gap-1">
+                                <span>${escapeHtml(msg.time || '')}</span>
+                                ${statusIcon}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="chat-msg-row is-other" id="chat-msg-${escapeHtml(msg.id)}" data-msg-id="${escapeHtml(msg.id)}">
+                    <div class="chat-bubble chat-bubble-other shadow-sm">
+                        ${replyHtml}
+                        ${productHtml}
+                        ${attachmentHtml}
+                        ${messageHtml}
+                        <div class="chat-bubble-meta-other mt-1">${escapeHtml(msg.time || '')}</div>
+                    </div>
+                    ${replyBtn}
+                </div>
+            `;
+        };
+
+        // Render message bubbles (smart diff: skips DOM thrashing when unchanged)
+        const renderMessages = (messages, forceRender = false) => {
+            const signature = messages.map(m => `${m.id}:${m.is_read ? 1 : 0}`).join('|');
+            if (!forceRender && signature === lastRenderSignature) {
+                return false;
+            }
+            lastRenderSignature = signature;
+
+            messagesById = new Map();
+            let html = '';
+            messages.forEach(msg => {
+                messagesById.set(String(msg.id), msg);
+                html += buildBubbleRowHtml(msg, false);
+            });
+            container.innerHTML = html;
+            return true;
+        };
+
+        // Delegated click: Reply button & Jump-to-Original reply quote
+        container.addEventListener('click', function(e) {
+            const replyTrigger = e.target.closest('.chat-reply-trigger');
+            if (replyTrigger) {
+                const msgId = replyTrigger.getAttribute('data-reply-msg-id');
+                if (msgId) setReplyTarget(msgId);
+                return;
+            }
+
+            const quoteBtn = e.target.closest('.chat-reply-quote');
+            if (quoteBtn) {
+                const targetId = quoteBtn.getAttribute('data-jump-msg-id');
+                if (targetId) jumpToMessage(targetId);
+            }
+        });
+
+        // Mobile Touch Swipe-Right-to-Reply on message rows
+        let swipeRow = null;
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeDeltaX = 0;
+        let swipeCancelled = false;
+
+        container.addEventListener('touchstart', function(e) {
+            if (e.touches.length !== 1) return;
+            const row = e.target.closest('.chat-msg-row[data-msg-id]');
+            if (!row || !row.getAttribute('data-msg-id')) return;
+            swipeRow = row;
+            swipeStartX = e.touches[0].clientX;
+            swipeStartY = e.touches[0].clientY;
+            swipeDeltaX = 0;
+            swipeCancelled = false;
+        }, { passive: true });
+
+        container.addEventListener('touchmove', function(e) {
+            if (!swipeRow || swipeCancelled || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - swipeStartX;
+            const dy = e.touches[0].clientY - swipeStartY;
+
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+                swipeCancelled = true;
+                swipeRow.style.transform = '';
+                return;
+            }
+
+            if (dx > 12) {
+                swipeDeltaX = Math.min(dx, 68);
+                swipeRow.style.transform = `translate3d(${swipeDeltaX * 0.6}px, 0, 0)`;
+            }
+        }, { passive: true });
+
+        const finishSwipeReply = () => {
+            if (!swipeRow) return;
+            const row = swipeRow;
+            const triggered = !swipeCancelled && swipeDeltaX >= 48;
+            const msgId = row.getAttribute('data-msg-id');
+            row.style.transform = '';
+            swipeRow = null;
+            swipeDeltaX = 0;
+            swipeCancelled = false;
+            if (triggered && msgId) {
+                setReplyTarget(msgId);
             }
         };
 
-        // Render message bubbles
-        const renderMessages = (messages) => {
-            let html = '';
-            messages.forEach(msg => {
-                const attachmentHtml = renderAttachment(msg.attachment_path, msg.attachment_type);
-                const messageHtml = msg.message ? `<p class="mb-1 text-break" style="font-size: 0.92rem;">${msg.message}</p>` : '';
-                
-                if (msg.is_mine) {
-                    const tickColor = msg.is_read ? 'text-info' : 'text-white-50';
-                    html += `
-                        <div class="d-flex justify-content-end mb-3">
-                            <div class="bg-primary text-white p-3 rounded-4 shadow-sm" style="max-width: 70%; border-bottom-right-radius: 0 !important;">
-                                ${attachmentHtml}
-                                ${messageHtml}
-                                <div class="text-end text-white-50 mt-1 d-flex justify-content-end align-items-center gap-1" style="font-size: 0.7rem;">
-                                    <span>${msg.time}</span>
-                                    <i class="fas fa-check-double ${tickColor}" style="font-size: 0.8rem;"></i>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    html += `
-                        <div class="d-flex justify-content-start mb-3">
-                            <div class="bg-white text-dark p-3 rounded-4 shadow-sm border border-light-subtle" style="max-width: 70%; border-bottom-left-radius: 0 !important;">
-                                ${attachmentHtml}
-                                ${messageHtml}
-                                <div class="text-muted mt-1" style="font-size: 0.7rem;">${msg.time}</div>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-            container.innerHTML = html;
-        };
+        container.addEventListener('touchend', finishSwipeReply, { passive: true });
+        container.addEventListener('touchcancel', finishSwipeReply, { passive: true });
 
         // Fetch messages via API
-        const loadMessages = () => {
+        const loadMessages = (forceRender = false) => {
             fetch(`/chat/messages/${receiverId}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
                         const count = data.messages.length;
-                        renderMessages(data.messages);
+                        const wasNearBottom = (chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight) < 120;
+                        renderMessages(data.messages, forceRender);
                         
                         // Update online status in header dynamically
                         const headerOnlineDot = document.getElementById('headerOnlineDot');
@@ -431,34 +1008,38 @@
                             }
                         }
 
-                        // If new messages arrived, scroll down
-                        if (count > lastMessageCount) {
+                        // Scroll down on initial load or when new messages arrive
+                        if (lastMessageCount === 0 || (count > lastMessageCount && (wasNearBottom || forceRender))) {
                             scrollToBottom();
-                            lastMessageCount = count;
                         }
+                        lastMessageCount = count;
                     }
                 })
                 .catch(err => console.error("Error loading chat messages:", err));
         };
 
         // Initial Load
-        loadMessages();
+        loadMessages(true);
 
-        // AJAX Polling (every 3 seconds)
-        setInterval(loadMessages, 3000);
+        // AJAX Polling (every 3 seconds — skips DOM rebuild when unchanged)
+        setInterval(() => loadMessages(false), 3000);
 
         // Submit form via AJAX
         chatForm.addEventListener('submit', function(e) {
             e.preventDefault();
             const messageText = messageInput.value.trim();
             const file = attachmentInput.files[0];
-            
-            if (!messageText && !file) return;
+            const productIdVal = mentionedProductIdInput ? mentionedProductIdInput.value.trim() : '';
+            const replyToIdVal = replyToMessageIdInput ? replyToMessageIdInput.value.trim() : '';
+
+            if (!messageText && !file && !productIdVal) return;
 
             const formData = new FormData();
             formData.append('receiver_id', receiverId);
             if (messageText) formData.append('message', messageText);
             if (file) formData.append('attachment', file);
+            if (productIdVal) formData.append('product_id', productIdVal);
+            if (replyToIdVal) formData.append('reply_to_message_id', replyToIdVal);
             formData.append('_token', "{{ csrf_token() }}");
 
             // Optimistic UI
@@ -471,25 +1052,26 @@
                     optimisticAttachment = `<div class="mb-2"><div class="w-100 rounded-3 bg-secondary d-flex align-items-center justify-content-center text-white-50" style="height: 150px;"><i class="fas fa-image fa-2x"></i></div></div>`;
                 }
             }
-            const optimisticMessage = messageText ? `<p class="mb-1 text-break" style="font-size: 0.92rem;">${escapeHtml(messageText)}</p>` : '';
 
-            container.innerHTML += `
-                <div class="d-flex justify-content-end mb-3">
-                    <div class="bg-primary text-white p-3 rounded-4 shadow-sm" style="max-width: 70%; border-bottom-right-radius: 0 !important; opacity: 0.7;">
-                        ${optimisticAttachment}
-                        ${optimisticMessage}
-                        <div class="text-end text-white-50 mt-1 d-flex justify-content-end align-items-center gap-1" style="font-size: 0.7rem;">
-                            <span>${timeNow}</span>
-                            <i class="fas fa-clock"></i>
-                        </div>
-                    </div>
-                </div>
-            `;
+            const optimisticMsg = {
+                id: 'opt-' + Date.now(),
+                message: messageText,
+                optimistic_attachment: optimisticAttachment,
+                product: activeMentionedProduct,
+                reply_to: activeReplyTarget,
+                is_mine: true,
+                is_read: false,
+                time: timeNow,
+            };
+
+            container.insertAdjacentHTML('beforeend', buildBubbleRowHtml(optimisticMsg, true));
             scrollToBottom();
-            
-            // Clear inputs immediately
+
+            // Clear inputs & context bars immediately
             messageInput.value = '';
             clearAttachment();
+            if (productIdVal) clearMentionedProduct();
+            if (replyToIdVal) clearReplyTarget();
             sendBtn.disabled = true;
 
             const isLargeFile = file && file.size > (2 * 1024 * 1024); // > 2MB
@@ -519,34 +1101,39 @@
                 if (xhr.status >= 200 && xhr.status < 300) {
                     const data = JSON.parse(xhr.responseText);
                     if (data.success) {
-                        loadMessages();
+                        loadMessages(true);
+                        return;
                     }
-                } else {
-                    handleSendError();
                 }
+                let errMsg = '{{ __('Silakan periksa koneksi internet Anda.') }}';
+                try {
+                    const parsed = JSON.parse(xhr.responseText);
+                    if (parsed && parsed.message) errMsg = parsed.message;
+                } catch (err) {}
+                handleSendError(errMsg);
             };
 
             xhr.onerror = function() {
                 sendBtn.disabled = false;
                 if (isLargeFile) uploadProgressContainer.classList.add('d-none');
-                handleSendError();
+                handleSendError('{{ __('Silakan periksa koneksi internet Anda.') }}');
             };
 
             xhr.send(formData);
         });
 
-        function handleSendError() {
+        function handleSendError(errorText) {
             Swal.fire({
                 icon: 'error',
                 title: '{{ __('Pesan Gagal Terkirim') }}',
-                text: '{{ __('Silakan periksa koneksi internet Anda.') }}',
+                text: errorText || '{{ __('Silakan periksa koneksi internet Anda.') }}',
                 toast: true,
                 position: 'top-end',
                 showConfirmButton: false,
-                timer: 3000
+                timer: 3200
             });
             // Reload to clear optimistic UI
-            loadMessages();
+            loadMessages(true);
         }
 
         function escapeHtml(text) {
@@ -617,10 +1204,10 @@
                             html += `
                                 <a href="/chat?contact_id=${u.id}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 border-0 rounded-3 mb-1">
                                     <div>
-                                        <div class="fw-bold small text-dark">${escapeHtml(u.name)}</div>
+                                        <div class="fw-bold small text-body">${escapeHtml(u.name)}</div>
                                         <div class="text-muted small">@${escapeHtml(u.username)}</div>
                                     </div>
-                                    <span class="badge bg-secondary-subtle text-secondary small text-capitalize" style="font-size: 0.7rem;">${u.role}</span>
+                                    <span class="badge bg-secondary-subtle text-secondary small text-capitalize" style="font-size: 0.7rem;">${escapeHtml(u.role)}</span>
                                 </a>
                             `;
                         });
