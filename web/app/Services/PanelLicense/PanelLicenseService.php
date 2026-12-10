@@ -5,6 +5,8 @@ namespace App\Services\PanelLicense;
 use App\Models\PanelLicense;
 use App\Models\PanelLicenseLog;
 use App\Models\PanelRelease;
+use App\Models\VpnServer;
+use App\Services\Vpn\VpnXrayApiDriver;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -457,6 +459,71 @@ class PanelLicenseService
 
             return $release;
         });
+    }
+
+    /**
+     * Trigger an immediate (1-2s) license heartbeat sync on any registered VpnServer matching this license's IP.
+     *
+     * @return array{matched: int, synced: int, servers: array<int, string>}
+     */
+    public function pushInstantSyncToServers(PanelLicense $license): array
+    {
+        $targetIps = array_values(array_unique(array_filter([
+            trim((string) ($license->allowed_ip ?? '')),
+            trim((string) ($license->last_ip ?? '')),
+        ])));
+
+        if (empty($targetIps)) {
+            return ['matched' => 0, 'synced' => 0, 'servers' => []];
+        }
+
+        $servers = VpnServer::where('is_active', true)
+            ->where('driver', VpnServer::DRIVER_VPNXRAY_API)
+            ->get();
+
+        $matched = 0;
+        $synced = 0;
+        $syncedNames = [];
+
+        foreach ($servers as $srv) {
+            if (!$srv->isConfigured()) {
+                continue;
+            }
+
+            $srvIps = array_filter([
+                trim((string) ($srv->public_ip ?? '')),
+                trim((string) ($srv->ssh_host ?? '')),
+            ]);
+
+            $baseHost = parse_url((string) $srv->base_url, PHP_URL_HOST);
+            if (is_string($baseHost) && $baseHost !== '') {
+                if (filter_var($baseHost, FILTER_VALIDATE_IP)) {
+                    $srvIps[] = $baseHost;
+                } elseif (empty($srvIps)) {
+                    $resolved = @gethostbyname($baseHost);
+                    if (is_string($resolved) && $resolved !== $baseHost && filter_var($resolved, FILTER_VALIDATE_IP)) {
+                        $srvIps[] = $resolved;
+                    }
+                }
+            }
+
+            if (empty(array_intersect($targetIps, array_unique($srvIps)))) {
+                continue;
+            }
+
+            $matched++;
+            $res = (new VpnXrayApiDriver($srv))->syncLicenseNow();
+            if (!empty($res['success'])) {
+                $synced++;
+                $syncedNames[] = $srv->name;
+            }
+        }
+
+        return [
+            'matched' => $matched,
+            'synced' => $synced,
+            'servers' => $syncedNames,
+        ];
     }
 
     private function logEvent(

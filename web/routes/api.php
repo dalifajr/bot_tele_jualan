@@ -19,7 +19,7 @@ Route::prefix('v1/panel-license')
             ->middleware('throttle:20,1')
             ->name('activate');
         Route::post('/heartbeat', [PanelLicenseGatewayController::class, 'heartbeat'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:60,1')
             ->name('heartbeat');
         Route::post('/release-key', [PanelLicenseGatewayController::class, 'releaseKey'])
             ->middleware('throttle:20,1')

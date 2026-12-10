@@ -138,8 +138,12 @@ class PanelLicenseController extends Controller
             $license->status = PanelLicense::STATUS_ACTIVE;
         }
         $license->save();
+        $push = $this->licenseService->pushInstantSyncToServers($license);
+        $pushNote = $push['synced'] > 0
+            ? ' Push-sync instan terkirim ke ' . $push['synced'] . ' server (' . implode(', ', $push['servers']) . ').'
+            : '';
 
-        return back()->with('success', "Masa aktif lisensi {$license->license_key} berhasil diperbarui.");
+        return back()->with('success', "Masa aktif lisensi {$license->license_key} berhasil diperbarui.{$pushNote}");
     }
 
     public function updateStatus(Request $request, int $id): RedirectResponse
@@ -151,8 +155,12 @@ class PanelLicenseController extends Controller
 
         $license->status = $validated['status'];
         $license->save();
+        $push = $this->licenseService->pushInstantSyncToServers($license);
+        $pushNote = $push['synced'] > 0
+            ? ' Push-sync instan terkirim ke ' . $push['synced'] . ' server (' . implode(', ', $push['servers']) . ').'
+            : ($push['matched'] > 0 ? ' Server akan ikut tersinkron otomatis via cron 1-menit.' : '');
 
-        return back()->with('success', "Status lisensi {$license->license_key} diubah menjadi {$license->status}.");
+        return back()->with('success', "Status lisensi {$license->license_key} diubah menjadi {$license->status}.{$pushNote}");
     }
 
     public function resetBinding(Request $request, int $id): RedirectResponse

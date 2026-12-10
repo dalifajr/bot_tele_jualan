@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\PanelLicense;
 use App\Models\PanelRelease;
 use App\Models\User;
+use App\Models\VpnServer;
 use App\Services\PanelLicense\PanelLicenseCryptoService;
 use App\Services\PanelLicense\PanelLicenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PanelLicenseGatewayTest extends TestCase
@@ -341,5 +343,52 @@ class PanelLicenseGatewayTest extends TestCase
         $this->assertNotNull($active);
         $this->assertSame('v2026.12.11-0130', $active->version);
         $this->assertSame(str_repeat('f', 64), $active->getPlainAesKey());
+    }
+
+    public function test_admin_revoke_triggers_instant_push_sync_to_matching_vpn_server(): void
+    {
+        $service = app(PanelLicenseService::class);
+        $license = $service->createLicense([
+            'label' => 'AWS Instant Sync VPS',
+            'allowed_ip' => '16.179.135.239',
+            'duration_days' => 30,
+        ]);
+
+        VpnServer::create([
+            'name' => 'AWS Sydney Node',
+            'code' => 'aws-syd-1',
+            'region' => 'AU',
+            'driver' => VpnServer::DRIVER_VPNXRAY_API,
+            'base_url' => 'https://aws.dzulfikrialifajri.biz.id',
+            'api_token' => 'vpnx_token_syd',
+            'hmac_secret' => 'hmac_secret_syd_0123456789abcdef',
+            'public_ip' => '16.179.135.239',
+            'timeout_seconds' => 10,
+            'verify_ssl' => true,
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        $syncCalled = false;
+        Http::fake([
+            'https://aws.dzulfikrialifajri.biz.id/api/v1/vpn/license/sync' => function ($request) use (&$syncCalled) {
+                $syncCalled = true;
+                return Http::response([
+                    'success' => true,
+                    'data' => ['valid' => false, 'status' => 'REVOKED'],
+                ], 200);
+            },
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.status', $license->id), [
+                'status' => 'revoked',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertTrue($syncCalled);
+        $license->refresh();
+        $this->assertSame(PanelLicense::STATUS_REVOKED, $license->status);
     }
 }

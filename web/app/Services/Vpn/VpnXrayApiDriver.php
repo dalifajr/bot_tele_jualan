@@ -533,6 +533,17 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $headers;
     }
 
+    public function syncLicenseNow(): array
+    {
+        $origTimeout = $this->server->timeout_seconds;
+        $this->server->timeout_seconds = min(5, max(3, (int) ($origTimeout ?: 5)));
+        try {
+            return $this->request('POST', 'license/sync');
+        } finally {
+            $this->server->timeout_seconds = $origTimeout;
+        }
+    }
+
     private function resolveApiBaseUrl(): string
     {
         $baseUrl = rtrim(trim((string) $this->server->base_url), '/');
