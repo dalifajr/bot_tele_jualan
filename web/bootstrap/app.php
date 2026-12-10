@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('funds:release-held')->hourly();
         $schedule->command('app:auto-backup')->hourly();
         $schedule->command('tokens:clean')->daily();
+        $schedule->command('vpn:monitor-servers')->everyTwoMinutes()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $trustedProxies = env('TRUSTED_PROXIES', '127.0.0.1,::1');

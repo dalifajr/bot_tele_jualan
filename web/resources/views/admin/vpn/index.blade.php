@@ -741,7 +741,7 @@
                             @foreach($servers as $server)
                             <tr>
                                 <td class="ps-3">
-                                    <div class="fw-bold text-body d-flex align-items-center gap-1.5">
+                                    <div class="fw-bold text-body d-flex align-items-center gap-1.5 flex-wrap">
                                         <span>{{ $server->name }}</span>
                                         @if($server->is_default)
                                             <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">{{ __('Default') }}</span>
@@ -749,8 +749,27 @@
                                         @if(!$server->is_active)
                                             <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.68rem;">{{ __('Nonaktif') }}</span>
                                         @endif
+                                        @if($server->is_failed_over)
+                                            <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.68rem;" title="{{ __('Failover aktif sejak') }} {{ $server->failed_over_at?->format('d M H:i') }}">
+                                                <i class="fas fa-route me-0.5"></i>{{ __('FAILOVER AKTIF') }} &rarr; {{ $server->failedOverToServer?->name ?: __('Fallback') }}
+                                            </span>
+                                        @endif
                                     </div>
-                                    <small class="text-muted font-monospace">{{ $server->code }} @if($server->region) &bull; {{ $server->region }} @endif</small>
+                                    <small class="text-muted font-monospace d-block">{{ $server->code }} @if($server->region) &bull; {{ $server->region }} @endif @if($server->public_ip) &bull; {{ $server->public_ip }} @endif</small>
+                                    @if($server->fallbackServer || $server->hasCloudflareConfig())
+                                        <div class="d-flex flex-wrap align-items-center gap-1.5 mt-1" style="font-size: 0.7rem;">
+                                            @if($server->fallbackServer)
+                                                <span class="badge bg-info-subtle text-info-emphasis rounded-pill">
+                                                    <i class="fas fa-shield-alt me-0.5"></i>Fallback: {{ $server->fallbackServer->code }} ({{ $server->failover_mode }})
+                                                </span>
+                                            @endif
+                                            @if($server->hasCloudflareConfig())
+                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">
+                                                    <i class="fas fa-cloud me-0.5"></i>CF DNS ({{ count((array) $server->cf_dns_records) }})
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($server->isApiDriver())
@@ -775,6 +794,9 @@
                                     @elseif($server->last_status === 'offline')
                                         <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1" title="{{ $server->last_error }}">
                                             <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>Offline
+                                            @if(($server->consecutive_failures ?? 0) > 0)
+                                                ({{ $server->consecutive_failures }}/{{ $server->failover_threshold ?: 3 }})
+                                            @endif
                                         </span>
                                     @else
                                         <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5 py-1">{{ __('Belum diuji') }}</span>
@@ -804,6 +826,38 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Diagnostik 5-Tahap') }}">
                                             <i class="fas fa-stethoscope"></i> {{ __('Diagnostik') }}
                                         </button>
+                                        @if($server->hasCloudflareConfig())
+                                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 btn-test-cf-server" data-url="{{ route('admin.vpn-servers.test-cloudflare', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Uji koneksi API Token & A Record Cloudflare') }}">
+                                            <i class="fas fa-cloud"></i> {{ __('Test CF') }}
+                                        </button>
+                                        @endif
+                                        @if($server->is_failed_over)
+                                        <form action="{{ route('admin.vpn-servers.failback', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, @js(__('Kembalikan trafik & DNS Cloudflare ke server :name? Pastikan server sudah Online.', ['name' => $server->name])), @js(__('Konfirmasi Failback')))">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-2.5 fw-semibold" title="{{ __('Pulihkan ke server asal (Failback)') }}">
+                                                <i class="fas fa-undo"></i> {{ __('Failback') }}
+                                            </button>
+                                        </form>
+                                        @elseif($server->fallback_server_id)
+                                        <form action="{{ route('admin.vpn-servers.failover', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, @js(__('Jalankan Failover sekarang dari :src ke :dst? Akun aktif akan dibuatkan di server fallback dengan UUID sama dan DNS Cloudflare (jika ada) akan dialihkan.', ['src' => $server->name, 'dst' => $server->fallbackServer?->name ?: 'Fallback'])), @js(__('Konfirmasi Failover')))">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-semibold" title="{{ __('Alihkan sementara ke server fallback') }}">
+                                                <i class="fas fa-route"></i> {{ __('Failover') }}
+                                            </button>
+                                        </form>
+                                        @endif
+                                        @if($servers->count() > 1)
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 btn-open-migrate-server"
+                                                data-action="{{ route('admin.vpn-servers.migrate-accounts', $server->id) }}"
+                                                data-server-id="{{ $server->id }}"
+                                                data-server-name="{{ $server->name }}"
+                                                data-server-code="{{ $server->code }}"
+                                                data-accounts-count="{{ $server->vpn_accounts_count }}"
+                                                data-has-cf="{{ $server->hasCloudflareConfig() ? '1' : '0' }}"
+                                                title="{{ __('Pindahkan / Restore semua akun aktif ke server baru (UUID & sisa hari utuh)') }}">
+                                            <i class="fas fa-truck-moving"></i> {{ __('Migrasi') }}
+                                        </button>
+                                        @endif
                                         @if(!$server->is_default)
                                         <form action="{{ route('admin.vpn-servers.default', $server->id) }}" method="POST" class="d-inline">
                                             @csrf
@@ -851,6 +905,9 @@
                                     @if($server->is_default)
                                         <span class="badge bg-primary-subtle text-primary ms-1" style="font-size: 0.64rem;">Default</span>
                                     @endif
+                                    @if($server->is_failed_over)
+                                        <span class="badge bg-warning text-dark ms-1" style="font-size: 0.62rem;">FAILOVER</span>
+                                    @endif
                                 </div>
                                 <div class="text-muted text-truncate" style="font-size: 0.74rem;">
                                     {{ $server->isApiDriver() ? 'REST API v1' : 'Legacy SSH' }} &bull; {{ $server->vpn_accounts_count }} {{ __('akun') }}
@@ -867,6 +924,15 @@
                             <div class="small mb-2">
                                 <div class="text-muted">{{ __('Endpoint:') }} <span class="font-monospace text-body text-break">{{ $server->display_endpoint }}</span></div>
                                 <div class="text-muted">{{ __('Kode / Region:') }} <span class="text-body">{{ $server->code }} {{ $server->region ? '('.$server->region.')' : '' }}</span></div>
+                                @if($server->public_ip)
+                                    <div class="text-muted">{{ __('Public IP:') }} <span class="font-monospace text-body">{{ $server->public_ip }}</span></div>
+                                @endif
+                                @if($server->fallbackServer)
+                                    <div class="text-muted">{{ __('Fallback:') }} <span class="text-body fw-semibold">{{ $server->fallbackServer->name }}</span> <span class="badge bg-info-subtle text-info-emphasis rounded-pill">{{ $server->failover_mode }}</span></div>
+                                @endif
+                                @if($server->is_failed_over)
+                                    <div class="text-warning-emphasis fw-semibold mt-1"><i class="fas fa-route me-1"></i>{{ __('FAILOVER AKTIF') }} &rarr; {{ $server->failedOverToServer?->name ?: __('Fallback') }}</div>
+                                @endif
                                 @if($server->last_error)
                                     <div class="text-danger mt-1"><i class="fas fa-exclamation-circle me-1"></i>{{ $server->last_error }}</div>
                                 @endif
@@ -883,6 +949,37 @@
                                 <button type="button" class="btn btn-sm btn-outline-info rounded-pill flex-grow-1 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}">
                                     <i class="fas fa-stethoscope me-1"></i>{{ __('Diagnostik') }}
                                 </button>
+                                @if($server->hasCloudflareConfig())
+                                <button type="button" class="btn btn-sm btn-outline-warning rounded-pill flex-grow-1 btn-test-cf-server" data-url="{{ route('admin.vpn-servers.test-cloudflare', $server->id) }}" data-name="{{ $server->name }}">
+                                    <i class="fas fa-cloud me-1"></i>{{ __('Test CF') }}
+                                </button>
+                                @endif
+                                @if($server->is_failed_over)
+                                <form action="{{ route('admin.vpn-servers.failback', $server->id) }}" method="POST" class="flex-grow-1" onsubmit="confirmAction(event, @js(__('Kembalikan trafik & DNS Cloudflare ke server :name?', ['name' => $server->name])), @js(__('Konfirmasi Failback')))">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-success rounded-pill w-100 fw-semibold">
+                                        <i class="fas fa-undo me-1"></i>{{ __('Failback') }}
+                                    </button>
+                                </form>
+                                @elseif($server->fallback_server_id)
+                                <form action="{{ route('admin.vpn-servers.failover', $server->id) }}" method="POST" class="flex-grow-1" onsubmit="confirmAction(event, @js(__('Jalankan Failover sekarang dari :src ke :dst?', ['src' => $server->name, 'dst' => $server->fallbackServer?->name ?: 'Fallback'])), @js(__('Konfirmasi Failover')))">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill w-100 fw-semibold">
+                                        <i class="fas fa-route me-1"></i>{{ __('Failover') }}
+                                    </button>
+                                </form>
+                                @endif
+                                @if($servers->count() > 1)
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill flex-grow-1 btn-open-migrate-server"
+                                        data-action="{{ route('admin.vpn-servers.migrate-accounts', $server->id) }}"
+                                        data-server-id="{{ $server->id }}"
+                                        data-server-name="{{ $server->name }}"
+                                        data-server-code="{{ $server->code }}"
+                                        data-accounts-count="{{ $server->vpn_accounts_count }}"
+                                        data-has-cf="{{ $server->hasCloudflareConfig() ? '1' : '0' }}">
+                                    <i class="fas fa-truck-moving me-1"></i>{{ __('Migrasi Massal') }}
+                                </button>
+                                @endif
                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}">
                                     <i class="fas fa-pen me-1"></i>{{ __('Edit') }}
                                 </button>
@@ -1803,6 +1900,54 @@
                                 <textarea name="ssh_private_key" class="form-control font-monospace small" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
                             </div>
                         </div>
+
+                        <div class="col-12">
+                            <div class="p-3 rounded-4 border" style="background: var(--surface-container-low);">
+                                <div class="fw-bold small text-body mb-2"><i class="fas fa-route text-primary me-1"></i>{{ __('High-Availability Failover & Cloudflare DNS (Opsional)') }}</div>
+                                <div class="row g-2.5 mb-2.5">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('IP Publik VPS (IPv4)') }}</label>
+                                        <input type="text" name="public_ip" class="form-control font-monospace" placeholder="45.118.135.240">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Server Fallback (Cadangan)') }}</label>
+                                        <select name="fallback_server_id" class="form-select">
+                                            <option value="">{{ __('-- Tanpa Fallback --') }}</option>
+                                            @foreach($servers as $fbOpt)
+                                                <option value="{{ $fbOpt->id }}">{{ $fbOpt->name }} ({{ $fbOpt->code }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Mode Failover') }}</label>
+                                        <select name="failover_mode" class="form-select">
+                                            <option value="manual" selected>{{ __('Manual (Alert Saja)') }}</option>
+                                            <option value="auto_checkout">{{ __('Auto Checkout Fallback') }}</option>
+                                            <option value="auto_full">{{ __('Auto Full (Checkout + Sync + CF DNS)') }}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row g-2.5 mb-2.5">
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold">{{ __('Threshold Gagal') }}</label>
+                                        <input type="number" name="failover_threshold" class="form-control" value="3" min="1" max="20">
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold">{{ __('Cloudflare API Token (Zone:DNS:Edit)') }}</label>
+                                        <input type="password" name="cf_api_token" class="form-control font-monospace" autocomplete="new-password" placeholder="Opsional — khusus domain server ini">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Cloudflare Zone ID') }}</label>
+                                        <input type="text" name="cf_zone_id" class="form-control font-monospace" placeholder="32-char Zone ID">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="form-label small fw-semibold">{{ __('Daftar A Record Cloudflare (1 per baris / koma)') }}</label>
+                                    <textarea name="cf_dns_records_text" class="form-control font-monospace small" rows="2" placeholder="ini.belajaridn.us.ci&#10;fallback.belajaridn.us.ci"></textarea>
+                                    <div class="form-text small">{{ __('Mendukung lintas domain/akun Cloudflare. Untuk failover lintas domain tanpa ganti config pelanggan, atur Cloudflare SSL/TLS mode ke Full (bukan Full Strict).') }}</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-1">
@@ -1903,6 +2048,56 @@
                                 </div>
                                 <label class="form-label small fw-semibold">{{ __('Private Key Baru (Kosongkan jika tetap)') }}</label>
                                 <textarea name="ssh_private_key" class="form-control font-monospace small" rows="3" placeholder="Kosongkan jika tidak mengubah key"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="p-3 rounded-4 border" style="background: var(--surface-container-low);">
+                                <div class="fw-bold small text-body mb-2"><i class="fas fa-route text-primary me-1"></i>{{ __('High-Availability Failover & Cloudflare DNS (Opsional)') }}</div>
+                                <div class="row g-2.5 mb-2.5">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('IP Publik VPS (IPv4)') }}</label>
+                                        <input type="text" name="public_ip" class="form-control font-monospace" value="{{ $server->public_ip }}" placeholder="45.118.135.240">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Server Fallback (Cadangan)') }}</label>
+                                        <select name="fallback_server_id" class="form-select">
+                                            <option value="">{{ __('-- Tanpa Fallback --') }}</option>
+                                            @foreach($servers as $fbOpt)
+                                                @if($fbOpt->id !== $server->id)
+                                                <option value="{{ $fbOpt->id }}" {{ (int) $server->fallback_server_id === (int) $fbOpt->id ? 'selected' : '' }}>{{ $fbOpt->name }} ({{ $fbOpt->code }})</option>
+                                                @endif
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Mode Failover') }}</label>
+                                        <select name="failover_mode" class="form-select">
+                                            <option value="manual" {{ ($server->failover_mode ?: 'manual') === 'manual' ? 'selected' : '' }}>{{ __('Manual (Alert Saja)') }}</option>
+                                            <option value="auto_checkout" {{ $server->failover_mode === 'auto_checkout' ? 'selected' : '' }}>{{ __('Auto Checkout Fallback') }}</option>
+                                            <option value="auto_full" {{ $server->failover_mode === 'auto_full' ? 'selected' : '' }}>{{ __('Auto Full (Checkout + Sync + CF DNS)') }}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row g-2.5 mb-2.5">
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold">{{ __('Threshold Gagal') }}</label>
+                                        <input type="number" name="failover_threshold" class="form-control" value="{{ $server->failover_threshold ?: 3 }}" min="1" max="20">
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold">{{ __('Cloudflare API Token Baru') }}</label>
+                                        <input type="password" name="cf_api_token" class="form-control font-monospace" autocomplete="new-password" placeholder="{{ $server->cf_api_token ? '•••••••••••• (tersimpan)' : 'Opsional — Zone:DNS:Edit' }}">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">{{ __('Cloudflare Zone ID') }}</label>
+                                        <input type="text" name="cf_zone_id" class="form-control font-monospace" value="{{ $server->cf_zone_id }}" placeholder="32-char Zone ID">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="form-label small fw-semibold">{{ __('Daftar A Record Cloudflare (1 per baris / koma)') }}</label>
+                                    <textarea name="cf_dns_records_text" class="form-control font-monospace small" rows="2" placeholder="ini.belajaridn.us.ci&#10;fallback.belajaridn.us.ci">{{ is_array($server->cf_dns_records) ? implode("\n", $server->cf_dns_records) : '' }}</textarea>
+                                    <div class="form-text small">{{ __('Mendukung lintas domain/akun Cloudflare. Untuk failover lintas domain tanpa ganti config pelanggan, atur Cloudflare SSL/TLS mode ke Full (bukan Full Strict).') }}</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2009,6 +2204,63 @@
                     <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan') }}
                 </button>
             </div>
+        </div>
+    </div>
+</div>
+
+{{-- 1-Click Mass Migration / Disaster Recovery Modal --}}
+<div class="modal fade" id="vpnMigrateAccountsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <i class="fas fa-truck-moving text-primary"></i>
+                    <span>{{ __('Migrasi Massal Akun VPN') }}</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="vpnMigrateAccountsForm" method="POST">
+                @csrf
+                <div class="modal-body pt-2">
+                    <div class="p-3 rounded-4 border mb-3" style="background: var(--surface-container-low);">
+                        <div class="small text-muted">{{ __('Server Sumber:') }}</div>
+                        <div class="fw-bold text-body" id="migrateSourceServerLabel">-</div>
+                        <div class="small text-muted mt-1">{{ __('Semua akun aktif pada server ini akan dibuat ulang di server tujuan dengan UUID, password, kuota, limit IP, dan sisa masa aktif yang sama persis.') }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="migrateTargetServerSelect" class="form-label small fw-bold">{{ __('Server Tujuan (Pengganti / Sehat)') }} <span class="text-danger">*</span></label>
+                        <select name="target_server_id" id="migrateTargetServerSelect" class="form-select" required>
+                            @foreach($servers as $migOpt)
+                                <option value="{{ $migOpt->id }}">{{ $migOpt->name }} ({{ $migOpt->code }}){{ $migOpt->last_status === 'online' ? ' — Online' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="form-check form-switch mb-2" id="migrateSwitchDnsWrap">
+                        <input type="hidden" name="switch_dns" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="migrateSwitchDns" name="switch_dns" value="1">
+                        <label class="form-check-label small fw-semibold" for="migrateSwitchDns">{{ __('Alihkan A Record Cloudflare DNS server asal ke IP server tujuan') }}</label>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input type="hidden" name="notify_customers" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="migrateNotifyCustomers" name="notify_customers" value="1" checked>
+                        <label class="form-check-label small fw-semibold" for="migrateNotifyCustomers">{{ __('Kirim notifikasi Telegram ke pelanggan terdampak (beserta Link Subscription)') }}</label>
+                    </div>
+
+                    <div class="alert alert-warning border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
+                        <i class="fas fa-circle-info me-1"></i>{{ __('Proses ini bersifat permanen (mengubah kepemilikan server akun pada database ke server tujuan). Pelanggan yang memakai URL Subscription akan otomatis mendapat config baru saat refresh.') }}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-1">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-truck-moving me-1"></i>{{ __('Mulai Migrasi Sekarang') }}
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -3568,6 +3820,90 @@ document.addEventListener('DOMContentLoaded', function () {
                 transferResultsBox.innerHTML = '<div class="p-2 text-center text-danger small">{{ __("Gagal memuat daftar user.") }}</div>';
             }
         }, 300);
+    });
+
+    // =========================================================================
+    // 9. CLOUDFLARE DNS TEST & 1-CLICK MASS MIGRATION MODAL
+    // =========================================================================
+    const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token());
+
+    document.querySelectorAll('.btn-test-cf-server').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const url = this.dataset.url || '';
+            const name = this.dataset.name || 'Server';
+            if (!url) return;
+            const origHtml = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfTokenMeta,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const data = await res.json();
+                const ok = !!(data.ok || data.success);
+                const msg = data.message || (ok ? 'Cloudflare terhubung.' : 'Gagal memverifikasi Cloudflare.');
+                if (typeof window.showToast === 'function') {
+                    window.showToast((ok ? '✅ ' : '❌ ') + name + ': ' + msg, ok ? 'success' : 'danger');
+                } else {
+                    alert(name + ': ' + msg);
+                }
+            } catch (e) {
+                alert(name + ': {{ __("Gagal menghubungi endpoint uji Cloudflare.") }}');
+            } finally {
+                this.disabled = false;
+                this.innerHTML = origHtml;
+            }
+        });
+    });
+
+    const migrateModalEl = document.getElementById('vpnMigrateAccountsModal');
+    const migrateForm = document.getElementById('vpnMigrateAccountsForm');
+    const migrateTargetSelect = document.getElementById('migrateTargetServerSelect');
+    const migrateSourceLabel = document.getElementById('migrateSourceServerLabel');
+    const migrateSwitchDnsWrap = document.getElementById('migrateSwitchDnsWrap');
+    const migrateSwitchDnsChk = document.getElementById('migrateSwitchDns');
+
+    document.querySelectorAll('.btn-open-migrate-server').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!migrateModalEl || !migrateForm || !migrateTargetSelect) return;
+            const srcId = String(this.dataset.serverId || '');
+            const srcName = this.dataset.serverName || '-';
+            const srcCode = this.dataset.serverCode || '';
+            const accCount = this.dataset.accountsCount || '0';
+            const hasCf = this.dataset.hasCf === '1';
+
+            migrateForm.action = this.dataset.action || '';
+            if (migrateSourceLabel) {
+                migrateSourceLabel.textContent = srcName + ' (' + srcCode + ') — ' + accCount + ' {{ __("akun") }}';
+            }
+
+            let firstVisible = null;
+            Array.from(migrateTargetSelect.options).forEach(function (opt) {
+                const isSame = String(opt.value) === srcId;
+                opt.hidden = isSame;
+                opt.disabled = isSame;
+                if (!isSame && firstVisible === null) {
+                    firstVisible = opt.value;
+                }
+            });
+            if (firstVisible !== null) {
+                migrateTargetSelect.value = firstVisible;
+            }
+
+            if (migrateSwitchDnsWrap) {
+                migrateSwitchDnsWrap.classList.toggle('d-none', !hasCf);
+            }
+            if (migrateSwitchDnsChk) {
+                migrateSwitchDnsChk.checked = hasCf;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(migrateModalEl).show();
+        });
     });
 });
 </script>

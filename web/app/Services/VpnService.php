@@ -15,10 +15,10 @@ use Illuminate\Support\Str;
 
 class VpnService
 {
-    public function resolveServer(?VpnServer $server = null, ?Product $product = null): ?VpnServer
+    public function resolveServer(?VpnServer $server = null, ?Product $product = null, bool $allowCheckoutFailover = false): ?VpnServer
     {
         if ($server && $server->isConfigured()) {
-            return $server;
+            return $allowCheckoutFailover ? $this->applyCheckoutFailover($server) : $server;
         }
 
         if ($product && $product->vpn_server_id) {
@@ -26,7 +26,7 @@ class VpnService
                 ? $product->vpnServer
                 : VpnServer::find($product->vpn_server_id);
             if ($prodServer && $prodServer->is_active && $prodServer->isConfigured()) {
-                return $prodServer;
+                return $allowCheckoutFailover ? $this->applyCheckoutFailover($prodServer) : $prodServer;
             }
         }
 
@@ -38,11 +38,34 @@ class VpnService
                 ->first(fn (VpnServer $s) => $s->isConfigured());
 
             if ($defaultServer) {
-                return $defaultServer;
+                return $allowCheckoutFailover ? $this->applyCheckoutFailover($defaultServer) : $defaultServer;
             }
         }
 
         return $this->buildLegacyBotSettingServer();
+    }
+
+    public function applyCheckoutFailover(VpnServer $server): VpnServer
+    {
+        $isDown = $server->last_status === 'offline' || (bool) $server->is_failed_over;
+        $autoCheckout = in_array((string) ($server->failover_mode ?? 'manual'), [
+            VpnServer::FAILOVER_AUTO_CHECKOUT,
+            VpnServer::FAILOVER_AUTO_FULL,
+        ], true);
+
+        if (!$isDown || !$autoCheckout || !$server->fallback_server_id) {
+            return $server;
+        }
+
+        $fallback = $server->relationLoaded('fallbackServer')
+            ? $server->fallbackServer
+            : VpnServer::find($server->fallback_server_id);
+
+        if ($fallback && $fallback->is_active && $fallback->isConfigured() && $fallback->last_status !== 'offline') {
+            return $fallback;
+        }
+
+        return $server;
     }
 
     public function buildLegacyBotSettingServer(): ?VpnServer
@@ -269,7 +292,8 @@ class VpnService
         ?VpnServer $server = null,
         ?string $idempotencyKey = null,
         string $sniMode = '3',
-        ?string $externalRef = null
+        ?string $externalRef = null,
+        ?string $customUuid = null
     ): array {
         $resolved = $this->resolveServer($server);
         if (!$resolved) {
@@ -290,6 +314,9 @@ class VpnService
             'sni_mode' => \App\Support\VpnSniPresets::normalize($sniMode),
             'external_ref' => $externalRef ?: 'store',
         ];
+        if ($customUuid !== null && trim($customUuid) !== '' && strtolower((string) $protocol) !== 'ssh') {
+            $payload['uuid'] = trim($customUuid);
+        }
 
         $res = $this->driverFor($resolved)->createAccount($payload, $idempotencyKey);
         $res['server'] = $resolved;
@@ -306,7 +333,7 @@ class VpnService
         ?string $idempotencyKey = null,
         string $sniMode = '3'
     ): VpnAccount {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->vpnServer, null, true);
         if (!$server) {
             $account->forceFill([
                 'status' => 'failed',
@@ -328,7 +355,8 @@ class VpnService
             $server,
             $key,
             $sniMode,
-            $account->external_ref ?: ('acct_' . $account->id)
+            $account->external_ref ?: ('acct_' . $account->id),
+            $account->uuid ?: null
         );
 
         if (!empty($res['success'])) {

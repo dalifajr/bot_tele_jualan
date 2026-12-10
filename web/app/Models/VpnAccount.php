@@ -17,11 +17,13 @@ class VpnAccount extends Model
         'user_id',
         'order_id',
         'vpn_server_id',
+        'origin_server_id',
         'server_ip',
         'protocol',
         'username',
         'password',
         'uuid',
+        'subscription_token',
         'quota_gb',
         'ip_limit',
         'uplink_bytes',
@@ -76,6 +78,45 @@ class VpnAccount extends Model
     public function vpnServer()
     {
         return $this->belongsTo(VpnServer::class, 'vpn_server_id');
+    }
+
+    public function originServer()
+    {
+        return $this->belongsTo(VpnServer::class, 'origin_server_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $account) {
+            if (empty($account->subscription_token)) {
+                $account->subscription_token = \Illuminate\Support\Str::random(32);
+            }
+        });
+    }
+
+    public function ensureSubscriptionToken(): string
+    {
+        if (empty($this->subscription_token)) {
+            $this->forceFill([
+                'subscription_token' => \Illuminate\Support\Str::random(32),
+            ])->saveQuietly();
+        }
+
+        return (string) $this->subscription_token;
+    }
+
+    public function getSubscriptionUrlAttribute(): ?string
+    {
+        if ($this->protocol === 'ssh') {
+            return null;
+        }
+
+        $token = $this->subscription_token ?: ($this->exists ? $this->ensureSubscriptionToken() : null);
+        if (!$token) {
+            return null;
+        }
+
+        return route('vpn.subscription', ['token' => $token]);
     }
 
     public function suspendedBy()

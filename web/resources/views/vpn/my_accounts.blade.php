@@ -401,12 +401,24 @@
                                                         class="dropdown-item py-2 d-flex align-items-center gap-2 btn-direct-my-vpn-config"
                                                         data-title="{{ strtoupper($acc->protocol) }} — {{ $acc->username }}"
                                                         data-config-url="{{ route('vpn.config', $acc->id) }}"
+                                                        data-sub-url="{{ ($acc->status === 'active' && $acc->protocol !== 'ssh' && !$adminSuspended) ? ($acc->subscription_url ?? '') : '' }}"
                                                         data-payload='@json($acc->config_payload)'
                                                         data-text="{{ $acc->config_link }}">
                                                     <i class="fas fa-qrcode text-info fa-fw"></i>
                                                     <span>{{ __('Lihat Config & QR Code') }}</span>
                                                 </button>
                                             </li>
+                                            @if($acc->status === 'active' && $acc->protocol !== 'ssh' && !$adminSuspended && $acc->subscription_url)
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-copy-vpn-sub"
+                                                        data-sub-url="{{ $acc->subscription_url }}"
+                                                        title="{{ __('Auto-update jika server berpindah (v2rayNG / Nekobox / Clash)') }}">
+                                                    <i class="fas fa-rss text-primary fa-fw"></i>
+                                                    <span>{{ __('Salin Link Subscription') }}</span>
+                                                </button>
+                                            </li>
+                                            @endif
                                             @if($acc->status === 'suspended')
                                             <li>
                                                 <form action="{{ route('vpn.unsuspend', $acc->id) }}" method="POST" class="m-0">
@@ -592,6 +604,7 @@
                                     data-status="{{ $acc->status }}"
                                     data-status-label="{{ $statusLabel }}"
                                     data-config-url="{{ route('vpn.config', $acc->id) }}"
+                                    data-sub-url="{{ ($acc->status === 'active' && $acc->protocol !== 'ssh' && !$adminSuspended) ? ($acc->subscription_url ?? '') : '' }}"
                                     data-payload='@json($acc->config_payload)'
                                     data-text="{{ $acc->config_link }}"
                                     data-suspend-url="{{ route('vpn.suspend', $acc->id) }}"
@@ -641,6 +654,17 @@
                             <span class="m3-sheet-action-sub">{{ __('Salin link konfigurasi atau pindai QR Code') }}</span>
                         </span>
                         <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+
+                    <button type="button" class="m3-sheet-action-tile d-none" id="mySheetBtnCopySub">
+                        <span class="m3-sheet-action-icon bg-primary-subtle text-primary">
+                            <i class="fas fa-rss"></i>
+                        </span>
+                        <span class="m3-sheet-action-text">
+                            <span class="m3-sheet-action-title">{{ __('Salin Link Subscription') }}</span>
+                            <span class="m3-sheet-action-sub">{{ __('Auto-update di v2rayNG / Nekobox / Clash saat server migrasi') }}</span>
+                        </span>
+                        <i class="fas fa-copy text-muted small"></i>
                     </button>
 
                     <form id="mySheetFormSuspend" method="POST" class="m-0">
@@ -1005,6 +1029,16 @@
                                 <option value="{{ $sniOpt['key'] }}">{{ $sniOpt['label'] }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div id="myVpnSubUrlWrap" class="mb-3 p-2.5 rounded-4 border d-none" style="background: var(--surface-container-low);">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="form-label small fw-bold text-primary mb-0"><i class="fas fa-rss me-1"></i>{{ __('Dynamic Subscription URL (Auto-Update)') }}</label>
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="myVpnSubUrlInput" class="form-control font-monospace bg-transparent" readonly>
+                            <button type="button" class="btn btn-primary fw-semibold px-3" id="btnCopyMyVpnSubUrl"><i class="fas fa-copy me-1"></i>{{ __('Salin') }}</button>
+                        </div>
+                        <div class="form-text mt-1" style="font-size: 0.72rem;">{{ __('Tempel URL ini ke menu Subscription di v2rayNG / Nekobox / Clash agar config otomatis ter-update jika server berpindah.') }}</div>
                     </div>
                     <div id="myVpnSshStructured" class="d-none mb-3"></div>
                     <div id="myVpnLinksWrap" class="d-flex flex-column gap-2 mb-3"></div>
@@ -1997,17 +2031,57 @@ document.addEventListener('DOMContentLoaded', function () {
         renderMyVpnConfig(activeMyConfigState.title, activeMyConfigState.payload, activeMyConfigState.fullText, this.value);
     });
 
+    const mySubUrlWrap = document.getElementById('myVpnSubUrlWrap');
+    const mySubUrlInput = document.getElementById('myVpnSubUrlInput');
+    const btnCopyMySubUrl = document.getElementById('btnCopyMyVpnSubUrl');
+    let currentMySubUrl = '';
+
+    btnCopyMySubUrl?.addEventListener('click', function () {
+        const val = mySubUrlInput?.value || '';
+        if (!val) return;
+        navigator.clipboard?.writeText(val);
+        const orig = this.innerHTML;
+        this.innerHTML = '<i class="fas fa-check me-1"></i>{{ __("Tersalin!") }}';
+        setTimeout(() => { this.innerHTML = orig; }, 1600);
+    });
+
+    document.querySelectorAll('.btn-copy-vpn-sub').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const subUrl = this.dataset.subUrl || '';
+            if (!subUrl) return;
+            navigator.clipboard?.writeText(subUrl);
+            const span = this.querySelector('span');
+            if (span) {
+                const origText = span.textContent;
+                span.textContent = '{{ __("Link Subscription Tersalin!") }}';
+                setTimeout(() => { span.textContent = origText; }, 1600);
+            }
+        });
+    });
+
     // Direct Config button inside Desktop Dropdown menu
     document.querySelectorAll('.btn-direct-my-vpn-config').forEach(function (btn) {
         btn.addEventListener('click', function () {
             let parsedPayload = null;
             try { parsedPayload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
-            openMyVpnConfig(this.dataset.title || 'VPN Config', parsedPayload, this.dataset.text || '', this.dataset.configUrl || '', false);
+            openMyVpnConfig(this.dataset.title || 'VPN Config', parsedPayload, this.dataset.text || '', this.dataset.configUrl || '', false, this.dataset.subUrl || '');
         });
     });
 
-    async function openMyVpnConfig(title, payload, fullText, configUrl, forceRefresh = false) {
+    async function openMyVpnConfig(title, payload, fullText, configUrl, forceRefresh = false, subUrl = null) {
         currentMyConfigUrl = configUrl || '';
+        if (subUrl !== null) {
+            currentMySubUrl = subUrl || '';
+        }
+        if (mySubUrlWrap && mySubUrlInput) {
+            if (currentMySubUrl) {
+                mySubUrlInput.value = currentMySubUrl;
+                mySubUrlWrap.classList.remove('d-none');
+            } else {
+                mySubUrlInput.value = '';
+                mySubUrlWrap.classList.add('d-none');
+            }
+        }
         document.getElementById('myVpnConfigTitle').textContent = title || 'VPN Config';
         const needsFetch = forceRefresh || (!payload && (!fullText || !fullText.trim()));
 
@@ -2071,6 +2145,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 status: this.dataset.status || '',
                 statusLabel: this.dataset.statusLabel || '',
                 configUrl: this.dataset.configUrl || '',
+                subUrl: this.dataset.subUrl || '',
                 payload: parsedPayload,
                 text: this.dataset.text || '',
                 suspendUrl: this.dataset.suspendUrl || '',
@@ -2094,8 +2169,24 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('mySheetFormSync').action = myActiveSheet.syncUrl;
             document.getElementById('mySheetFormDelete').action = myActiveSheet.deleteUrl;
 
+            const btnSheetSub = document.getElementById('mySheetBtnCopySub');
+            if (btnSheetSub) {
+                btnSheetSub.classList.toggle('d-none', !myActiveSheet.subUrl);
+            }
+
             bootstrap.Modal.getOrCreateInstance(mySheetModalEl).show();
         });
+    });
+
+    document.getElementById('mySheetBtnCopySub')?.addEventListener('click', function () {
+        if (!myActiveSheet || !myActiveSheet.subUrl) return;
+        navigator.clipboard?.writeText(myActiveSheet.subUrl);
+        const titleEl = this.querySelector('.m3-sheet-action-title');
+        if (titleEl) {
+            const orig = titleEl.textContent;
+            titleEl.textContent = '{{ __("Link Subscription Tersalin!") }}';
+            setTimeout(() => { titleEl.textContent = orig; }, 1600);
+        }
     });
 
     document.getElementById('mySheetBtnConfig')?.addEventListener('click', function () {
@@ -2106,7 +2197,8 @@ document.addEventListener('DOMContentLoaded', function () {
             myActiveSheet.payload,
             myActiveSheet.text,
             myActiveSheet.configUrl,
-            false
+            false,
+            myActiveSheet.subUrl || ''
         );
     });
 });

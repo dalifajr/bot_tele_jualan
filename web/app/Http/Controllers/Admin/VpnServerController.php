@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\VpnServer;
+use App\Services\Vpn\CloudflareDnsService;
+use App\Services\Vpn\VpnFailoverService;
 use App\Services\VpnService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,11 +39,19 @@ class VpnServerController extends Controller
             'ssh_private_key' => 'required_if:driver,legacy_ssh|nullable|string',
             'is_active' => 'nullable|boolean',
             'is_default' => 'nullable|boolean',
+            'public_ip' => 'nullable|ip',
+            'fallback_server_id' => 'nullable|integer|exists:vpn_servers,id',
+            'failover_mode' => 'nullable|in:manual,auto_checkout,auto_full',
+            'failover_threshold' => 'nullable|integer|min:1|max:20',
+            'cf_api_token' => 'nullable|string|max:255',
+            'cf_zone_id' => 'nullable|string|max:64',
+            'cf_dns_records_text' => 'nullable|string|max:2000',
         ]);
 
         $isDefault = $request->boolean('is_default') || VpnServer::count() === 0;
+        $cfRecords = $this->parseCfDnsRecords($validated['cf_dns_records_text'] ?? null);
 
-        DB::transaction(function () use ($validated, $request, $isDefault, &$server) {
+        DB::transaction(function () use ($validated, $request, $isDefault, $cfRecords, &$server) {
             if ($isDefault) {
                 VpnServer::query()->update(['is_default' => false]);
             }
@@ -51,17 +61,24 @@ class VpnServerController extends Controller
                 'code' => Str::lower(trim($validated['code'])),
                 'region' => $validated['region'] ?? null,
                 'driver' => $validated['driver'],
-                'base_url' => $validated['base_url'] ? rtrim(trim($validated['base_url']), '/') : null,
+                'base_url' => !empty($validated['base_url']) ? rtrim(trim($validated['base_url']), '/') : null,
                 'api_token' => $validated['api_token'] ?? null,
                 'hmac_secret' => $validated['hmac_secret'] ?? null,
                 'timeout_seconds' => (int) ($validated['timeout_seconds'] ?? 15),
                 'verify_ssl' => $request->has('verify_ssl') ? $request->boolean('verify_ssl') : true,
                 'ssh_host' => $validated['ssh_host'] ?? null,
                 'ssh_port' => (int) ($validated['ssh_port'] ?? 22),
-                'ssh_username' => $validated['ssh_username'] ?: 'root',
+                'ssh_username' => !empty($validated['ssh_username']) ? trim($validated['ssh_username']) : 'root',
                 'ssh_private_key' => $validated['ssh_private_key'] ?? null,
                 'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
                 'is_default' => $isDefault,
+                'public_ip' => !empty($validated['public_ip']) ? trim($validated['public_ip']) : null,
+                'fallback_server_id' => !empty($validated['fallback_server_id']) ? (int) $validated['fallback_server_id'] : null,
+                'failover_mode' => !empty($validated['failover_mode']) ? $validated['failover_mode'] : VpnServer::FAILOVER_MANUAL,
+                'failover_threshold' => (int) ($validated['failover_threshold'] ?? 3),
+                'cf_api_token' => !empty($validated['cf_api_token']) ? trim($validated['cf_api_token']) : null,
+                'cf_zone_id' => !empty($validated['cf_zone_id']) ? trim($validated['cf_zone_id']) : null,
+                'cf_dns_records' => $cfRecords,
             ]);
         });
 
@@ -98,11 +115,19 @@ class VpnServerController extends Controller
             'ssh_private_key' => 'nullable|string',
             'is_active' => 'nullable|boolean',
             'is_default' => 'nullable|boolean',
+            'public_ip' => 'nullable|ip',
+            'fallback_server_id' => ['nullable', 'integer', 'exists:vpn_servers,id', 'not_in:' . $server->id],
+            'failover_mode' => 'nullable|in:manual,auto_checkout,auto_full',
+            'failover_threshold' => 'nullable|integer|min:1|max:20',
+            'cf_api_token' => 'nullable|string|max:255',
+            'cf_zone_id' => 'nullable|string|max:64',
+            'cf_dns_records_text' => 'nullable|string|max:2000',
         ]);
 
         $isDefault = $request->boolean('is_default');
+        $cfRecords = $this->parseCfDnsRecords($validated['cf_dns_records_text'] ?? null);
 
-        DB::transaction(function () use ($server, $validated, $request, $isDefault) {
+        DB::transaction(function () use ($server, $validated, $request, $isDefault, $cfRecords) {
             if ($isDefault) {
                 VpnServer::where('id', '!=', $server->id)->update(['is_default' => false]);
             }
@@ -112,14 +137,20 @@ class VpnServerController extends Controller
                 'code' => Str::lower(trim($validated['code'])),
                 'region' => $validated['region'] ?? null,
                 'driver' => $validated['driver'],
-                'base_url' => $validated['base_url'] ? rtrim(trim($validated['base_url']), '/') : null,
+                'base_url' => !empty($validated['base_url']) ? rtrim(trim($validated['base_url']), '/') : null,
                 'timeout_seconds' => (int) ($validated['timeout_seconds'] ?? 15),
                 'verify_ssl' => $request->boolean('verify_ssl'),
                 'ssh_host' => $validated['ssh_host'] ?? null,
                 'ssh_port' => (int) ($validated['ssh_port'] ?? 22),
-                'ssh_username' => $validated['ssh_username'] ?: 'root',
+                'ssh_username' => !empty($validated['ssh_username']) ? trim($validated['ssh_username']) : 'root',
                 'is_active' => $request->boolean('is_active'),
                 'is_default' => $isDefault,
+                'public_ip' => !empty($validated['public_ip']) ? trim($validated['public_ip']) : null,
+                'fallback_server_id' => !empty($validated['fallback_server_id']) ? (int) $validated['fallback_server_id'] : null,
+                'failover_mode' => !empty($validated['failover_mode']) ? $validated['failover_mode'] : VpnServer::FAILOVER_MANUAL,
+                'failover_threshold' => (int) ($validated['failover_threshold'] ?? 3),
+                'cf_zone_id' => !empty($validated['cf_zone_id']) ? trim($validated['cf_zone_id']) : null,
+                'cf_dns_records' => $cfRecords,
             ];
 
             if (!empty($validated['api_token'])) {
@@ -130,6 +161,9 @@ class VpnServerController extends Controller
             }
             if (!empty($validated['ssh_private_key'])) {
                 $data['ssh_private_key'] = $validated['ssh_private_key'];
+            }
+            if (!empty($validated['cf_api_token'])) {
+                $data['cf_api_token'] = trim($validated['cf_api_token']);
             }
 
             $server->update($data);
@@ -272,6 +306,96 @@ class VpnServerController extends Controller
             'message' => $res['message'] ?? ($ok ? __('Link recovery admin berhasil dibuat.') : __('Gagal membuat link recovery panel admin.')),
             'data' => $res['data'] ?? [],
         ], $status);
+    }
+
+    public function testCloudflare(Request $request, $id, CloudflareDnsService $cfService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $res = $cfService->verifyConfig($server);
+        $ok = !empty($res['success']) || !empty($res['ok']);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(array_merge($res, ['ok' => $ok, 'success' => $ok]), $ok ? 200 : 422);
+        }
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Pengujian Cloudflare DNS selesai.'));
+    }
+
+    public function failover(Request $request, $id, VpnFailoverService $failoverService)
+    {
+        $source = VpnServer::findOrFail($id);
+        $targetId = $request->input('target_server_id') ?: $source->fallback_server_id;
+        $target = $targetId ? VpnServer::find($targetId) : null;
+
+        if (!$target || $target->id === $source->id) {
+            return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+                ->with('error', __('Server fallback tujuan belum dikonfigurasi atau tidak valid.'));
+        }
+
+        $switchDns = $request->has('switch_dns') ? $request->boolean('switch_dns') : true;
+        $res = $failoverService->triggerFailover($source, $target, $switchDns);
+        $ok = !empty($res['success']) || !empty($res['ok']);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Proses failover selesai.'));
+    }
+
+    public function failback($id, VpnFailoverService $failoverService)
+    {
+        $source = VpnServer::findOrFail($id);
+        $res = $failoverService->failbackServer($source);
+        $ok = !empty($res['success']) || !empty($res['ok']);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Proses failback selesai.'));
+    }
+
+    public function migrateAccounts(Request $request, $id, VpnFailoverService $failoverService)
+    {
+        $source = VpnServer::findOrFail($id);
+
+        $validated = $request->validate([
+            'target_server_id' => ['required', 'integer', 'exists:vpn_servers,id', 'not_in:' . $source->id],
+            'switch_dns' => ['nullable', 'boolean'],
+            'notify_customers' => ['nullable', 'boolean'],
+        ]);
+
+        $target = VpnServer::findOrFail($validated['target_server_id']);
+        $switchDns = $request->boolean('switch_dns');
+        $notifyCustomers = $request->has('notify_customers') ? $request->boolean('notify_customers') : true;
+
+        $res = $failoverService->migrateAllAccounts($source, $target, $switchDns, $notifyCustomers);
+        $ok = !empty($res['success']) || !empty($res['ok']);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Proses migrasi massal selesai.'));
+    }
+
+    /**
+     * Parse newline/comma-separated Cloudflare hostnames into a clean unique array.
+     *
+     * @return array<int, string>|null
+     */
+    private function parseCfDnsRecords(?string $raw): ?array
+    {
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+
+        $parts = preg_split('/[\r\n,]+/', $raw) ?: [];
+        $records = [];
+
+        foreach ($parts as $part) {
+            $host = strtolower(trim($part));
+            if ($host !== '' && preg_match('/^[a-z0-9._-]+$/', $host)) {
+                $records[] = $host;
+            }
+        }
+
+        $records = array_values(array_unique($records));
+
+        return empty($records) ? null : $records;
     }
 
     public function destroy($id)

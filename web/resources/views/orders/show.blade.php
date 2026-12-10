@@ -300,14 +300,24 @@
                                     <span class="badge {{ $vpn->status === 'active' ? 'bg-success text-white' : ($vpn->status === 'suspended' ? 'bg-warning text-dark' : 'bg-danger text-white') }} rounded-pill px-2.5">{{ ucfirst($vpn->status) }}</span>
                                 </div>
                                 @if($vpn->status === 'active' && $vpn->protocol !== 'ssh' && !$vpn->isAdminSuspended())
-                                <button type="button"
-                                        class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold btn-order-vpn-qr"
-                                        data-title="{{ strtoupper($vpn->protocol) }} — {{ $vpn->username }}"
-                                        data-sni-mode="{{ $vpnSniCode }}"
-                                        data-payload='@json($vpnPayloadForModal)'
-                                        data-text="{{ $vpn->config_link }}">
-                                    <i class="fas fa-qrcode me-1"></i>{{ __('Lihat Kode QR') }}
-                                </button>
+                                <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                    @if($vpn->subscription_url)
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold btn-copy-vpn-sub"
+                                            data-sub-url="{{ $vpn->subscription_url }}"
+                                            title="{{ __('URL Subscription otomatis ter-update jika server berpindah (v2rayNG / Nekobox / Clash)') }}">
+                                        <i class="fas fa-rss me-1"></i>{{ __('Salin Link Subscription') }}
+                                    </button>
+                                    @endif
+                                    <button type="button"
+                                            class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold btn-order-vpn-qr"
+                                            data-title="{{ strtoupper($vpn->protocol) }} — {{ $vpn->username }}"
+                                            data-sni-mode="{{ $vpnSniCode }}"
+                                            data-payload='@json($vpnPayloadForModal)'
+                                            data-text="{{ $vpn->config_link }}">
+                                        <i class="fas fa-qrcode me-1"></i>{{ __('Lihat Kode QR') }}
+                                    </button>
+                                </div>
                                 @endif
                             </div>
                             <div class="card-body">
@@ -958,6 +968,17 @@
                 try { payload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
                 renderOrderQrModal(this.dataset.title || 'VPN QR', payload, this.dataset.text || '', null);
                 bootstrap.Modal.getOrCreateInstance(qrModalEl).show();
+            });
+        });
+
+        document.querySelectorAll('.btn-copy-vpn-sub').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const subUrl = this.dataset.subUrl || '';
+                if (!subUrl) return;
+                navigator.clipboard?.writeText(subUrl);
+                const orig = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-check text-success me-1"></i>' + @js(__('Link Subscription Tersalin!'));
+                setTimeout(() => { this.innerHTML = orig; }, 1800);
             });
         });
 

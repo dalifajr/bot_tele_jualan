@@ -29,6 +29,12 @@ Route::middleware(\App\Http\Middleware\TrackVisitor::class)->group(function () {
 Route::get('/catalog/{id}/vcc-info', [CatalogController::class, 'vccInfo'])->name('catalog.vcc-info');
 Route::get('/catalog/{id}/check-vpn-username', [CatalogController::class, 'checkVpnUsername'])->name('catalog.check-vpn-username')->middleware('throttle:30,1');
 
+// Public Dynamic VPN Subscription URL (v2rayNG / Nekobox / Clash / Sing-box)
+Route::get('/sub/{token}', [\App\Http\Controllers\VpnSubscriptionController::class, 'show'])
+    ->where('token', '[A-Za-z0-9_-]{16,64}')
+    ->middleware('throttle:60,1')
+    ->name('vpn.subscription');
+
 Route::post('/api/payment/midtrans/callback', [\App\Http\Controllers\MidtransController::class, 'callback'])->name('payment.midtrans.callback');
 
 // Android Listener Endpoints (Deteksi Uang Masuk Mutasi Otomatis via QRIS / Bank)
@@ -488,6 +494,10 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::get('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'pureApiStatus'])->whereNumber('id')->name('pure-api.status');
             Route::post('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'updatePureApi'])->whereNumber('id')->name('pure-api.update');
             Route::post('/{id}/recovery-link', [\App\Http\Controllers\Admin\VpnServerController::class, 'createRecoveryLink'])->whereNumber('id')->name('recovery-link');
+            Route::post('/{id}/test-cloudflare', [\App\Http\Controllers\Admin\VpnServerController::class, 'testCloudflare'])->whereNumber('id')->name('test-cloudflare');
+            Route::post('/{id}/failover', [\App\Http\Controllers\Admin\VpnServerController::class, 'failover'])->whereNumber('id')->name('failover');
+            Route::post('/{id}/failback', [\App\Http\Controllers\Admin\VpnServerController::class, 'failback'])->whereNumber('id')->name('failback');
+            Route::post('/{id}/migrate-accounts', [\App\Http\Controllers\Admin\VpnServerController::class, 'migrateAccounts'])->whereNumber('id')->name('migrate-accounts');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\VpnServerController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });
 

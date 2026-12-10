@@ -91,7 +91,8 @@ class VpnAccountController extends Controller
             $accounts->pluck('id')->all()
         );
 
-        $servers = VpnServer::withCount(['vpnAccounts', 'products'])
+        $servers = VpnServer::with(['fallbackServer', 'failedOverToServer'])
+            ->withCount(['vpnAccounts', 'products'])
             ->orderByDesc('is_default')
             ->orderBy('name')
             ->get();
