@@ -528,6 +528,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/extend', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'extend'])->whereNumber('id')->name('extend');
             Route::post('/{id}/status', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'updateStatus'])->whereNumber('id')->name('status');
             Route::post('/{id}/reset-binding', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'resetBinding'])->whereNumber('id')->name('reset-binding');
+            Route::post('/{id}/push-sync', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'pushSync'])->whereNumber('id')->name('push-sync');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'destroy'])->whereNumber('id')->name('destroy');
 
             Route::post('/releases', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'storeRelease'])->name('releases.store');

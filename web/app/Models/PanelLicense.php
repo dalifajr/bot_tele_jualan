@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
 
 class PanelLicense extends Model
 {
@@ -28,7 +29,16 @@ class PanelLicense extends Model
         'last_heartbeat_at',
         'last_ip',
         'last_panel_version',
+        'push_domain',
+        'push_secret_encrypted',
+        'push_agent_ready',
+        'last_push_sync_at',
+        'last_push_status',
         'notes',
+    ];
+
+    protected $hidden = [
+        'push_secret_encrypted',
     ];
 
     protected $casts = [
@@ -38,6 +48,8 @@ class PanelLicense extends Model
         'install_count' => 'integer',
         'expires_at' => 'datetime',
         'last_heartbeat_at' => 'datetime',
+        'push_agent_ready' => 'boolean',
+        'last_push_sync_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -73,5 +85,37 @@ class PanelLicense extends Model
     public function remainingInstalls(): int
     {
         return max(0, (int) $this->max_installs - (int) $this->install_count);
+    }
+
+    public function getPlainPushSecret(): ?string
+    {
+        if (empty($this->push_secret_encrypted)) {
+            return null;
+        }
+
+        try {
+            $plain = Crypt::decryptString((string) $this->push_secret_encrypted);
+            return $plain !== '' ? $plain : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function setPlainPushSecret(string $plainSecret): void
+    {
+        $this->push_secret_encrypted = Crypt::encryptString($plainSecret);
+    }
+
+    public function ensurePushSecret(): string
+    {
+        $existing = $this->getPlainPushSecret();
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $generated = bin2hex(random_bytes(32));
+        $this->setPlainPushSecret($generated);
+
+        return $generated;
     }
 }

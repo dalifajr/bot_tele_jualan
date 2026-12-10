@@ -9,6 +9,7 @@ use App\Models\VpnServer;
 use App\Services\Vpn\VpnXrayApiDriver;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class PanelLicenseService
@@ -71,7 +72,9 @@ class PanelLicenseService
         string $clientIp,
         string $machineIdHash,
         ?string $panelVersion = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        ?string $panelDomain = null,
+        ?bool $pushAgentReady = null
     ): array {
         $check = $this->validateLicenseRequest($licenseKey, $clientIp, $machineIdHash, true, $userAgent);
         if (!$check['ok']) {
@@ -115,6 +118,14 @@ class PanelLicenseService
         if ($panelVersion !== null && trim($panelVersion) !== '') {
             $license->last_panel_version = substr(trim($panelVersion), 0, 40);
         }
+        $cleanDomain = $this->sanitizePushDomain($panelDomain);
+        if ($cleanDomain !== null) {
+            $license->push_domain = $cleanDomain;
+        }
+        if ($pushAgentReady !== null) {
+            $license->push_agent_ready = $pushAgentReady;
+        }
+        $pushSecret = $license->ensurePushSecret();
         $license->save();
 
         if ($boundNow) {
@@ -123,6 +134,8 @@ class PanelLicenseService
         $this->logEvent($license, 'activate', $clientIp, $machineIdHash, $userAgent, [
             'panel_version' => $panelVersion,
             'install_count' => $license->install_count,
+            'push_domain' => $license->push_domain,
+            'push_agent_ready' => (bool) $license->push_agent_ready,
         ]);
 
         $lease = $this->issueSignedLease($license);
@@ -134,6 +147,7 @@ class PanelLicenseService
             'license' => $this->serializeLicenseSummary($license),
             'lease' => $lease,
             'public_key_pem' => $this->crypto->getPublicKeyPem(),
+            'push_secret' => $pushSecret,
             'release' => $release ? $this->serializeReleaseWithKey($release) : null,
         ];
     }
@@ -143,7 +157,9 @@ class PanelLicenseService
         string $clientIp,
         string $machineIdHash,
         ?string $panelVersion = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        ?string $panelDomain = null,
+        ?bool $pushAgentReady = null
     ): array {
         $check = $this->validateLicenseRequest($licenseKey, $clientIp, $machineIdHash, false, $userAgent);
         if (!$check['ok']) {
@@ -157,10 +173,20 @@ class PanelLicenseService
         if ($panelVersion !== null && trim($panelVersion) !== '') {
             $license->last_panel_version = substr(trim($panelVersion), 0, 40);
         }
+        $cleanDomain = $this->sanitizePushDomain($panelDomain);
+        if ($cleanDomain !== null) {
+            $license->push_domain = $cleanDomain;
+        }
+        if ($pushAgentReady !== null) {
+            $license->push_agent_ready = $pushAgentReady;
+        }
+        $pushSecret = $license->ensurePushSecret();
         $license->save();
 
         $this->logEvent($license, 'heartbeat', $clientIp, $machineIdHash, $userAgent, [
             'panel_version' => $panelVersion,
+            'push_domain' => $license->push_domain,
+            'push_agent_ready' => (bool) $license->push_agent_ready,
         ]);
 
         $lease = $this->issueSignedLease($license);
@@ -171,6 +197,7 @@ class PanelLicenseService
             'http_status' => 200,
             'license' => $this->serializeLicenseSummary($license),
             'lease' => $lease,
+            'push_secret' => $pushSecret,
             'latest_version' => $release?->version,
         ];
     }
@@ -462,67 +489,313 @@ class PanelLicenseService
     }
 
     /**
-     * Trigger an immediate (1-2s) license heartbeat sync on any registered VpnServer matching this license's IP.
+     * Sanitize optional VPS hostname reported during activate/heartbeat.
+     * Rejects literal IPs, localhost, private suffixes, and invalid domain strings (anti-SSRF).
+     */
+    public function sanitizePushDomain(?string $domain): ?string
+    {
+        if ($domain === null) {
+            return null;
+        }
+
+        $clean = strtolower(trim($domain));
+        $clean = rtrim($clean, '.');
+        if ($clean === '' || strlen($clean) > 190) {
+            return null;
+        }
+
+        if (filter_var($clean, FILTER_VALIDATE_IP) !== false) {
+            return null;
+        }
+
+        if (
+            $clean === 'localhost'
+            || str_ends_with($clean, '.localhost')
+            || str_ends_with($clean, '.local')
+            || str_ends_with($clean, '.internal')
+            || str_ends_with($clean, '.lan')
+            || str_ends_with($clean, '.home.arpa')
+        ) {
+            return null;
+        }
+
+        if (!preg_match('/^(?=.{1,190}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $clean)) {
+            return null;
+        }
+
+        return $clean;
+    }
+
+    public function isPublicIp(string $ip): bool
+    {
+        $trimmed = trim($ip);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return filter_var(
+            $trimmed,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        ) !== false;
+    }
+
+    /**
+     * Resolve domain A/AAAA records for SSRF verification.
      *
-     * @return array{matched: int, synced: int, servers: array<int, string>}
+     * @return array<int, string>
+     */
+    protected function resolveDomainIps(string $domain): array
+    {
+        $ips = [];
+        $records = @dns_get_record($domain, DNS_A | DNS_AAAA);
+        if (is_array($records)) {
+            foreach ($records as $rec) {
+                if (!empty($rec['ip']) && is_string($rec['ip'])) {
+                    $ips[] = $rec['ip'];
+                } elseif (!empty($rec['ipv6']) && is_string($rec['ipv6'])) {
+                    $ips[] = $rec['ipv6'];
+                }
+            }
+        }
+
+        if (empty($ips)) {
+            $fallback = @gethostbynamel($domain);
+            if (is_array($fallback)) {
+                $ips = array_merge($ips, $fallback);
+            }
+        }
+
+        return array_values(array_unique(array_filter($ips, fn ($ip) => is_string($ip) && $ip !== '')));
+    }
+
+    protected function domainResolvesStrictlyPublic(string $domain): bool
+    {
+        $clean = $this->sanitizePushDomain($domain);
+        if ($clean === null) {
+            return false;
+        }
+
+        $ips = $this->resolveDomainIps($clean);
+        if (empty($ips)) {
+            return false;
+        }
+
+        foreach ($ips as $ip) {
+            if (!$this->isPublicIp($ip)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Build SSRF-safe candidate URLs for the universal VPS push-sync agent (/_px/license-sync).
+     *
+     * @return array<int, array{url: string, label: string, verify_tls: bool}>
+     */
+    public function buildUniversalPushCandidates(PanelLicense $license): array
+    {
+        $candidates = [];
+
+        $cleanDomain = $this->sanitizePushDomain($license->push_domain);
+        if ($cleanDomain !== null && $this->domainResolvesStrictlyPublic($cleanDomain)) {
+            $candidates[] = [
+                'url' => "https://{$cleanDomain}/_px/license-sync",
+                'label' => $cleanDomain,
+                'verify_tls' => true,
+            ];
+        }
+
+        $ipCandidates = array_values(array_unique(array_filter([
+            trim((string) ($license->allowed_ip ?? '')),
+            trim((string) ($license->last_ip ?? '')),
+        ])));
+
+        foreach ($ipCandidates as $ip) {
+            if (!$this->isPublicIp($ip)) {
+                continue;
+            }
+            $host = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+            $candidates[] = [
+                'url' => "http://{$host}/_px/license-sync",
+                'label' => $ip,
+                'verify_tls' => false,
+            ];
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * Trigger an immediate (1-2s) license heartbeat sync on the target VPS.
+     * Step 1: Universal HMAC-signed POST /_px/license-sync (works on ALL VPSs including CLI-only).
+     * Step 2: Fallback to legacy WebPanel VpnServer driver (POST /api/v1/vpn/license/sync).
+     *
+     * @return array{method: string, matched: int, synced: int, servers: array<int, string>, detail: string}
      */
     public function pushInstantSyncToServers(PanelLicense $license): array
     {
+        $universalMatched = 0;
+        $universalErrors = [];
+        $pushSecret = $license->getPlainPushSecret();
+
+        if ($pushSecret !== null) {
+            $candidates = $this->buildUniversalPushCandidates($license);
+            if (!empty($candidates)) {
+                $universalMatched = 1;
+                $ts = (string) now()->utc()->timestamp;
+                $payload = json_encode([
+                    'event' => 'license_state_changed',
+                    'status' => (string) $license->status,
+                    'license_key' => (string) $license->license_key,
+                    'ts' => (int) $ts,
+                ], JSON_UNESCAPED_SLASHES);
+
+                if (is_string($payload)) {
+                    $signature = hash_hmac('sha256', $ts . "\n" . $payload, $pushSecret);
+
+                    foreach ($candidates as $cand) {
+                        try {
+                            $req = Http::timeout(3)
+                                ->connectTimeout(2)
+                                ->withoutRedirecting()
+                                ->withOptions(['verify' => $cand['verify_tls']])
+                                ->withHeaders([
+                                    'Accept' => 'application/json',
+                                    'Content-Type' => 'application/json',
+                                    'X-PanelXray-Timestamp' => $ts,
+                                    'X-PanelXray-Signature' => $signature,
+                                    'User-Agent' => 'PanelXray-License-Gateway/2.0',
+                                ]);
+
+                            $resp = $req->withBody($payload, 'application/json')->post($cand['url']);
+                            $json = $resp->json();
+
+                            if (in_array($resp->status(), [200, 202], true) && is_array($json) && !empty($json['ok'])) {
+                                $license->forceFill([
+                                    'push_agent_ready' => true,
+                                    'last_push_sync_at' => now(),
+                                    'last_push_status' => 'ok',
+                                ])->save();
+
+                                $this->logEvent($license, 'push_sync_sent', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+                                    'method' => 'universal_agent',
+                                    'target' => $cand['label'],
+                                    'http_status' => $resp->status(),
+                                    'status' => $license->status,
+                                ]);
+
+                                return [
+                                    'method' => 'universal_agent',
+                                    'matched' => 1,
+                                    'synced' => 1,
+                                    'servers' => [$cand['label']],
+                                    'detail' => "Universal Push-Sync terkirim ke {$cand['label']} (HTTP {$resp->status()}).",
+                                ];
+                            }
+
+                            $universalErrors[] = "{$cand['label']} -> HTTP {$resp->status()}";
+                        } catch (\Throwable $e) {
+                            $universalErrors[] = "{$cand['label']} -> " . substr($e->getMessage(), 0, 90);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Step 2: Legacy fallback for registered WebPanel VpnServer nodes
         $targetIps = array_values(array_unique(array_filter([
             trim((string) ($license->allowed_ip ?? '')),
             trim((string) ($license->last_ip ?? '')),
         ])));
 
-        if (empty($targetIps)) {
-            return ['matched' => 0, 'synced' => 0, 'servers' => []];
-        }
-
-        $servers = VpnServer::where('is_active', true)
-            ->where('driver', VpnServer::DRIVER_VPNXRAY_API)
-            ->get();
-
-        $matched = 0;
-        $synced = 0;
+        $legacyMatched = 0;
+        $legacySynced = 0;
         $syncedNames = [];
 
-        foreach ($servers as $srv) {
-            if (!$srv->isConfigured()) {
-                continue;
-            }
+        if (!empty($targetIps)) {
+            $servers = VpnServer::where('is_active', true)
+                ->where('driver', VpnServer::DRIVER_VPNXRAY_API)
+                ->get();
 
-            $srvIps = array_filter([
-                trim((string) ($srv->public_ip ?? '')),
-                trim((string) ($srv->ssh_host ?? '')),
-            ]);
+            foreach ($servers as $srv) {
+                if (!$srv->isConfigured()) {
+                    continue;
+                }
 
-            $baseHost = parse_url((string) $srv->base_url, PHP_URL_HOST);
-            if (is_string($baseHost) && $baseHost !== '') {
-                if (filter_var($baseHost, FILTER_VALIDATE_IP)) {
-                    $srvIps[] = $baseHost;
-                } elseif (empty($srvIps)) {
-                    $resolved = @gethostbyname($baseHost);
-                    if (is_string($resolved) && $resolved !== $baseHost && filter_var($resolved, FILTER_VALIDATE_IP)) {
-                        $srvIps[] = $resolved;
+                $srvIps = array_filter([
+                    trim((string) ($srv->public_ip ?? '')),
+                    trim((string) ($srv->ssh_host ?? '')),
+                ]);
+
+                $baseHost = parse_url((string) $srv->base_url, PHP_URL_HOST);
+                if (is_string($baseHost) && $baseHost !== '') {
+                    if (filter_var($baseHost, FILTER_VALIDATE_IP)) {
+                        $srvIps[] = $baseHost;
+                    } elseif (empty($srvIps)) {
+                        $resolved = @gethostbyname($baseHost);
+                        if (is_string($resolved) && $resolved !== $baseHost && filter_var($resolved, FILTER_VALIDATE_IP)) {
+                            $srvIps[] = $resolved;
+                        }
                     }
                 }
-            }
 
-            if (empty(array_intersect($targetIps, array_unique($srvIps)))) {
-                continue;
-            }
+                if (empty(array_intersect($targetIps, array_unique($srvIps)))) {
+                    continue;
+                }
 
-            $matched++;
-            $res = (new VpnXrayApiDriver($srv))->syncLicenseNow();
-            if (!empty($res['success'])) {
-                $synced++;
-                $syncedNames[] = $srv->name;
+                $legacyMatched++;
+                $res = (new VpnXrayApiDriver($srv))->syncLicenseNow();
+                if (!empty($res['success'])) {
+                    $legacySynced++;
+                    $syncedNames[] = $srv->name;
+                }
             }
+        }
+
+        if ($legacySynced > 0) {
+            $license->forceFill([
+                'last_push_sync_at' => now(),
+                'last_push_status' => 'ok',
+            ])->save();
+
+            $this->logEvent($license, 'push_sync_sent', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+                'method' => 'vpn_server_api',
+                'servers' => $syncedNames,
+                'status' => $license->status,
+            ]);
+
+            return [
+                'method' => 'vpn_server_api',
+                'matched' => $legacyMatched,
+                'synced' => $legacySynced,
+                'servers' => $syncedNames,
+                'detail' => 'Push-Sync terkirim via WebPanel API ke ' . implode(', ', $syncedNames) . '.',
+            ];
+        }
+
+        $totalMatched = max($universalMatched, $legacyMatched);
+        if ($totalMatched > 0) {
+            $license->forceFill([
+                'last_push_status' => 'failed',
+            ])->save();
+
+            $this->logEvent($license, 'push_sync_failed', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+                'errors' => array_slice($universalErrors, 0, 3),
+                'status' => $license->status,
+            ]);
         }
 
         return [
-            'matched' => $matched,
-            'synced' => $synced,
-            'servers' => $syncedNames,
+            'method' => 'none',
+            'matched' => $totalMatched,
+            'synced' => 0,
+            'servers' => [],
+            'detail' => !empty($universalErrors)
+                ? implode('; ', array_slice($universalErrors, 0, 2))
+                : 'Belum ada target push aktif (akan tersinkron otomatis via cron 1-menit).',
         ];
     }
 

@@ -38,6 +38,8 @@ class PanelLicenseGatewayController extends Controller
             'license_key' => ['required', 'string', 'max:64'],
             'machine_id_hash' => ['required', 'string', 'min:16', 'max:64'],
             'panel_version' => ['nullable', 'string', 'max:40'],
+            'panel_domain' => ['nullable', 'string', 'max:190'],
+            'push_agent_ready' => ['nullable', 'boolean'],
         ]);
 
         $res = $this->licenseService->activate(
@@ -45,7 +47,9 @@ class PanelLicenseGatewayController extends Controller
             (string) $request->ip(),
             (string) $validated['machine_id_hash'],
             $validated['panel_version'] ?? null,
-            $request->userAgent()
+            $request->userAgent(),
+            $validated['panel_domain'] ?? null,
+            array_key_exists('push_agent_ready', $validated) ? (bool) $validated['push_agent_ready'] : null
         );
 
         return response()->json($res, (int) ($res['http_status'] ?? 200));
@@ -57,6 +61,8 @@ class PanelLicenseGatewayController extends Controller
             'license_key' => ['required', 'string', 'max:64'],
             'machine_id_hash' => ['required', 'string', 'min:16', 'max:64'],
             'panel_version' => ['nullable', 'string', 'max:40'],
+            'panel_domain' => ['nullable', 'string', 'max:190'],
+            'push_agent_ready' => ['nullable', 'boolean'],
         ]);
 
         $res = $this->licenseService->heartbeat(
@@ -64,7 +70,9 @@ class PanelLicenseGatewayController extends Controller
             (string) $request->ip(),
             (string) $validated['machine_id_hash'],
             $validated['panel_version'] ?? null,
-            $request->userAgent()
+            $request->userAgent(),
+            $validated['panel_domain'] ?? null,
+            array_key_exists('push_agent_ready', $validated) ? (bool) $validated['push_agent_ready'] : null
         );
 
         return response()->json($res, (int) ($res['http_status'] ?? 200));

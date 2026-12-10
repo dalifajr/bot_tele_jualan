@@ -159,6 +159,20 @@
                                             ({{ $lic->last_panel_version }})
                                         @endif
                                     </div>
+                                    <div class="mt-1 d-flex flex-wrap align-items-center gap-1" style="font-size: 0.7rem;">
+                                        @if($lic->push_agent_ready)
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-2" title="{{ $lic->push_domain ? 'Push domain: ' . $lic->push_domain : 'Push via IP publik' }}">
+                                                <i class="fas fa-bolt me-1"></i>Push Ready
+                                            </span>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2" title="VPS belum memakai agent push terbaru; tetap disinkronkan via cron 1-menit">
+                                                <i class="fas fa-clock me-1"></i>Cron Only
+                                            </span>
+                                        @endif
+                                        @if($lic->push_domain)
+                                            <span class="text-muted font-monospace">{{ $lic->push_domain }}</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td>
                                     <span class="badge {{ $badgeClass }} rounded-pill px-2.5">{{ $badgeLabel }}</span>
@@ -171,6 +185,12 @@
                                                 onclick="navigator.clipboard?.writeText(@js($installCommands[$lic->id] ?? '')); this.innerHTML='<i class=\'fas fa-check text-success\'></i> Disalin'; setTimeout(() => this.innerHTML='<i class=\'fas fa-terminal me-1\'></i>Install', 1800);">
                                             <i class="fas fa-terminal me-1"></i>{{ __('Install') }}
                                         </button>
+                                        <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="d-inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-info rounded-pill px-2.5" title="{{ __('Kirim Push-Sync Instan ke VPS') }}">
+                                                <i class="fas fa-bolt"></i>
+                                            </button>
+                                        </form>
                                         <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="d-inline">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-light border rounded-pill px-2.5" title="{{ __('Reset IP & Machine ID') }}" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">

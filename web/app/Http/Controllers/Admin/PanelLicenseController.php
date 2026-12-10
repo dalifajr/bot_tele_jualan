@@ -171,13 +171,39 @@ class PanelLicenseController extends Controller
             'count_quota' => ['nullable', 'boolean'],
         ]);
 
-        $this->licenseService->resetBinding(
+        // Snapshot previous target before clearing allowed_ip/machine_id_hash so old VPS gets notified immediately
+        $previousTarget = clone $license;
+
+        $updated = $this->licenseService->resetBinding(
             $license,
             (bool) ($validated['count_quota'] ?? false),
             $validated['new_ip'] ?? null
         );
 
-        return back()->with('success', "Ikatan IP & Machine ID untuk {$license->license_key} berhasil direset.");
+        $push = $this->licenseService->pushInstantSyncToServers($previousTarget);
+        $pushNote = $push['synced'] > 0
+            ? ' Push-sync instan terkirim ke VPS lama (' . implode(', ', $push['servers']) . ').'
+            : '';
+
+        return back()->with('success', "Ikatan IP & Machine ID untuk {$updated->license_key} berhasil direset.{$pushNote}");
+    }
+
+    public function pushSync(int $id): RedirectResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $push = $this->licenseService->pushInstantSyncToServers($license);
+
+        if ($push['synced'] > 0) {
+            return back()->with(
+                'success',
+                "Push-sync instan untuk {$license->license_key} terkirim ke " . implode(', ', $push['servers']) . '.'
+            );
+        }
+
+        return back()->with(
+            'warning',
+            "Push-sync untuk {$license->license_key} belum tersambung: " . ($push['detail'] ?? 'Target belum siap; cron 1-menit tetap aktif.')
+        );
     }
 
     public function destroy(int $id): RedirectResponse

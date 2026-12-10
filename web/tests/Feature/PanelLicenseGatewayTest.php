@@ -391,4 +391,107 @@ class PanelLicenseGatewayTest extends TestCase
         $license->refresh();
         $this->assertSame(PanelLicense::STATUS_REVOKED, $license->status);
     }
+
+    public function test_universal_push_sync_agent_registration_hmac_post_and_ssrf_protection(): void
+    {
+        $service = app(PanelLicenseService::class);
+        $crypto = app(PanelLicenseCryptoService::class);
+        $crypto->generateKeyPair(true);
+
+        $license = $service->createLicense([
+            'label' => 'CLI-Only VPS (No WebPanel)',
+            'duration_days' => 30,
+        ]);
+
+        $machineHash = hash('sha256', 'cli-only-vps-machine-01');
+
+        // 1. Activate reports panel_domain & push_agent_ready -> receives 64-hex push_secret
+        $actRes = $this->withServerVariables(['REMOTE_ADDR' => '16.179.135.239'])
+            ->postJson('/api/v1/panel-license/activate', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machineHash,
+                'panel_version' => 'v2026.12.11-0240',
+                'panel_domain' => 'aws.dzulfikrialifajri.biz.id',
+                'push_agent_ready' => true,
+            ]);
+
+        $actRes->assertOk()->assertJsonPath('ok', true);
+        $pushSecret = (string) $actRes->json('push_secret');
+        $this->assertSame(64, strlen($pushSecret));
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $pushSecret);
+
+        $license->refresh();
+        $this->assertSame('aws.dzulfikrialifajri.biz.id', $license->push_domain);
+        $this->assertTrue((bool) $license->push_agent_ready);
+        $this->assertSame($pushSecret, $license->getPlainPushSecret());
+
+        // 2. Heartbeat keeps the exact same push_secret and rejects unsafe local domains
+        $hbRes = $this->withServerVariables(['REMOTE_ADDR' => '16.179.135.239'])
+            ->postJson('/api/v1/panel-license/heartbeat', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machineHash,
+                'panel_domain' => 'localhost',
+                'push_agent_ready' => true,
+            ]);
+        $hbRes->assertOk()->assertJsonPath('push_secret', $pushSecret);
+        $license->refresh();
+        $this->assertSame('aws.dzulfikrialifajri.biz.id', $license->push_domain);
+
+        // 3. SSRF sanitization checks
+        $this->assertNull($service->sanitizePushDomain('localhost'));
+        $this->assertNull($service->sanitizePushDomain('db.internal'));
+        $this->assertNull($service->sanitizePushDomain('router.local'));
+        $this->assertNull($service->sanitizePushDomain('127.0.0.1'));
+        $this->assertNull($service->sanitizePushDomain('169.254.169.254'));
+        $this->assertFalse($service->isPublicIp('127.0.0.1'));
+        $this->assertFalse($service->isPublicIp('10.0.0.5'));
+        $this->assertFalse($service->isPublicIp('169.254.169.254'));
+        $this->assertFalse($service->isPublicIp('192.168.1.10'));
+        $this->assertTrue($service->isPublicIp('16.179.135.239'));
+        $this->assertTrue($service->isPublicIp('2400:8901::2000:43ff:fe32:bc1'));
+
+        // 4. Revoke triggers HMAC-SHA256 POST /_px/license-sync (even WITHOUT any VpnServer row!)
+        // Simulate HTTPS domain failing (502) and direct HTTP IP succeeding (202 Accepted)
+        $receivedIpHit = false;
+        $verifiedHmac = false;
+
+        Http::fake([
+            'https://aws.dzulfikrialifajri.biz.id/_px/license-sync' => Http::response(['ok' => false], 502),
+            'http://16.179.135.239/_px/license-sync' => function ($request) use ($pushSecret, &$receivedIpHit, &$verifiedHmac) {
+                $receivedIpHit = true;
+                $ts = (string) $request->header('X-PanelXray-Timestamp')[0];
+                $sig = (string) $request->header('X-PanelXray-Signature')[0];
+                $body = (string) $request->body();
+                $expected = hash_hmac('sha256', $ts . "\n" . $body, $pushSecret);
+                $verifiedHmac = hash_equals($expected, $sig);
+                return Http::response(['ok' => true, 'queued' => true], 202);
+            },
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.status', $license->id), [
+                'status' => 'revoked',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertTrue($receivedIpHit);
+        $this->assertTrue($verifiedHmac);
+
+        $license->refresh();
+        $this->assertSame('ok', $license->last_push_status);
+        $this->assertNotNull($license->last_push_sync_at);
+
+        // 5. Manual Push Sync button works and Admin UI renders Push Ready badge
+        $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.push-sync', $license->id))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'licenses']))
+            ->assertOk()
+            ->assertSee('Push Ready')
+            ->assertSee('aws.dzulfikrialifajri.biz.id');
+    }
 }
