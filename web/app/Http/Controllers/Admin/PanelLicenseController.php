@@ -201,8 +201,8 @@ class PanelLicenseController extends Controller
         }
 
         return back()->with(
-            'warning',
-            "Push-sync untuk {$license->license_key} belum tersambung: " . ($push['detail'] ?? 'Target belum siap; cron 1-menit tetap aktif.')
+            'error',
+            "Push-sync untuk {$license->license_key} gagal tersambung: " . ($push['detail'] ?? 'Target belum siap; cron 1-menit tetap aktif.')
         );
     }
 
