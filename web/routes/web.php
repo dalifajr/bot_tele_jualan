@@ -511,6 +511,23 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::delete('/{id}', [\App\Http\Controllers\Admin\VpnAccountController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });
 
+        // PanelXray Installer License & Encrypted Release Key Server (Opsi P2)
+        Route::prefix('panel-licenses')->name('panel-licenses.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'store'])->name('store');
+            Route::post('/{id}/extend', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'extend'])->whereNumber('id')->name('extend');
+            Route::post('/{id}/status', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'updateStatus'])->whereNumber('id')->name('status');
+            Route::post('/{id}/reset-binding', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'resetBinding'])->whereNumber('id')->name('reset-binding');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'destroy'])->whereNumber('id')->name('destroy');
+
+            Route::post('/releases', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'storeRelease'])->name('releases.store');
+            Route::post('/releases/{id}/activate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'activateRelease'])->whereNumber('id')->name('releases.activate');
+            Route::delete('/releases/{id}', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'destroyRelease'])->whereNumber('id')->name('releases.destroy');
+
+            Route::post('/keys/generate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'generateKeys'])->name('keys.generate');
+            Route::post('/trace-watermark', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'traceWatermark'])->name('trace-watermark');
+        });
+
         Route::get('/security/firewall', [\App\Http\Controllers\Admin\FirewallController::class, 'index'])->name('security.firewall');
         Route::post('/security/firewall', [\App\Http\Controllers\Admin\FirewallController::class, 'store'])->name('security.firewall.store');
         Route::post('/security/firewall/{id}/toggle', [\App\Http\Controllers\Admin\FirewallController::class, 'toggle'])->name('security.firewall.toggle');

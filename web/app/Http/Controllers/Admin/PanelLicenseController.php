@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\PanelLicense;
+use App\Models\PanelRelease;
+use App\Models\User;
+use App\Services\PanelLicense\PanelLicenseCryptoService;
+use App\Services\PanelLicense\PanelLicenseService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class PanelLicenseController extends Controller
+{
+    public function __construct(
+        protected PanelLicenseService $licenseService,
+        protected PanelLicenseCryptoService $crypto
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $tab = in_array($request->query('tab'), ['licenses', 'releases', 'security'], true)
+            ? (string) $request->query('tab')
+            : 'licenses';
+
+        $search = trim((string) $request->query('q', ''));
+        $statusFilter = trim((string) $request->query('status', ''));
+
+        $licenses = PanelLicense::with(['user', 'logs' => fn ($q) => $q->limit(8)])
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('label', 'like', "%{$search}%")
+                        ->orWhere('license_key', 'like', "%{$search}%")
+                        ->orWhere('allowed_ip', 'like', "%{$search}%")
+                        ->orWhere('watermark_code', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($statusFilter, ['active', 'suspended', 'revoked'], true), fn ($q) => $q->where('status', $statusFilter))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $installCommands = [];
+        foreach ($licenses as $lic) {
+            $installCommands[$lic->id] = $this->licenseService->buildInstallCommand($lic);
+        }
+
+        $releases = PanelRelease::orderByDesc('is_active')
+            ->orderByDesc('released_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $users = User::select('id', 'full_name', 'username', 'email')
+            ->orderBy('full_name')
+            ->limit(100)
+            ->get();
+
+        $stats = [
+            'total' => PanelLicense::count(),
+            'active' => PanelLicense::where('status', 'active')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->count(),
+            'revoked' => PanelLicense::whereIn('status', ['suspended', 'revoked'])->count(),
+            'releases' => $releases->count(),
+            'active_version' => optional($releases->firstWhere('is_active', true))->version,
+        ];
+
+        $hasKeys = $this->crypto->hasKeys();
+        $publicKeyPem = $hasKeys ? $this->crypto->getPublicKeyPem() : '';
+
+        return view('admin.panel_licenses.index', [
+            'tab' => $tab,
+            'search' => $search,
+            'statusFilter' => $statusFilter,
+            'licenses' => $licenses,
+            'installCommands' => $installCommands,
+            'releases' => $releases,
+            'users' => $users,
+            'stats' => $stats,
+            'hasKeys' => $hasKeys,
+            'publicKeyPem' => $publicKeyPem,
+            'traceResult' => session('trace_result'),
+            'traceQuery' => session('trace_query'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'max:120'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'allowed_ip' => ['nullable', 'ip'],
+            'duration_mode' => ['required', 'in:days,lifetime'],
+            'duration_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'max_ip_changes' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'max_installs' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if ($validated['duration_mode'] === 'lifetime') {
+            $validated['duration_days'] = null;
+        } else {
+            $validated['duration_days'] = max(1, (int) ($validated['duration_days'] ?? 30));
+        }
+
+        $license = $this->licenseService->createLicense($validated);
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'licenses'])
+            ->with('success', "Lisensi {$license->license_key} ({$license->label}) berhasil dibuat. Watermark: {$license->watermark_code}");
+    }
+
+    public function extend(Request $request, int $id): RedirectResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'mode' => ['required', 'in:add_days,lifetime'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+        ]);
+
+        if ($validated['mode'] === 'lifetime') {
+            $license->expires_at = null;
+        } else {
+            $days = max(1, (int) ($validated['days'] ?? 30));
+            $base = ($license->expires_at && $license->expires_at->isFuture()) ? $license->expires_at : now();
+            $license->expires_at = $base->copy()->addDays($days)->endOfDay();
+        }
+
+        if ($license->status === PanelLicense::STATUS_SUSPENDED) {
+            $license->status = PanelLicense::STATUS_ACTIVE;
+        }
+        $license->save();
+
+        return back()->with('success', "Masa aktif lisensi {$license->license_key} berhasil diperbarui.");
+    }
+
+    public function updateStatus(Request $request, int $id): RedirectResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'status' => ['required', 'in:active,suspended,revoked'],
+        ]);
+
+        $license->status = $validated['status'];
+        $license->save();
+
+        return back()->with('success', "Status lisensi {$license->license_key} diubah menjadi {$license->status}.");
+    }
+
+    public function resetBinding(Request $request, int $id): RedirectResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'new_ip' => ['nullable', 'ip'],
+            'count_quota' => ['nullable', 'boolean'],
+        ]);
+
+        $this->licenseService->resetBinding(
+            $license,
+            (bool) ($validated['count_quota'] ?? false),
+            $validated['new_ip'] ?? null
+        );
+
+        return back()->with('success', "Ikatan IP & Machine ID untuk {$license->license_key} berhasil direset.");
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $key = $license->license_key;
+        $license->delete();
+
+        return back()->with('success', "Lisensi {$key} berhasil dihapus permanen.");
+    }
+
+    public function storeRelease(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'version' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'download_url' => ['required', 'url', 'max:500'],
+            'enc_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-fA-F0-9]{64}$/'],
+            'plain_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-fA-F0-9]{64}$/'],
+            'aes_key' => ['required', 'string', 'min:32', 'max:128'],
+            'changelog' => ['nullable', 'string', 'max:2000'],
+            'set_active' => ['nullable', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            $setActive = (bool) ($validated['set_active'] ?? true);
+            if ($setActive) {
+                PanelRelease::query()->update(['is_active' => false]);
+            }
+
+            $release = PanelRelease::firstOrNew(['version' => trim($validated['version'])]);
+            $release->download_url = trim($validated['download_url']);
+            $release->enc_sha256 = strtolower(trim($validated['enc_sha256']));
+            $release->plain_sha256 = strtolower(trim($validated['plain_sha256']));
+            $release->setPlainAesKey(trim($validated['aes_key']));
+            $release->is_active = $setActive;
+            $release->changelog = isset($validated['changelog']) ? trim((string) $validated['changelog']) : null;
+            $release->released_at = $release->released_at ?? now();
+            $release->save();
+        });
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'releases'])
+            ->with('success', "Rilis terenkripsi {$validated['version']} berhasil disimpan.");
+    }
+
+    public function activateRelease(int $id): RedirectResponse
+    {
+        $release = PanelRelease::findOrFail($id);
+
+        DB::transaction(function () use ($release) {
+            PanelRelease::query()->update(['is_active' => false]);
+            $release->is_active = true;
+            $release->save();
+        });
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'releases'])
+            ->with('success', "Rilis aktif dialihkan ke {$release->version}.");
+    }
+
+    public function destroyRelease(int $id): RedirectResponse
+    {
+        $release = PanelRelease::findOrFail($id);
+        $ver = $release->version;
+        $release->delete();
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'releases'])
+            ->with('success', "Rilis {$ver} berhasil dihapus.");
+    }
+
+    public function generateKeys(): RedirectResponse
+    {
+        $this->crypto->generateKeyPair(true);
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'security'])
+            ->with('success', 'Pasangan kunci ECDSA P-256 baru berhasil dibuat dan disimpan terenkripsi.');
+    }
+
+    public function traceWatermark(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'snippet' => ['nullable', 'string', 'max:50000'],
+            'leak_file' => ['nullable', 'file', 'max:2048'],
+        ]);
+
+        $content = (string) ($validated['snippet'] ?? '');
+        if ($request->hasFile('leak_file')) {
+            $fileContent = @file_get_contents($request->file('leak_file')->getRealPath());
+            if (is_string($fileContent)) {
+                $content .= "\n" . $fileContent;
+            }
+        }
+
+        if (trim($content) === '') {
+            return redirect()
+                ->route('admin.panel-licenses.index', ['tab' => 'security'])
+                ->with('error', 'Masukkan kode watermark, potongan script, atau unggah file bocoran terlebih dahulu.');
+        }
+
+        $result = $this->licenseService->traceWatermark($content);
+        if (!$result) {
+            return redirect()
+                ->route('admin.panel-licenses.index', ['tab' => 'security'])
+                ->with('error', 'Tidak ditemukan kode watermark PXR-WM-XXXXXXXXXXXX yang cocok dengan lisensi mana pun.');
+        }
+
+        /** @var PanelLicense $lic */
+        $lic = $result['license'];
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'security'])
+            ->with('trace_query', $result['code'])
+            ->with('trace_result', [
+                'id' => $lic->id,
+                'code' => $result['code'],
+                'license_key' => $lic->license_key,
+                'label' => $lic->label,
+                'status' => $lic->status,
+                'allowed_ip' => $lic->allowed_ip,
+                'last_ip' => $lic->last_ip,
+                'owner' => $lic->user ? ($lic->user->full_name ?: $lic->user->username ?: $lic->user->email) : 'Manual / Tanpa User',
+            ])
+            ->with('success', "Sumber kebocoran terdeteksi! Watermark {$result['code']} milik lisensi {$lic->license_key} ({$lic->label}).");
+    }
+}
