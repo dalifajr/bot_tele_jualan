@@ -299,7 +299,7 @@
                                     <h6 class="mb-0 fw-bold text-primary">{{ __('Protokol:') }} {{ strtoupper($vpn->protocol) }} ({{ $vpn->username }})</h6>
                                     <span class="badge {{ $vpn->status === 'active' ? 'bg-success text-white' : ($vpn->status === 'suspended' ? 'bg-warning text-dark' : 'bg-danger text-white') }} rounded-pill px-2.5">{{ ucfirst($vpn->status) }}</span>
                                 </div>
-                                @if($vpn->protocol !== 'ssh' && !$vpn->isAdminSuspended())
+                                @if($vpn->status === 'active' && $vpn->protocol !== 'ssh' && !$vpn->isAdminSuspended())
                                 <button type="button"
                                         class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold btn-order-vpn-qr"
                                         data-title="{{ strtoupper($vpn->protocol) }} — {{ $vpn->username }}"
@@ -350,7 +350,24 @@
                                     </div>
                                 @endif
 
-                                @if($vpn->protocol === 'ssh')
+                                @if($vpn->status === 'failed')
+                                    <div class="alert alert-danger border-0 py-3 px-3 small mb-0" style="border-radius: 12px;">
+                                        <div class="fw-bold mb-1"><i class="fas fa-circle-exclamation me-1"></i>{{ __('Pembuatan Akun VPN Gagal di Server') }}</div>
+                                        <div class="text-body-secondary mb-2">{{ __('Pembayaran Anda sudah tercatat aman, namun provisioning akun pada server VPN mengalami kendala. Silakan hubungi admin untuk provisioning ulang atau penggantian username.') }}</div>
+                                        @if($vpn->last_error)
+                                            <div class="p-2 rounded-3 bg-white bg-opacity-75 border font-monospace text-danger text-break mb-2" style="font-size: 0.78rem;">{{ \App\Services\VpnService::sanitizeErrorMessage($vpn->last_error) }}</div>
+                                        @endif
+                                        @if($orderDefaultAdminId)
+                                            <a href="{{ route('chat.index', ['contact_id' => $orderDefaultAdminId]) }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">
+                                                <i class="fas fa-comments me-1"></i>{{ __('Hubungi Admin via Chat') }}
+                                            </a>
+                                        @endif
+                                    </div>
+                                @elseif($vpn->status === 'provisioning')
+                                    <div class="alert alert-info border-0 py-2.5 px-3 small mb-0" style="border-radius: 12px;">
+                                        <i class="fas fa-spinner fa-spin me-1"></i>{{ __('Akun VPN sedang diproses di server. Muat ulang halaman beberapa saat lagi.') }}
+                                    </div>
+                                @elseif($vpn->protocol === 'ssh')
                                     @php
                                         $sshInfo = is_array($vpn->config_payload['ssh_info'] ?? null) ? $vpn->config_payload['ssh_info'] : [];
                                         $sshHost = $sshInfo['host'] ?? $vpn->display_domain ?? '-';

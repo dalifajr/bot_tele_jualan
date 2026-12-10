@@ -359,12 +359,18 @@ class VpnService
                 'last_error' => null,
             ])->save();
         } else {
-            $err = (string) ($res['message'] ?? $res['output'] ?? 'Provisioning failed');
+            $rawErr = (string) ($res['message'] ?? $res['output'] ?? 'Provisioning failed');
+            $cleanErr = self::sanitizeErrorMessage($rawErr);
+            $existingLink = (string) ($account->config_link ?? '');
+            $nextConfigLink = ($existingLink === '' || str_starts_with($existingLink, 'Failed:'))
+                ? ('Failed: ' . $cleanErr)
+                : $existingLink;
+
             $account->forceFill([
                 'vpn_server_id' => $server->exists ? $server->id : $account->vpn_server_id,
                 'status' => 'failed',
-                'last_error' => Str::limit($err, 1000),
-                'config_link' => $account->config_link ?: ('Failed: ' . $err),
+                'last_error' => Str::limit($cleanErr, 1000),
+                'config_link' => $nextConfigLink,
             ])->save();
         }
 
@@ -538,7 +544,7 @@ class VpnService
 
             $account->forceFill($update)->save();
         } else {
-            $account->forceFill(['last_error' => Str::limit((string) ($res['message'] ?? 'Update info failed'), 1000)])->save();
+            $account->forceFill(['last_error' => Str::limit(self::sanitizeErrorMessage((string) ($res['message'] ?? 'Update info failed')), 1000)])->save();
         }
 
         return $res;
@@ -685,8 +691,20 @@ class VpnService
             return ['success' => true, 'message' => __('Akun VPN berhasil dihapus permanen.')];
         }
 
-        $account->forceFill(['last_error' => Str::limit((string) ($res['message'] ?? 'Delete failed'), 1000)])->save();
+        $account->forceFill(['last_error' => Str::limit(self::sanitizeErrorMessage((string) ($res['message'] ?? 'Delete failed')), 1000)])->save();
         return $res;
+    }
+
+    public static function sanitizeErrorMessage(string $raw): string
+    {
+        $clean = preg_replace('/\x1B(?:[@-Z\\\\-_]|\[[0-?]*[ -\/]*[@-~])/', '', $raw) ?? $raw;
+        $clean = str_replace(["\r", "\0"], '', $clean);
+        $clean = preg_replace('/[-=─━┌┐└┘│]{4,}/u', ' ', $clean) ?? $clean;
+        $clean = preg_replace('/PILIH KONFIGURASI CUSTOM SNI/i', ' ', $clean) ?? $clean;
+        $clean = preg_replace('/\b[1-7]\)\s*(?:support\.zoom\.us|live\.iflix\.com|Tanpa konfigurasi|ava\.game\.naver\.com|df\.game\.naver\.com|plus-store\.game\.naver\.com|api24-normal-alisg\.tiktokv\.com)(?:\s*\([^)]*\))?/i', ' ', $clean) ?? $clean;
+        $clean = trim(preg_replace('/\s+/', ' ', $clean) ?? $clean);
+
+        return $clean !== '' ? $clean : 'Provisioning failed';
     }
 
     public function syncAccountFromPanel(VpnAccount $account): array
