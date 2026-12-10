@@ -79,6 +79,16 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold px-4 py-3 d-flex align-items-center gap-1" id="google-oidc-tab" data-bs-toggle="tab" data-bs-target="#google-oidc" type="button" role="tab" onclick="switchSettingsTab('google-oidc', event)">
+                    <i class="fab fa-google me-1 text-danger"></i>{{ __('Sign in with Google') }}
+                    @if(($googleOidcSummary['effective_mode'] ?? '') === 'active')
+                        <span class="badge bg-success rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('AKTIF') }}</span>
+                    @elseif(($googleOidcSummary['effective_mode'] ?? '') === 'misconfigured')
+                        <span class="badge bg-danger rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('BELUM LENGKAP') }}</span>
+                    @endif
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link fw-bold px-4 py-3" id="utils-tab" data-bs-toggle="tab" data-bs-target="#utils" type="button" role="tab" onclick="switchSettingsTab('utils', event)">
                     <i class="fas fa-tools me-2"></i>{{ __('Utilitas') }}
                 </button>
@@ -865,6 +875,229 @@
                     </div>
                 </div>
             </div>
+
+            {{-- TAB: SIGN IN WITH GOOGLE (OAUTH 2.0 / OIDC) --}}
+            <div class="tab-pane fade" id="google-oidc" role="tabpanel">
+                @php
+                    $gSum = $googleOidcSummary ?? [];
+                    $gMode = $gSum['effective_mode'] ?? 'disabled';
+                    $gSourceLabel = match($gSum['source'] ?? 'none') {
+                        'database' => __('Database (Admin Web)'),
+                        'database+env' => __('Database (override) + web/.env'),
+                        'env' => __('web/.env'),
+                        default => __('Belum dikonfigurasi'),
+                    };
+                @endphp
+
+                @if($gMode === 'active')
+                    <div class="alert alert-success border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                                <i class="fab fa-google text-success fs-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-success">{{ __('SIGN IN WITH GOOGLE (OIDC) AKTIF') }}</h6>
+                                <small class="text-secondary">{{ __('Tombol Login & Daftar dengan Google tampil di halaman masuk dan halaman Profil. Sumber:') }} <strong>{{ $gSourceLabel }}</strong></small>
+                            </div>
+                        </div>
+                        <span class="badge bg-success px-3 py-2 rounded-pill fw-bold">{{ __('AKTIF') }}</span>
+                    </div>
+                @elseif($gMode === 'misconfigured')
+                    <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                                <i class="fas fa-exclamation-triangle text-danger fs-5"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-danger">{{ __('GOOGLE OAUTH DIAKTIFKAN TETAPI KREDENSIAL BELUM LENGKAP') }}</h6>
+                                <small class="text-secondary">{{ __('Isi Client ID dan Client Secret dari Google Cloud Console di bawah agar tombol Google dapat berfungsi.') }}</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-danger px-3 py-2 rounded-pill fw-bold">{{ __('PERLU KONFIGURASI') }}</span>
+                    </div>
+                @else
+                    <div class="alert alert-info border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                                <i class="fab fa-google text-primary fs-5"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-primary">{{ __('SIGN IN WITH GOOGLE NONAKTIF') }}</h6>
+                                <small class="text-secondary">{{ __('Isi kredensial OAuth 2.0 Web Client dari Google Cloud Console lalu aktifkan toggle di bawah untuk menampilkan tombol Google.') }}</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-secondary px-3 py-2 rounded-pill fw-bold">{{ __('NONAKTIF') }}</span>
+                    </div>
+                @endif
+
+                {{-- Panduan Salin URI untuk Google Cloud Console --}}
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-1"><i class="fas fa-cloud text-primary me-2"></i>{{ __('URL Wajib di Google Cloud Console (Credentials → OAuth 2.0 Web Client)') }}</h6>
+                        <p class="small text-muted mb-3">{{ __('Salin persis kedua nilai berikut ke bagian Authorized JavaScript origins & Authorized redirect URIs pada OAuth Client Anda di console.cloud.google.com.') }}</p>
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label small fw-bold text-secondary mb-1">{{ __('Authorized Redirect URI') }}</label>
+                                <div class="input-group">
+                                    <input type="text" id="googleCopyRedirectUri" class="form-control font-monospace small" value="{{ $gSum['redirect_uri_effective'] ?? route('auth.google.oidc.callback') }}" readonly>
+                                    <button type="button" class="btn btn-outline-primary fw-semibold" onclick="copyListenerValue('googleCopyRedirectUri', 'Google Redirect URI')">
+                                        <i class="fas fa-copy me-1"></i>{{ __('Salin') }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold text-secondary mb-1">{{ __('Authorized JavaScript Origin') }}</label>
+                                <div class="input-group">
+                                    <input type="text" id="googleCopyOrigin" class="form-control font-monospace small" value="{{ $gSum['authorized_origin'] ?? url('/') }}" readonly>
+                                    <button type="button" class="btn btn-outline-primary fw-semibold" onclick="copyListenerValue('googleCopyOrigin', 'Google Origin')">
+                                        <i class="fas fa-copy me-1"></i>{{ __('Salin') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Form Konfigurasi Sign in with Google (OIDC) --}}
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-1"><i class="fab fa-google text-danger me-2"></i>{{ __('Pengaturan Sign in with Google (OAuth 2.0 / OIDC)') }}</h5>
+                        <p class="small text-muted mb-4">{{ __('Kredensial Client Secret dienkripsi otomatis dengan Laravel Crypt sebelum disimpan ke database.') }}</p>
+
+                        <form action="{{ route('admin.settings.google-oidc.update') }}" method="POST">
+                            @csrf
+                            <div class="p-3 rounded-4 border mb-4 d-flex align-items-center justify-content-between gap-3" style="background: var(--surface-container-low);">
+                                <label class="form-check-label fw-bold small flex-grow-1 mb-0" for="toggleGoogleOidcEnabled" style="cursor: pointer;">
+                                    {{ __('Aktifkan Sign in with Google') }}
+                                    <small class="text-muted fw-normal d-block mt-0.5">{{ __('Menampilkan tombol "Lanjutkan dengan Google" di halaman Login, Daftar, dan menu Akun Tertaut di Profil.') }}</small>
+                                </label>
+                                <div class="form-check form-switch m-0 flex-shrink-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="toggleGoogleOidcEnabled" name="enabled" value="1" {{ old('enabled', ($gSum['enabled'] ?? false) ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">{{ __('Google Client ID') }}</label>
+                                    <input type="text" name="client_id" class="form-control font-monospace small" value="{{ old('client_id', $gSum['client_id'] ?? '') }}" placeholder="1234567890-xxxx.apps.googleusercontent.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small d-flex align-items-center justify-content-between">
+                                        <span>{{ __('Google Client Secret') }}</span>
+                                        @if($gSum['has_client_secret'] ?? false)
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">
+                                                {{ __('Tersimpan') }} ({{ $gSum['client_secret_source'] }})
+                                            </span>
+                                        @endif
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" id="googleClientSecretInput" name="client_secret" class="form-control font-monospace small" autocomplete="new-password" placeholder="{{ ($gSum['has_client_secret'] ?? false) ? __('Biarkan kosong untuk mempertahankan secret saat ini...') : __('Masukkan Client Secret (GOCSPX-...)') }}">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="toggleSecretVisibility('googleClientSecretInput', 'googleSecretEyeIcon')" title="{{ __('Tampilkan / Sembunyikan') }}">
+                                            <i class="fas fa-eye" id="googleSecretEyeIcon"></i>
+                                        </button>
+                                    </div>
+                                    @if($gSum['has_db_secret'] ?? false)
+                                        <div class="form-check mt-1.5">
+                                            <input class="form-check-input" type="checkbox" id="chkClearGoogleSecret" name="clear_db_secret" value="1">
+                                            <label class="form-check-label small text-danger" for="chkClearGoogleSecret">{{ __('Hapus Client Secret dari database (fallback ke web/.env)') }}</label>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-7">
+                                    <label class="form-label fw-bold small">{{ __('Redirect URI Override (Opsional)') }}</label>
+                                    <input type="url" name="redirect_uri" class="form-control font-monospace small" value="{{ old('redirect_uri', $gSum['redirect_uri_configured'] ?? '') }}" placeholder="{{ $gSum['default_redirect_uri'] ?? route('auth.google.oidc.callback') }}">
+                                    <small class="text-muted">{{ __('Kosongkan untuk memakai URL callback otomatis berdasarkan domain aktif.') }}</small>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-bold small">{{ __('OIDC Scopes') }}</label>
+                                    <input type="text" name="scopes" class="form-control font-monospace small" value="{{ old('scopes', $gSum['scopes'] ?? 'openid email profile') }}" placeholder="openid email profile">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">{{ __('Kebijakan Jika Email Google Sama dengan Akun Lama') }}</label>
+                                @php $currentEmailPolicy = old('existing_email_policy', $gSum['existing_email_policy'] ?? 'require_manual_link'); @endphp
+                                <select name="existing_email_policy" class="form-select">
+                                    <option value="require_manual_link" {{ $currentEmailPolicy === 'require_manual_link' ? 'selected' : '' }}>
+                                        {{ __('Wajib Tautkan Manual di Profil (Direkomendasikan — Anti Pre-Account Takeover)') }}
+                                    </option>
+                                    <option value="auto_link_customer" {{ $currentEmailPolicy === 'auto_link_customer' ? 'selected' : '' }}>
+                                        {{ __('Auto-Link Khusus Customer (Email Terverifikasi Google; Admin & Seller Tetap Manual)') }}
+                                    </option>
+                                </select>
+                                <small class="text-muted d-block mt-1">{{ __('Untuk keamanan, akun Admin dan Seller selalu wajib menautkan Google secara manual dari dalam halaman Profil.') }}</small>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-4 border h-100 d-flex align-items-center justify-content-between gap-2">
+                                        <label class="form-check-label fw-bold small flex-grow-1 mb-0" for="toggleGoogleAutoRegister" style="cursor: pointer;">
+                                            {{ __('Auto-Register Akun Baru') }}
+                                            <small class="text-muted fw-normal d-block mt-1">{{ __('Buat akun pelanggan baru secara otomatis jika akun Google belum terdaftar (tetap tunduk pada anti-spam IP).') }}</small>
+                                        </label>
+                                        <div class="form-check form-switch m-0 flex-shrink-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="toggleGoogleAutoRegister" name="allow_auto_register" value="1" {{ old('allow_auto_register', ($gSum['allow_auto_register'] ?? true) ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-4 border h-100 d-flex align-items-center justify-content-between gap-2">
+                                        <label class="form-check-label fw-bold small flex-grow-1 mb-0" for="toggleGoogleTotp" style="cursor: pointer;">
+                                            {{ __('Tetap Wajibkan 2FA TOTP') }}
+                                            <small class="text-muted fw-normal d-block mt-1">{{ __('Jika akun mengaktifkan Google Authenticator / Authy, tetap minta kode 6-digit TOTP setelah login Google.') }}</small>
+                                        </label>
+                                        <div class="form-check form-switch m-0 flex-shrink-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="toggleGoogleTotp" name="require_totp_2fa" value="1" {{ old('require_totp_2fa', ($gSum['require_totp_2fa'] ?? true) ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <button type="button" id="btnTestGoogleOidc" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold" onclick="runGoogleOidcTest()">
+                                    <i class="fas fa-stethoscope me-1"></i>{{ __('Tes Koneksi OIDC & JWKS') }}
+                                </button>
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                    <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan Sign in with Google') }}
+                                </button>
+                            </div>
+                        </form>
+
+                        {{-- Hasil Tes Koneksi Live Google --}}
+                        <div id="googleOidcTestResultBox" class="mt-4 {{ session('google_oidc_test_result') ? '' : 'd-none' }}">
+                            @if(session('google_oidc_test_result'))
+                                @php $gtr = session('google_oidc_test_result'); @endphp
+                                <div class="alert {{ !empty($gtr['success']) ? 'alert-success' : 'alert-warning' }} border-0 rounded-4 mb-0">
+                                    <div class="fw-bold mb-2">{{ $gtr['message'] ?? '' }}</div>
+                                    <ul class="mb-0 small ps-3">
+                                        @foreach($gtr['checks'] ?? [] as $chk)
+                                            <li>
+                                                <span class="fw-semibold {{ !empty($chk['ok']) ? 'text-success' : 'text-danger' }}">{{ !empty($chk['ok']) ? '[OK]' : '[GAGAL]' }} {{ $chk['label'] }}:</span>
+                                                {{ $chk['detail'] }}
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
+
+                        @if(($gSum['source'] ?? 'none') === 'database' || ($gSum['source'] ?? 'none') === 'database+env')
+                            <hr class="my-4 opacity-25">
+                            <form action="{{ route('admin.settings.google-oidc.update') }}" method="POST" onsubmit="return confirm(@js(__('Hapus semua override Sign in with Google di database agar kembali mengikuti web/.env?')))">
+                                @csrf
+                                <input type="hidden" name="reset_to_env" value="1">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                    <i class="fas fa-undo me-1"></i>{{ __('Reset Override DB (Gunakan Nilai web/.env)') }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -1035,6 +1268,45 @@
             </div>`;
         } catch (err) {
             box.innerHTML = `<div class="alert alert-danger border-0 rounded-4 mb-0 small">{{ __("Gagal menjalankan tes koneksi OIDC:") }} ${escapeHtml(String(err.message || err))}</div>`;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    async function runGoogleOidcTest() {
+        const btn = document.getElementById('btnTestGoogleOidc');
+        const box = document.getElementById('googleOidcTestResultBox');
+        if (!btn || !box) return;
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>' + @js(__('Menguji koneksi...'));
+        box.classList.remove('d-none');
+        box.innerHTML = '<div class="alert alert-info border-0 rounded-4 mb-0 small"><i class="fas fa-spinner fa-spin me-1"></i>' + @js(__('Menghubungi accounts.google.com & memvalidasi kunci RSA JWKS Google...')) + '</div>';
+
+        try {
+            const resp = await fetch(@js(route('admin.settings.google-oidc.test')), {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @js(csrf_token())
+                }
+            });
+            const data = await resp.json();
+            const checks = Array.isArray(data.checks) ? data.checks : [];
+            const itemsHtml = checks.map(c => {
+                const cls = c.ok ? 'text-success' : 'text-danger';
+                const badge = c.ok ? '[OK]' : '[GAGAL]';
+                return `<li><span class="fw-semibold ${cls}">${badge} ${escapeHtml(String(c.label || ''))}:</span> ${escapeHtml(String(c.detail || ''))}</li>`;
+            }).join('');
+
+            box.innerHTML = `<div class="alert ${data.success ? 'alert-success' : 'alert-warning'} border-0 rounded-4 mb-0">
+                <div class="fw-bold mb-2">${escapeHtml(String(data.message || ''))}</div>
+                <ul class="mb-0 small ps-3">${itemsHtml}</ul>
+            </div>`;
+        } catch (err) {
+            box.innerHTML = `<div class="alert alert-danger border-0 rounded-4 mb-0 small">` + @js(__('Gagal menjalankan tes koneksi Google OIDC:')) + ` ${escapeHtml(String(err.message || err))}</div>`;
         } finally {
             btn.disabled = false;
             btn.innerHTML = origHtml;

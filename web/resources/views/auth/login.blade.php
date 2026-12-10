@@ -179,6 +179,11 @@
                 const tg = window.Telegram.WebApp;
                 tg.ready();
                 if (tg.initData) {
+                    // Google blocks OAuth 2.0 inside embedded WebViews (403 disallowed_useragent)
+                    document.querySelectorAll('.js-google-oauth-wrap').forEach(function(el) {
+                        el.classList.add('d-none');
+                    });
+
                     const now = Date.now();
                     let state = { count: 0, ts: now };
                     try {
@@ -370,20 +375,32 @@
                   <span class="position-absolute top-50 start-50 translate-middle bg-body px-3 small text-secondary fw-semibold" style="font-size: 0.75rem;">{{ __('ATAU') }}</span>
               </div>
 
-              @if($telegramOidcEnabled ?? false)
-                  <div class="d-grid gap-2">
-                      <a href="{{ route('auth.telegram.oidc.redirect') }}" class="m3-auth-tg-btn py-2.5 w-100 fw-bold text-decoration-none d-inline-flex align-items-center justify-content-center">
-                          <i class="fab fa-telegram fs-5 me-1.5"></i>{{ __('Sign in with Telegram') }}
+              <div class="d-grid gap-2">
+              @if($googleOidcEnabled ?? false)
+                  <div class="js-google-oauth-wrap d-grid">
+                      <a href="{{ route('auth.google.oidc.redirect') }}" class="m3-auth-google-btn py-2.5 w-100 fw-bold text-decoration-none">
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                              <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                              <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                              <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                              <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                          </svg>
+                          <span>{{ __('Lanjutkan dengan Google') }}</span>
                       </a>
-                      @if($telegramShowLegacyFallback ?? false)
-                          <form action="{{ route('auth.telegram.request') }}" method="POST" class="text-center">
-                              @csrf
-                              <button type="submit" class="btn btn-link btn-sm text-secondary text-decoration-none p-0" style="font-size: 0.78rem;">
-                                  <i class="fas fa-robot me-1"></i>{{ __('Atau masuk via Bot Telegram') }}
-                              </button>
-                          </form>
-                      @endif
                   </div>
+              @endif
+              @if($telegramOidcEnabled ?? false)
+                  <a href="{{ route('auth.telegram.oidc.redirect') }}" class="m3-auth-tg-btn py-2.5 w-100 fw-bold text-decoration-none d-inline-flex align-items-center justify-content-center">
+                      <i class="fab fa-telegram fs-5 me-1.5"></i>{{ __('Sign in with Telegram') }}
+                  </a>
+                  @if($telegramShowLegacyFallback ?? false)
+                      <form action="{{ route('auth.telegram.request') }}" method="POST" class="text-center">
+                          @csrf
+                          <button type="submit" class="btn btn-link btn-sm text-secondary text-decoration-none p-0" style="font-size: 0.78rem;">
+                              <i class="fas fa-robot me-1"></i>{{ __('Atau masuk via Bot Telegram') }}
+                          </button>
+                      </form>
+                  @endif
               @else
                   <form action="{{ route('auth.telegram.request') }}" method="POST" class="d-grid">
                       @csrf
@@ -392,6 +409,7 @@
                       </button>
                   </form>
               @endif
+              </div>
           </div>
 
           {{-- TAB DAFTAR (REGISTER) --}}
@@ -457,6 +475,26 @@
                       <i class="fas fa-user-plus ms-1"></i>
                   </button>
               </form>
+
+              @if($googleOidcEnabled ?? false)
+              <div class="js-google-oauth-wrap">
+                  <div class="position-relative my-3 text-center">
+                      <hr class="text-secondary opacity-25 m-0">
+                      <span class="position-absolute top-50 start-50 translate-middle bg-body px-3 small text-secondary fw-semibold" style="font-size: 0.75rem;">{{ __('ATAU DAFTAR CEPAT') }}</span>
+                  </div>
+                  <div class="d-grid">
+                      <a href="{{ route('auth.google.oidc.redirect') }}" class="m3-auth-google-btn py-2.5 w-100 fw-bold text-decoration-none">
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                              <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                              <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                              <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                              <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                          </svg>
+                          <span>{{ __('Daftar / Masuk dengan Google') }}</span>
+                      </a>
+                  </div>
+              </div>
+              @endif
           </div>
       </div>
 

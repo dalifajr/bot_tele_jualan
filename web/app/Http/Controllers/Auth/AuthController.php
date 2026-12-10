@@ -37,6 +37,7 @@ class AuthController extends Controller
         $telegramOidc = app(\App\Services\TelegramOidcService::class);
         $telegramOidcEnabled = $telegramOidc->shouldUseOidc();
         $telegramShowLegacyFallback = $telegramOidc->shouldShowLegacyFallback();
+        $googleOidcEnabled = app(\App\Services\GoogleOidcService::class)->isActive();
 
         return view('auth.login', compact(
             'todayVisitors',
@@ -45,7 +46,8 @@ class AuthController extends Controller
             'maintenanceMessage',
             'companyName',
             'telegramOidcEnabled',
-            'telegramShowLegacyFallback'
+            'telegramShowLegacyFallback',
+            'googleOidcEnabled'
         ));
     }
 
@@ -482,12 +484,14 @@ class AuthController extends Controller
         $remember = $request->session()->get('2fa_remember', false);
         $loginBrowser = $request->session()->get('2fa_login_browser');
         $telegramWelcome = (bool) $request->session()->get('2fa_telegram_welcome', false);
+        $socialWelcomeProvider = $request->session()->get('2fa_social_welcome_provider');
         $request->session()->forget([
             '2fa_user_id',
             '2fa_remember',
             '2fa_totp_only',
             '2fa_login_browser',
             '2fa_telegram_welcome',
+            '2fa_social_welcome_provider',
         ]);
         Auth::login($user, $remember);
 
@@ -499,6 +503,8 @@ class AuthController extends Controller
         $request->session()->regenerate();
         if ($telegramWelcome) {
             $request->session()->flash('show_telegram_welcome_modal', true);
+        } elseif (in_array($socialWelcomeProvider, ['google', 'telegram'], true)) {
+            $request->session()->flash('show_social_welcome_modal', $socialWelcomeProvider);
         }
 
         $redirect = redirect()->intended(route('dashboard'));

@@ -45,6 +45,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'telegram_id' => 'integer',
+        'email_verified_at' => 'datetime',
         'is_suspended' => 'boolean',
         'allowed_tools' => 'array',
         'two_factor_enabled' => 'boolean',
@@ -64,6 +65,22 @@ class User extends Authenticatable
     {
         return ($this->totp_enabled && !empty($this->totp_secret))
             || ($this->two_factor_enabled && !empty($this->telegram_id));
+    }
+
+    /**
+     * Ensure the user retains at least one working sign-in method before unlinking a social provider.
+     */
+    public function hasAlternativeLoginMethod(string $excludingProvider): bool
+    {
+        if ($this->has_custom_password) {
+            return true;
+        }
+
+        return match ($excludingProvider) {
+            'telegram' => !empty($this->google_id),
+            'google' => !empty($this->telegram_id),
+            default => false,
+        };
     }
 
     public function userSessions()

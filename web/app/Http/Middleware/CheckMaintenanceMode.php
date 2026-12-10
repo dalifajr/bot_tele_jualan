@@ -48,8 +48,9 @@ class CheckMaintenanceMode
             return $next($request);
         }
 
-        // Allow telegram auth endpoints to process login (AuthController/TelegramAuthController will handle non-admin)
-        if ($request->routeIs('auth.telegram.*') || $request->is('auth/telegram/*')) {
+        // Allow telegram & google OAuth endpoints to process login (controllers handle non-admin maintenance blocking)
+        if ($request->routeIs('auth.telegram.*') || $request->is('auth/telegram/*') ||
+            $request->routeIs('auth.google.*') || $request->is('auth/google/*')) {
             return $next($request);
         }
 

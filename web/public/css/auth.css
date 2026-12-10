@@ -388,6 +388,43 @@ html[data-motion="reduced"] .auth-tab-indicator {
   padding: 4px !important;
 }
 
+/* Official Google OAuth Material You Pill Button */
+.m3-auth-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 9999px !important;
+  background-color: var(--surface-container-lowest, #ffffff) !important;
+  color: var(--on-surface, #1d1b20) !important;
+  border: 1px solid var(--outline-variant, #cac4d0) !important;
+  font-size: 0.92rem;
+  line-height: 1.25;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.m3-auth-google-btn:hover {
+  background-color: var(--surface-container-low, #f7f2fa) !important;
+  border-color: var(--primary, #65558f) !important;
+  color: var(--on-surface, #1d1b20) !important;
+}
+
+.m3-auth-google-btn:active {
+  transform: scale(0.99);
+}
+
+[data-bs-theme="dark"] .m3-auth-google-btn {
+  background-color: var(--surface-container-high, #2b2930) !important;
+  color: var(--on-surface, #e6e0e9) !important;
+  border-color: var(--outline-variant, #49454f) !important;
+}
+
+[data-bs-theme="dark"] .m3-auth-google-btn:hover {
+  background-color: var(--surface-container-highest, #36343b) !important;
+  border-color: var(--primary, #d0bcff) !important;
+  color: var(--on-surface, #e6e0e9) !important;
+}
+
 /* Responsive adjustments */
 @media (max-width: 991.98px) {
   .login-wrapper {

@@ -66,26 +66,49 @@
                 </div>
             </div>
 
-            <!-- Right: Telegram Integration Quick Card -->
+            <!-- Right: Connected Accounts Quick Card -->
             <div class="col-lg-4">
-                <div class="m3-data-row-card">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small text-muted fw-semibold d-flex align-items-center gap-1.5">
-                            <i class="fab fa-telegram text-primary"></i> {{ __('Koneksi Telegram') }}
-                        </span>
-                        @if(Auth::user()->telegram_id)
-                            <span class="badge rounded-pill bg-success-subtle text-success px-2 py-0.5" style="font-size: 0.72rem;">
-                                <i class="fas fa-check me-1"></i>{{ __('Terhubung') }}
+                <div class="m3-data-row-card d-flex flex-column gap-2">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-0.5">
+                            <span class="small text-muted fw-semibold d-flex align-items-center gap-1.5">
+                                <i class="fab fa-telegram text-primary"></i> {{ __('Koneksi Telegram') }}
                             </span>
-                        @else
-                            <span class="badge rounded-pill bg-warning-subtle text-warning px-2 py-0.5" style="font-size: 0.72rem;">
-                                <i class="fas fa-exclamation me-1"></i>{{ __('Belum') }}
+                            @if(Auth::user()->telegram_id)
+                                <span class="badge rounded-pill bg-success-subtle text-success px-2 py-0.5" style="font-size: 0.72rem;">
+                                    <i class="fas fa-check me-1"></i>{{ __('Terhubung') }}
+                                </span>
+                            @else
+                                <span class="badge rounded-pill bg-warning-subtle text-warning px-2 py-0.5" style="font-size: 0.72rem;">
+                                    <i class="fas fa-exclamation me-1"></i>{{ __('Belum') }}
+                                </span>
+                            @endif
+                        </div>
+                        <div class="fw-semibold text-body small">
+                            ID: {{ Auth::user()->telegram_id ?: __('Tidak Terhubung') }}
+                        </div>
+                    </div>
+                    @if(($googleOidcEnabled ?? false) || Auth::user()->google_id)
+                    <div class="pt-2 border-top" style="border-color: var(--outline-variant) !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-0.5">
+                            <span class="small text-muted fw-semibold d-flex align-items-center gap-1.5">
+                                <i class="fab fa-google text-danger"></i> {{ __('Akun Google') }}
                             </span>
-                        @endif
+                            @if(Auth::user()->google_id)
+                                <span class="badge rounded-pill bg-success-subtle text-success px-2 py-0.5" style="font-size: 0.72rem;">
+                                    <i class="fas fa-check me-1"></i>{{ __('Terhubung') }}
+                                </span>
+                            @else
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary px-2 py-0.5" style="font-size: 0.72rem;">
+                                    {{ __('Belum') }}
+                                </span>
+                            @endif
+                        </div>
+                        <div class="fw-semibold text-body small text-truncate">
+                            {{ Auth::user()->google_email ?: (Auth::user()->google_id ? __('Tertaut') : __('Tidak Terhubung')) }}
+                        </div>
                     </div>
-                    <div class="fw-semibold text-body fs-6">
-                        ID: {{ Auth::user()->telegram_id ?: __('Tidak Terhubung') }}
-                    </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -100,7 +123,7 @@
             <i class="fas fa-key"></i> {{ __('Sandi & 2FA') }}
         </button>
         <button class="m3-profile-tab-btn" id="tab-telegram-btn" data-bs-toggle="pill" data-bs-target="#tab-telegram" type="button" role="tab">
-            <i class="fab fa-telegram"></i> {{ __('Integrasi Bot') }}
+            <i class="fas fa-link"></i> {{ __('Akun Tertaut') }}
         </button>
         <button class="m3-profile-tab-btn" id="tab-geolokasi-btn" data-bs-toggle="pill" data-bs-target="#tab-geolokasi" type="button" role="tab">
             <i class="fas fa-shield-alt"></i> {{ __('Keamanan IP') }}
@@ -428,55 +451,110 @@
             </div>
         </div>
 
-        <!-- Tab 3: Integrasi Telegram -->
+        <!-- Tab 3: Akun Tertaut (Telegram & Google) -->
         <div class="tab-pane fade" id="tab-telegram" role="tabpanel">
-            <div class="m3-profile-section-card">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                    <i class="fab fa-telegram text-primary fa-lg"></i>
-                    <h5 class="fw-bold mb-0 text-body">{{ __('Kaitan Akun Telegram Bot') }}</h5>
-                </div>
-                <p class="small text-secondary mb-3">
-                    {{ __('Menautkan akun Telegram memungkinkan Anda menerima notifikasi transaksi, lisensi akun otomatis, dan akses obrolan instan.') }}
-                </p>
+            <div class="d-flex flex-column gap-3">
+                <div class="m3-profile-section-card">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="fab fa-telegram text-primary fa-lg"></i>
+                        <h5 class="fw-bold mb-0 text-body">{{ __('Kaitan Akun Telegram Bot') }}</h5>
+                    </div>
+                    <p class="small text-secondary mb-3">
+                        {{ __('Menautkan akun Telegram memungkinkan Anda menerima notifikasi transaksi, lisensi akun otomatis, dan akses obrolan instan.') }}
+                    </p>
 
-                @if(Auth::user()->telegram_id)
-                    <div class="m3-data-row-card mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <i class="fab fa-telegram fa-2x text-primary"></i>
-                            <div>
-                                <div class="fw-bold text-success">{{ __('Akun Telegram Terhubung') }}</div>
-                                <div class="small text-secondary">{{ __('ID Telegram:') }} <strong>{{ Auth::user()->telegram_id }}</strong></div>
+                    @if(Auth::user()->telegram_id)
+                        <div class="m3-data-row-card mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fab fa-telegram fa-2x text-primary"></i>
+                                <div>
+                                    <div class="fw-bold text-success">{{ __('Akun Telegram Terhubung') }}</div>
+                                    <div class="small text-secondary">{{ __('ID Telegram:') }} <strong>{{ Auth::user()->telegram_id }}</strong></div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <form action="{{ route('profile.telegram.unlink') }}" method="POST">
-                        @csrf
-                        <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-semibold" onclick="confirmAction(event, '{{ __('Apakah Anda yakin ingin melepas kaitan akun Telegram Anda?') }}')">
-                            <i class="fas fa-unlink me-1"></i> {{ __('Lepas Kaitan Telegram') }}
-                        </button>
-                    </form>
-                @else
-                    <div class="m3-data-row-card mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
-                            <div>
-                                <div class="fw-bold text-warning">{{ __('Akun Belum Terhubung ke Telegram') }}</div>
-                                <small class="text-secondary">
-                                    @if($telegramOidcEnabled ?? false)
-                                        {{ __('Klik tombol di bawah untuk menautkan akun Telegram secara instan (1 klik) melalui verifikasi resmi Telegram.') }}
-                                    @else
-                                        {{ __('Klik tombol di bawah untuk membuka bot Telegram dan mengaitkan akun secara instan.') }}
-                                    @endif
-                                </small>
+                        <form action="{{ route('profile.telegram.unlink') }}" method="POST">
+                            @csrf
+                            <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-semibold" onclick="confirmAction(event, @js(__('Apakah Anda yakin ingin melepas kaitan akun Telegram Anda?')))">
+                                <i class="fas fa-unlink me-1"></i> {{ __('Lepas Kaitan Telegram') }}
+                            </button>
+                        </form>
+                    @else
+                        <div class="m3-data-row-card mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                                <div>
+                                    <div class="fw-bold text-warning">{{ __('Akun Belum Terhubung ke Telegram') }}</div>
+                                    <small class="text-secondary">
+                                        @if($telegramOidcEnabled ?? false)
+                                            {{ __('Klik tombol di bawah untuk menautkan akun Telegram secara instan (1 klik) melalui verifikasi resmi Telegram.') }}
+                                        @else
+                                            {{ __('Klik tombol di bawah untuk membuka bot Telegram dan mengaitkan akun secara instan.') }}
+                                        @endif
+                                    </small>
+                                </div>
                             </div>
                         </div>
+                        <form action="{{ route('profile.telegram.link') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="fab fa-telegram me-1"></i> {{ __('Tautkan Akun Telegram Sekarang') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+
+                @if(($googleOidcEnabled ?? false) || Auth::user()->google_id)
+                <div class="m3-profile-section-card">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <h5 class="fw-bold mb-0 text-body">{{ __('Kaitan Akun Google') }}</h5>
                     </div>
-                    <form action="{{ route('profile.telegram.link') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
-                            <i class="fab fa-telegram me-1"></i> {{ __('Tautkan Akun Telegram Sekarang') }}
-                        </button>
-                    </form>
+                    <p class="small text-secondary mb-3">
+                        {{ __('Menautkan akun Google memungkinkan Anda masuk 1 klik ke akun ini tanpa harus mengetik kata sandi, sambil tetap menjaga riwayat pesanan dan saldo Anda.') }}
+                    </p>
+
+                    @if(Auth::user()->google_id)
+                        <div class="m3-data-row-card mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fab fa-google fa-2x text-danger"></i>
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-success">{{ __('Akun Google Terhubung') }}</div>
+                                    <div class="small text-secondary text-break">{{ __('Email Google:') }} <strong>{{ Auth::user()->google_email ?: Auth::user()->email }}</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                        <form action="{{ route('profile.google.unlink') }}" method="POST">
+                            @csrf
+                            <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-semibold" onclick="confirmAction(event, @js(__('Apakah Anda yakin ingin melepas kaitan akun Google Anda?')))">
+                                <i class="fas fa-unlink me-1"></i> {{ __('Lepas Kaitan Google') }}
+                            </button>
+                        </form>
+                    @else
+                        <div class="m3-data-row-card mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fab fa-google fa-2x text-secondary opacity-75"></i>
+                                <div>
+                                    <div class="fw-bold text-body">{{ __('Akun Belum Terhubung ke Google') }}</div>
+                                    <small class="text-secondary">
+                                        {{ __('Klik tombol di bawah untuk menautkan akun Google secara aman melalui verifikasi OAuth 2.0 resmi Google.') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <form action="{{ route('profile.google.link') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="fab fa-google me-1"></i> {{ __('Tautkan Akun Google Sekarang') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
                 @endif
             </div>
         </div>

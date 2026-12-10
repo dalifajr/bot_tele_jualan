@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\TelegramLinkToken;
+use App\Services\GoogleOidcService;
 use App\Services\TelegramOidcService;
 use Illuminate\Support\Str;
 
@@ -39,6 +40,7 @@ class ProfileController extends Controller
         $recoveryCodesRemaining = is_array($user->totp_recovery_codes) ? count($user->totp_recovery_codes) : 0;
         $telegramOidc = app(TelegramOidcService::class);
         $telegramOidcEnabled = $telegramOidc->shouldUseOidc() && $telegramOidc->isConfigured();
+        $googleOidcEnabled = app(GoogleOidcService::class)->isActive();
 
         return view('profile', compact(
             'user',
@@ -47,7 +49,8 @@ class ProfileController extends Controller
             'pendingTotpSecret',
             'pendingTotpUri',
             'recoveryCodesRemaining',
-            'telegramOidcEnabled'
+            'telegramOidcEnabled',
+            'googleOidcEnabled'
         ));
     }
 
@@ -173,8 +176,8 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->has_custom_password) {
-            return redirect()->back()->with('error', __('Atur kata sandi akun terlebih dahulu sebelum melepas tautan Telegram agar Anda tidak kehilangan akses akun.'));
+        if (!$user->hasAlternativeLoginMethod('telegram')) {
+            return redirect()->back()->with('error', __('Atur kata sandi akun atau tautkan akun Google terlebih dahulu sebelum melepas tautan Telegram agar Anda tidak kehilangan akses akun.'));
         }
 
         $user->update([
@@ -185,6 +188,39 @@ class ProfileController extends Controller
         ]);
 
         return redirect()->back()->with('success', __('Akun Telegram berhasil dilepas.'));
+    }
+
+    public function linkGoogle(Request $request, GoogleOidcService $oidc)
+    {
+        $user = Auth::user();
+
+        if (!$oidc->isActive()) {
+            return redirect()->route('profile')->with('error', __('Integrasi Login dengan Google belum diaktifkan oleh admin.'));
+        }
+
+        $auth = $oidc->createAuthorizationRequest('link', (int) $user->id);
+        $request->session()->put(GoogleOidcService::SESSION_KEY, $auth['session_payload']);
+
+        return redirect()->away($auth['url']);
+    }
+
+    public function unlinkGoogle()
+    {
+        $user = Auth::user();
+
+        if (empty($user->google_id)) {
+            return redirect()->back()->with('error', __('Akun Anda tidak tertaut dengan Google.'));
+        }
+
+        if (!$user->hasAlternativeLoginMethod('google')) {
+            return redirect()->back()->with('error', __('Atur kata sandi akun atau tautkan akun Telegram terlebih dahulu sebelum melepas tautan Google agar Anda tidak kehilangan akses akun.'));
+        }
+
+        $user->google_id = null;
+        $user->google_email = null;
+        $user->save();
+
+        return redirect()->back()->with('success', __('Kaitan akun Google berhasil dilepas.'));
     }
 
     public function loginHistory()

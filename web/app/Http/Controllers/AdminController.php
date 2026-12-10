@@ -3386,13 +3386,17 @@ class AdminController extends Controller
     {
         $settings = \App\Models\BotSetting::all()->pluck('value', 'key')->toArray();
         $telegramOidcSummary = app(\App\Services\TelegramOidcService::class)->getAdminStatusSummary();
-        return view('admin.settings.index', compact('settings', 'telegramOidcSummary'));
+        $googleOidcSummary = app(\App\Services\GoogleOidcService::class)->getAdminStatusSummary();
+        return view('admin.settings.index', compact('settings', 'telegramOidcSummary', 'googleOidcSummary'));
     }
 
     public function updateSettings(Request $request)
     {
         $settings = $request->input('settings', []);
-        unset($settings[\App\Services\TelegramOidcService::DB_KEYS['client_secret']]);
+        unset(
+            $settings[\App\Services\TelegramOidcService::DB_KEYS['client_secret']],
+            $settings[\App\Services\GoogleOidcService::DB_KEYS['client_secret']]
+        );
         
         foreach ($settings as $key => $value) {
             \App\Models\BotSetting::updateOrCreate(
@@ -3541,6 +3545,86 @@ class AdminController extends Controller
 
         return redirect(route('admin.settings.index') . '#telegram-oidc')
             ->with('telegram_oidc_test_result', $result)
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function updateGoogleOidcSettings(Request $request, \App\Services\GoogleOidcService $oidc)
+    {
+        if ($request->boolean('reset_to_env')) {
+            $oidc->clearDatabaseOverrides();
+
+            \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
+                'action' => 'reset_google_oidc_settings',
+                'actor_id' => \Illuminate\Support\Facades\Auth::id(),
+                'entity_type' => 'setting',
+                'entity_id' => 0,
+                'detail' => 'Admin menghapus override Sign in with Google di DB (kembali mengikuti web/.env)',
+                'created_at' => now(),
+            ]);
+
+            return redirect(route('admin.settings.index') . '#google-oidc')
+                ->with('success', __('Override Sign in with Google di database dihapus. Sistem kini mengikuti web/.env.'));
+        }
+
+        $validated = $request->validate([
+            'enabled' => 'nullable|boolean',
+            'client_id' => 'nullable|string|max:255',
+            'client_secret' => 'nullable|string|max:512',
+            'redirect_uri' => ['nullable', 'url', 'max:500', 'regex:/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/i'],
+            'scopes' => 'nullable|string|max:255',
+            'existing_email_policy' => 'required|in:require_manual_link,auto_link_customer',
+            'allow_auto_register' => 'nullable|boolean',
+            'require_totp_2fa' => 'nullable|boolean',
+            'clear_db_secret' => 'nullable|boolean',
+        ], [
+            'redirect_uri.regex' => __('Redirect URI harus diawali https:// (atau http://localhost untuk pengembangan).'),
+        ]);
+
+        $clearSecret = $request->boolean('clear_db_secret');
+        $newSecret = trim((string) ($validated['client_secret'] ?? ''));
+
+        $oidc->saveSettingsToDatabase([
+            'enabled' => $request->boolean('enabled'),
+            'client_id' => $validated['client_id'] ?? '',
+            'client_secret' => $newSecret,
+            'redirect_uri' => $validated['redirect_uri'] ?? '',
+            'scopes' => $validated['scopes'] ?? '',
+            'existing_email_policy' => $validated['existing_email_policy'],
+            'allow_auto_register' => $request->boolean('allow_auto_register'),
+            'require_totp_2fa' => $request->boolean('require_totp_2fa'),
+        ], clearSecret: $clearSecret);
+
+        $secretNote = $clearSecret ? 'cleared_db' : ($newSecret !== '' ? 'updated_encrypted' : 'unchanged');
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
+            'action' => 'update_google_oidc_settings',
+            'actor_id' => \Illuminate\Support\Facades\Auth::id(),
+            'entity_type' => 'setting',
+            'entity_id' => 0,
+            'detail' => sprintf(
+                'Admin memperbarui Sign in with Google OIDC: enabled=%s, policy=%s, secret=%s, auto_register=%s, totp_2fa=%s',
+                $request->boolean('enabled') ? '1' : '0',
+                $validated['existing_email_policy'],
+                $secretNote,
+                $request->boolean('allow_auto_register') ? '1' : '0',
+                $request->boolean('require_totp_2fa') ? '1' : '0'
+            ),
+            'created_at' => now(),
+        ]);
+
+        return redirect(route('admin.settings.index') . '#google-oidc')
+            ->with('success', __('Pengaturan Sign in with Google (OIDC) berhasil disimpan!'));
+    }
+
+    public function testGoogleOidcConnection(Request $request, \App\Services\GoogleOidcService $oidc)
+    {
+        $result = $oidc->testConnection();
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['success'] ? 200 : 422);
+        }
+
+        return redirect(route('admin.settings.index') . '#google-oidc')
+            ->with('google_oidc_test_result', $result)
             ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 

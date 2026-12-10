@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\TelegramAuthController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
@@ -98,6 +99,11 @@ Route::get('/auth/telegram/oidc/callback', [TelegramAuthController::class, 'hand
 Route::post('/auth/telegram/request', [TelegramAuthController::class, 'requestLogin'])->name('auth.telegram.request')->middleware('throttle:5,1');
 Route::get('/auth/telegram/callback', [TelegramAuthController::class, 'callback'])->name('auth.telegram.callback');
 Route::post('/auth/telegram/webapp', [TelegramAuthController::class, 'webAppLogin'])->name('auth.telegram.webapp')->middleware('throttle:12,1');
+
+// Google Login Flow (Official OAuth 2.0 / OpenID Connect + PKCE)
+Route::get('/auth/google/oidc', [GoogleAuthController::class, 'redirectToOidc'])->name('auth.google.oidc.redirect')->middleware('throttle:15,1');
+Route::get('/auth/google/oidc/callback', [GoogleAuthController::class, 'handleOidcCallback'])->name('auth.google.oidc.callback')->middleware('throttle:20,1');
+
 Route::post('/logout', [TelegramAuthController::class, 'logout'])->name('logout');
 
 // Public Escrow Room (Accessible by external seller/buyer via token link)
@@ -250,6 +256,8 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
     Route::post('/profile/dismiss-password-prompt', [\App\Http\Controllers\ProfileController::class, 'dismissPasswordPrompt'])->name('profile.password.dismiss-prompt');
     Route::post('/profile/telegram-link', [\App\Http\Controllers\ProfileController::class, 'generateTelegramLink'])->name('profile.telegram.link');
     Route::post('/profile/telegram-unlink', [\App\Http\Controllers\ProfileController::class, 'unlinkTelegram'])->name('profile.telegram.unlink');
+    Route::post('/profile/google-link', [\App\Http\Controllers\ProfileController::class, 'linkGoogle'])->name('profile.google.link');
+    Route::post('/profile/google-unlink', [\App\Http\Controllers\ProfileController::class, 'unlinkGoogle'])->name('profile.google.unlink');
     Route::post('/profile/2fa/toggle', [\App\Http\Controllers\Auth\AuthController::class, 'toggleTwoFactor'])->name('profile.2fa.toggle');
     Route::post('/profile/totp/init', [\App\Http\Controllers\ProfileController::class, 'initTotpSetup'])->name('profile.totp.init');
     Route::post('/profile/totp/cancel', [\App\Http\Controllers\ProfileController::class, 'cancelTotpSetup'])->name('profile.totp.cancel');
@@ -354,6 +362,8 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         Route::post('/settings', [\App\Http\Controllers\AdminController::class, 'updateSettings'])->name('settings.update');
         Route::post('/settings/telegram-oidc', [\App\Http\Controllers\AdminController::class, 'updateTelegramOidcSettings'])->name('settings.telegram-oidc.update');
         Route::post('/settings/telegram-oidc/test', [\App\Http\Controllers\AdminController::class, 'testTelegramOidcConnection'])->name('settings.telegram-oidc.test');
+        Route::post('/settings/google-oidc', [\App\Http\Controllers\AdminController::class, 'updateGoogleOidcSettings'])->name('settings.google-oidc.update');
+        Route::post('/settings/google-oidc/test', [\App\Http\Controllers\AdminController::class, 'testGoogleOidcConnection'])->name('settings.google-oidc.test');
         Route::post('/settings/qris', [\App\Http\Controllers\AdminController::class, 'uploadQris'])->name('settings.qris.upload');
         Route::delete('/settings/qris', [\App\Http\Controllers\AdminController::class, 'deleteQris'])->name('settings.qris.delete');
         Route::get('/settings/qris/image', [\App\Http\Controllers\AdminController::class, 'showQrisImage'])->name('settings.qris.image');

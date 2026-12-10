@@ -33,8 +33,9 @@ class TelegramAuthController extends Controller
         $telegramOidc = app(TelegramOidcService::class);
         $telegramOidcEnabled = $telegramOidc->shouldUseOidc();
         $telegramShowLegacyFallback = $telegramOidc->shouldShowLegacyFallback();
+        $googleOidcEnabled = app(\App\Services\GoogleOidcService::class)->isActive();
 
-        return view('auth.login', compact('telegramOidcEnabled', 'telegramShowLegacyFallback'));
+        return view('auth.login', compact('telegramOidcEnabled', 'telegramShowLegacyFallback', 'googleOidcEnabled'));
     }
 
     /**

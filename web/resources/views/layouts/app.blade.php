@@ -2074,16 +2074,24 @@
 </script>
 
 @auth
+    @php
+        $socialWelcomeProvider = session('show_social_welcome_modal');
+        if (!$socialWelcomeProvider && (session('show_telegram_welcome_modal') || session('logged_in_via_telegram'))) {
+            $socialWelcomeProvider = 'telegram';
+        }
+        $hasSocialProviderLinked = ($socialWelcomeProvider === 'google' && !empty(Auth::user()->google_id))
+            || ($socialWelcomeProvider === 'telegram' && !empty(Auth::user()->telegram_id));
+    @endphp
     @if(
-        Auth::user()->telegram_id &&
+        $hasSocialProviderLinked &&
         !Auth::user()->dismiss_set_password_prompt &&
-        !Auth::user()->has_custom_password &&
-        (session('show_telegram_welcome_modal') || session('logged_in_via_telegram'))
+        !Auth::user()->has_custom_password
     )
         @php
             session()->forget('logged_in_via_telegram');
+            $welcomeProviderLabel = $socialWelcomeProvider === 'google' ? 'Google' : 'Telegram';
         @endphp
-        <!-- Telegram Welcome Password Prompt Modal (M3 Alert Dialog) -->
+        <!-- Social Login Welcome Password Prompt Modal (M3 Alert Dialog) -->
         <div class="modal fade" id="telegramWelcomePasswordModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="telegramWelcomePasswordModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -2098,11 +2106,11 @@
                         </h5>
                         <p class="small text-secondary mb-3">{{ __('Atur kata sandi untuk kemudahan akses akun Anda') }}</p>
                         <p class="text-body small mb-3">
-                            {{ __('Anda berhasil masuk menggunakan akun Telegram') }} <strong>({{ Auth::user()->full_name ?? Auth::user()->username }})</strong>.
+                            {{ __('Anda berhasil masuk menggunakan akun :provider', ['provider' => $welcomeProviderLabel]) }} <strong>({{ Auth::user()->full_name ?? Auth::user()->username }})</strong>.
                         </p>
                         <div class="m3-subcard p-3 mb-3 text-start small">
                             <i class="fas fa-info-circle text-primary me-1.5"></i>
-                            {{ __('Agar Anda dapat masuk secara langsung menggunakan Username & Kata Sandi tanpa harus via Telegram di lain waktu, silakan atur kata sandi akun Anda.') }}
+                            {{ __('Agar Anda dapat masuk secara langsung menggunakan Username & Kata Sandi tanpa harus via :provider di lain waktu, silakan atur kata sandi akun Anda.', ['provider' => $welcomeProviderLabel]) }}
                         </div>
                         <div class="form-check d-inline-flex align-items-center gap-2 mt-1">
                             <input class="form-check-input m-0" type="checkbox" id="chkDismissPasswordPrompt">
