@@ -70,6 +70,8 @@ class PanelLicenseController extends Controller
 
         $hasKeys = $this->crypto->hasKeys();
         $publicKeyPem = $hasKeys ? $this->crypto->getPublicKeyPem() : '';
+        $hasPublishToken = $this->crypto->hasPublishToken();
+        $publishTokenPreview = $this->crypto->getPublishTokenPreview();
 
         return view('admin.panel_licenses.index', [
             'tab' => $tab,
@@ -82,6 +84,9 @@ class PanelLicenseController extends Controller
             'stats' => $stats,
             'hasKeys' => $hasKeys,
             'publicKeyPem' => $publicKeyPem,
+            'hasPublishToken' => $hasPublishToken,
+            'publishTokenPreview' => $publishTokenPreview,
+            'freshPublishToken' => session('fresh_publish_token'),
             'traceResult' => session('trace_result'),
             'traceQuery' => session('trace_query'),
         ]);
@@ -188,22 +193,7 @@ class PanelLicenseController extends Controller
             'set_active' => ['nullable', 'boolean'],
         ]);
 
-        DB::transaction(function () use ($validated) {
-            $setActive = (bool) ($validated['set_active'] ?? true);
-            if ($setActive) {
-                PanelRelease::query()->update(['is_active' => false]);
-            }
-
-            $release = PanelRelease::firstOrNew(['version' => trim($validated['version'])]);
-            $release->download_url = trim($validated['download_url']);
-            $release->enc_sha256 = strtolower(trim($validated['enc_sha256']));
-            $release->plain_sha256 = strtolower(trim($validated['plain_sha256']));
-            $release->setPlainAesKey(trim($validated['aes_key']));
-            $release->is_active = $setActive;
-            $release->changelog = isset($validated['changelog']) ? trim((string) $validated['changelog']) : null;
-            $release->released_at = $release->released_at ?? now();
-            $release->save();
-        });
+        $this->licenseService->upsertRelease($validated);
 
         return redirect()
             ->route('admin.panel-licenses.index', ['tab' => 'releases'])
@@ -243,6 +233,16 @@ class PanelLicenseController extends Controller
         return redirect()
             ->route('admin.panel-licenses.index', ['tab' => 'security'])
             ->with('success', 'Pasangan kunci ECDSA P-256 baru berhasil dibuat dan disimpan terenkripsi.');
+    }
+
+    public function generatePublishToken(): RedirectResponse
+    {
+        $token = $this->crypto->generatePublishToken();
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'security'])
+            ->with('success', 'Auto-Publish Release Token baru berhasil dibuat. Salin token di bawah sekarang (hanya tampil 1 kali).')
+            ->with('fresh_publish_token', $token);
     }
 
     public function traceWatermark(Request $request): RedirectResponse

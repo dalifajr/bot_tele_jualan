@@ -6,6 +6,7 @@ use App\Models\PanelLicense;
 use App\Models\PanelLicenseLog;
 use App\Models\PanelRelease;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class PanelLicenseService
@@ -432,6 +433,30 @@ class PanelLicenseService
             'decrypt_key' => $release->getPlainAesKey(),
             'released_at' => $release->released_at?->toIso8601String(),
         ];
+    }
+
+    public function upsertRelease(array $data): PanelRelease
+    {
+        return DB::transaction(function () use ($data) {
+            $setActive = array_key_exists('set_active', $data) ? (bool) $data['set_active'] : true;
+            if ($setActive) {
+                PanelRelease::query()->update(['is_active' => false]);
+            }
+
+            $release = PanelRelease::firstOrNew(['version' => trim((string) $data['version'])]);
+            $release->download_url = trim((string) $data['download_url']);
+            $release->enc_sha256 = strtolower(trim((string) $data['enc_sha256']));
+            $release->plain_sha256 = strtolower(trim((string) $data['plain_sha256']));
+            $release->setPlainAesKey(trim((string) $data['aes_key']));
+            $release->is_active = $setActive;
+            $release->changelog = isset($data['changelog']) && trim((string) $data['changelog']) !== ''
+                ? trim((string) $data['changelog'])
+                : null;
+            $release->released_at = $release->released_at ?? now();
+            $release->save();
+
+            return $release;
+        });
     }
 
     private function logEvent(

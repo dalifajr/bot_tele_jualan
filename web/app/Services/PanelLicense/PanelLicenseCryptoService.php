@@ -10,6 +10,9 @@ class PanelLicenseCryptoService
 {
     public const SETTING_PRIVATE_KEY = 'panel_license_private_key_enc';
     public const SETTING_PUBLIC_KEY = 'panel_license_public_key_pem';
+    public const SETTING_PUBLISH_TOKEN = 'panel_license_publish_token_enc';
+    public const SETTING_PUBLISH_TOKEN_HASH = 'panel_license_publish_token_hash';
+    public const SETTING_PUBLISH_TOKEN_PREVIEW = 'panel_license_publish_token_preview';
 
     /**
      * Generate a new ECDSA P-256 (prime256v1) keypair and optionally persist it in bot_settings.
@@ -101,6 +104,123 @@ class PanelLicenseCryptoService
 
         $stored = BotSetting::getSetting(self::SETTING_PUBLIC_KEY);
         return is_string($stored) ? trim($stored) . "\n" : '';
+    }
+
+    public function generatePublishToken(): string
+    {
+        $token = 'pxr_pub_' . bin2hex(random_bytes(32));
+        $preview = substr($token, 0, 14) . '••••' . substr($token, -6);
+
+        BotSetting::setSetting(self::SETTING_PUBLISH_TOKEN, Crypt::encryptString($token));
+        BotSetting::setSetting(self::SETTING_PUBLISH_TOKEN_HASH, hash('sha256', $token));
+        BotSetting::setSetting(self::SETTING_PUBLISH_TOKEN_PREVIEW, $preview);
+
+        return $token;
+    }
+
+    public function getPublishToken(): string
+    {
+        $envToken = trim((string) config('panel_license.publish_token', ''));
+        if ($envToken !== '') {
+            return $envToken;
+        }
+
+        $stored = BotSetting::getSetting(self::SETTING_PUBLISH_TOKEN);
+        if (is_string($stored) && trim($stored) !== '') {
+            try {
+                return trim(Crypt::decryptString($stored));
+            } catch (\Throwable) {
+                return '';
+            }
+        }
+
+        return '';
+    }
+
+    public function hasPublishToken(): bool
+    {
+        return $this->getPublishToken() !== '';
+    }
+
+    public function getPublishTokenPreview(): string
+    {
+        $envToken = trim((string) config('panel_license.publish_token', ''));
+        if ($envToken !== '') {
+            return substr($envToken, 0, 12) . '••••' . substr($envToken, -4) . ' (.env)';
+        }
+
+        $preview = BotSetting::getSetting(self::SETTING_PUBLISH_TOKEN_PREVIEW);
+        if (is_string($preview) && trim($preview) !== '') {
+            return trim($preview);
+        }
+
+        $token = $this->getPublishToken();
+        return $token !== '' ? (substr($token, 0, 14) . '••••' . substr($token, -6)) : '';
+    }
+
+    /**
+     * Verify Bearer token + HMAC-SHA256(timestamp + "\n" + rawBody, token) with ±maxSkewSeconds anti-replay window.
+     *
+     * @return array{ok: bool, http_status?: int, code?: string, message?: string}
+     */
+    public function verifyPublishSignature(
+        string $bearerToken,
+        string $timestamp,
+        string $signature,
+        string $rawBody,
+        int $maxSkewSeconds = 300
+    ): array {
+        $expectedToken = $this->getPublishToken();
+        if ($expectedToken === '') {
+            return [
+                'ok' => false,
+                'http_status' => 503,
+                'code' => 'publish_token_not_configured',
+                'message' => 'Release Publish Token belum dibuat di Admin Panel (/admin/panel-licenses?tab=security).',
+            ];
+        }
+
+        if ($bearerToken === '' || !hash_equals($expectedToken, trim($bearerToken))) {
+            return [
+                'ok' => false,
+                'http_status' => 401,
+                'code' => 'invalid_publish_token',
+                'message' => 'Publish Token tidak valid.',
+            ];
+        }
+
+        $tsTrim = trim($timestamp);
+        if ($tsTrim === '' || !ctype_digit($tsTrim)) {
+            return [
+                'ok' => false,
+                'http_status' => 401,
+                'code' => 'invalid_timestamp',
+                'message' => 'Header X-Release-Timestamp tidak valid.',
+            ];
+        }
+
+        $tsInt = (int) $tsTrim;
+        if (abs(time() - $tsInt) > $maxSkewSeconds) {
+            return [
+                'ok' => false,
+                'http_status' => 401,
+                'code' => 'timestamp_expired',
+                'message' => 'Timestamp request kedaluwarsa (periksa jam lokal atau ulangi rilis).',
+            ];
+        }
+
+        $sigClean = strtolower(trim($signature));
+        $expectedSig = hash_hmac('sha256', $tsTrim . "\n" . $rawBody, $expectedToken);
+        if ($sigClean === '' || !hash_equals($expectedSig, $sigClean)) {
+            return [
+                'ok' => false,
+                'http_status' => 401,
+                'code' => 'invalid_signature',
+                'message' => 'Tanda tangan HMAC-SHA256 tidak valid.',
+            ];
+        }
+
+        return ['ok' => true];
     }
 
     /**

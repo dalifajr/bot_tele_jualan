@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Services\PanelLicense\PanelLicenseCryptoService;
 use App\Services\PanelLicense\PanelLicenseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class PanelLicenseGatewayController extends Controller
 {
@@ -85,5 +87,66 @@ class PanelLicenseGatewayController extends Controller
         );
 
         return response()->json($res, (int) ($res['http_status'] ?? 200));
+    }
+
+    public function storeRelease(Request $request): JsonResponse
+    {
+        $auth = $this->crypto->verifyPublishSignature(
+            (string) $request->bearerToken(),
+            (string) $request->header('X-Release-Timestamp', ''),
+            (string) $request->header('X-Release-Signature', ''),
+            (string) $request->getContent()
+        );
+
+        if (empty($auth['ok'])) {
+            return response()->json($auth, (int) ($auth['http_status'] ?? 401));
+        }
+
+        $validated = $request->validate([
+            'version' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'download_url' => [
+                'required',
+                'url',
+                'max:500',
+                'regex:/^https:\/\/(raw\.githubusercontent\.com|github\.com)\//i',
+            ],
+            'enc_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-fA-F0-9]{64}$/'],
+            'plain_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-fA-F0-9]{64}$/'],
+            'aes_key' => ['required', 'string', 'min:32', 'max:128'],
+            'changelog' => ['nullable', 'string', 'max:2000'],
+            'set_active' => ['nullable', 'boolean'],
+        ]);
+
+        $release = $this->licenseService->upsertRelease($validated);
+
+        try {
+            DB::table('audit_logs')->insert([
+                'action' => 'panel_release_auto_published',
+                'actor_id' => null,
+                'entity_type' => 'panel_release',
+                'entity_id' => $release->id,
+                'detail' => AuditLog::maskSensitiveData(
+                    "version={$release->version}; active=" . ($release->is_active ? '1' : '0') . "; ip={$request->ip()}"
+                ),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking audit log
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Rilis {$release->version} berhasil didaftarkan" . ($release->is_active ? ' dan diaktifkan.' : '.'),
+            'release' => [
+                'id' => $release->id,
+                'version' => $release->version,
+                'download_url' => $release->download_url,
+                'enc_sha256' => $release->enc_sha256,
+                'plain_sha256' => $release->plain_sha256,
+                'is_active' => (bool) $release->is_active,
+                'changelog' => $release->changelog,
+                'released_at' => $release->released_at?->toIso8601String(),
+            ],
+        ], 201);
     }
 }

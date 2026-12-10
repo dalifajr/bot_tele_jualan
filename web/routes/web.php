@@ -535,6 +535,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::delete('/releases/{id}', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'destroyRelease'])->whereNumber('id')->name('releases.destroy');
 
             Route::post('/keys/generate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'generateKeys'])->name('keys.generate');
+            Route::post('/publish-token/generate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'generatePublishToken'])->name('publish-token.generate');
             Route::post('/trace-watermark', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'traceWatermark'])->name('trace-watermark');
         });
 

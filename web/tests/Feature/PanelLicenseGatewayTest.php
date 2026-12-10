@@ -201,4 +201,145 @@ class PanelLicenseGatewayTest extends TestCase
             ->assertOk()
             ->assertSee('BEGIN PUBLIC KEY');
     }
+
+    public function test_auto_publish_release_api_hmac_security_and_activation(): void
+    {
+        // 1. Admin generates publish token from security tab
+        $resp = $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.publish-token.generate'));
+        $resp->assertRedirect(route('admin.panel-licenses.index', ['tab' => 'security']));
+        $token = (string) session('fresh_publish_token');
+        $this->assertStringStartsWith('pxr_pub_', $token);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'security']))
+            ->assertOk()
+            ->assertSee('Auto-Publish Release API Token');
+
+        // Seed an older active release
+        $old = new PanelRelease([
+            'version' => 'v2.0.0',
+            'download_url' => 'https://raw.githubusercontent.com/dalifajr/panelxray/main/dist/panelxray-v2.0.0.tar.gz.enc',
+            'enc_sha256' => str_repeat('1', 64),
+            'plain_sha256' => str_repeat('2', 64),
+            'is_active' => true,
+            'released_at' => now()->subDay(),
+        ]);
+        $old->setPlainAesKey(str_repeat('3', 64));
+        $old->save();
+
+        $payloadArr = [
+            'version' => 'v2026.12.11-0130',
+            'download_url' => 'https://raw.githubusercontent.com/dalifajr/panelxray/main/dist/panelxray-v2026.12.11-0130.tar.gz.enc',
+            'enc_sha256' => str_repeat('a', 64),
+            'plain_sha256' => str_repeat('b', 64),
+            'aes_key' => str_repeat('f', 64),
+            'changelog' => 'Automated release test',
+            'set_active' => true,
+        ];
+        $rawBody = json_encode($payloadArr);
+        $ts = (string) time();
+        $validSig = hash_hmac('sha256', $ts . "\n" . $rawBody, $token);
+
+        // 2. Wrong token -> 401
+        $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer pxr_pub_wrong',
+                'X-Release-Timestamp' => $ts,
+                'X-Release-Signature' => $validSig,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $rawBody
+        )->assertStatus(401)->assertJsonPath('code', 'invalid_publish_token');
+
+        // 3. Wrong HMAC signature -> 401
+        $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer ' . $token,
+                'X-Release-Timestamp' => $ts,
+                'X-Release-Signature' => str_repeat('0', 64),
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $rawBody
+        )->assertStatus(401)->assertJsonPath('code', 'invalid_signature');
+
+        // 4. Expired timestamp -> 401
+        $oldTs = (string) (time() - 600);
+        $oldSig = hash_hmac('sha256', $oldTs . "\n" . $rawBody, $token);
+        $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer ' . $token,
+                'X-Release-Timestamp' => $oldTs,
+                'X-Release-Signature' => $oldSig,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $rawBody
+        )->assertStatus(401)->assertJsonPath('code', 'timestamp_expired');
+
+        // 5. Non-GitHub URL rejected with 422
+        $badBody = json_encode(array_merge($payloadArr, ['download_url' => 'https://evil.example.com/payload.enc']));
+        $badSig = hash_hmac('sha256', $ts . "\n" . $badBody, $token);
+        $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer ' . $token,
+                'X-Release-Timestamp' => $ts,
+                'X-Release-Signature' => $badSig,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $badBody
+        )->assertStatus(422);
+
+        // 6. Valid signed request -> 201 Created, activates new release & deactivates old release
+        $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer ' . $token,
+                'X-Release-Timestamp' => $ts,
+                'X-Release-Signature' => $validSig,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $rawBody
+        )
+            ->assertStatus(201)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('release.version', 'v2026.12.11-0130')
+            ->assertJsonPath('release.is_active', true);
+
+        $old->refresh();
+        $this->assertFalse((bool) $old->is_active);
+
+        $active = PanelRelease::activeRelease();
+        $this->assertNotNull($active);
+        $this->assertSame('v2026.12.11-0130', $active->version);
+        $this->assertSame(str_repeat('f', 64), $active->getPlainAesKey());
+    }
 }

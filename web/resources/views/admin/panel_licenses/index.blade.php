@@ -367,6 +367,51 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Auto-Publish Release API Token (1-Command release.ps1) --}}
+            <div class="col-12">
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <h6 class="fw-bold mb-0"><i class="fas fa-rocket text-primary me-1"></i>{{ __('Auto-Publish Release API Token (1-Perintah release.ps1)') }}</h6>
+                            @if($hasPublishToken)
+                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                                    <i class="fas fa-check-circle me-1"></i>{{ __('Aktif') }}: <span class="font-monospace">{{ $publishTokenPreview }}</span>
+                                </span>
+                            @else
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1">{{ __('Belum Dibuat') }}</span>
+                            @endif
+                        </div>
+                        <p class="small text-muted mb-3">
+                            {{ __('Token ini dipakai oleh skrip 1-perintah release.ps1 / release.sh (dengan tanda tangan HMAC-SHA256 + timestamp) agar setiap rilis .enc yang selesai di-push ke GitHub otomatis terdaftar & aktif di tab Rilis Terenkripsi.') }}
+                        </p>
+
+                        @if(!empty($freshPublishToken))
+                            <div class="alert alert-success border-0 rounded-4 mb-3">
+                                <div class="fw-bold small mb-1"><i class="fas fa-key me-1"></i>{{ __('Publish Token Baru (Salin sekarang — hanya ditampilkan 1 kali):') }}</div>
+                                <div class="input-group input-group-sm mb-2">
+                                    <input type="text" class="form-control font-monospace bg-white" id="freshPublishTokenInput" value="{{ $freshPublishToken }}" readonly>
+                                    <button type="button" class="btn btn-success fw-semibold px-3" onclick="navigator.clipboard?.writeText(document.getElementById('freshPublishTokenInput').value); this.textContent='Tersalin!';">
+                                        <i class="fas fa-copy me-1"></i>{{ __('Salin Token') }}
+                                    </button>
+                                </div>
+                                <div class="small text-body-secondary">
+                                    {{ __('Jalankan perintah pertama kali di PowerShell laptop Anda (token akan disimpan aman di %USERPROFILE%\\.panelxray-release.env di luar repo):') }}
+                                </div>
+                                <pre class="bg-dark text-light rounded-3 p-2.5 mt-1 mb-0 small font-monospace overflow-auto">cd d:\bot_tele_jualan\vpnxray-main
+.\scripts\release\release.ps1 -Token "{{ $freshPublishToken }}" -Changelog "release terbaru"</pre>
+                            </div>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.panel-licenses.publish-token.generate') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold" onclick="return confirm('Buat / rotasi Auto-Publish Release Token baru? Token lama akan langsung tidak berlaku.')">
+                                <i class="fas fa-rotate me-1"></i>{{ $hasPublishToken ? __('Rotasi Publish Token') : __('Generate Publish Token') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     @endif
 </div>

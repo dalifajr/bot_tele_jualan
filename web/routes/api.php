@@ -24,6 +24,9 @@ Route::prefix('v1/panel-license')
         Route::post('/release-key', [PanelLicenseGatewayController::class, 'releaseKey'])
             ->middleware('throttle:20,1')
             ->name('release-key');
+        Route::post('/admin/releases', [PanelLicenseGatewayController::class, 'storeRelease'])
+            ->middleware('throttle:10,1')
+            ->name('admin.releases.store');
     });
 
 /*
