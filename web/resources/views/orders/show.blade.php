@@ -72,11 +72,7 @@
                                         $isCustItemVpn = ($item->product && $item->product->is_vpn) || !empty($custVpnMeta['protocol']) || !empty($item->vpn_username);
                                         $custVpnProto = strtolower((string) ($custVpnMeta['protocol'] ?? $item->product?->vpn_protocol ?? ''));
                                         $custSniCode = (string) ($custVpnMeta['sni_mode'] ?? $item->product?->vpn_sni_mode ?? '3');
-                                        $custSniLabel = match($custSniCode) {
-                                            '1' => 'Zoom (support.zoom.us)',
-                                            '2' => 'Iflix (live.iflix.com)',
-                                            default => __('Default SNI'),
-                                        };
+                                        $custSniLabel = \App\Support\VpnSniPresets::shortLabel($custSniCode);
                                     @endphp
                                     @if($isCustItemVpn && $custVpnProto !== 'ssh')
                                     <div class="mt-1 d-flex flex-wrap gap-1 align-items-center">
@@ -294,11 +290,7 @@
                             $vpnLinks = is_array($vpn->config_payload['links'] ?? null) ? $vpn->config_payload['links'] : [];
                             $matchedItem = $order->items->first(fn ($it) => strtolower((string) $it->vpn_username) === strtolower((string) $vpn->username)) ?? $order->items->first();
                             $vpnSniCode = (string) ($vpn->config_payload['sni_mode'] ?? ($matchedItem?->vpn_meta['sni_mode'] ?? ($matchedItem?->product?->vpn_sni_mode ?? '3')));
-                            $vpnSniLabel = match($vpnSniCode) {
-                                '1' => 'Zoom (support.zoom.us)',
-                                '2' => 'Iflix (live.iflix.com)',
-                                default => __('Default SNI'),
-                            };
+                            $vpnSniLabel = \App\Support\VpnSniPresets::shortLabel($vpnSniCode);
                             $vpnPayloadForModal = is_array($vpn->config_payload) ? array_merge(['sni_mode' => $vpnSniCode], $vpn->config_payload) : null;
                         @endphp
                         <div class="card mb-3 overflow-hidden">
@@ -795,9 +787,9 @@
                 <div id="orderVpnQrSniWrap" class="mb-3 d-none">
                     <label class="form-label small fw-bold text-muted mb-1"><i class="fas fa-sliders text-primary me-1"></i>{{ __('Preset Mode SNI / Payload') }}</label>
                     <select id="orderVpnQrSniSelect" class="form-select form-select-sm">
-                        <option value="3">{{ __('Tanpa Konfigurasi (Default SNI)') }}</option>
-                        <option value="1">Zoom (support.zoom.us — Wildcard)</option>
-                        <option value="2">Iflix (live.iflix.com)</option>
+                        @foreach(\App\Support\VpnSniPresets::all() as $sniOpt)
+                            <option value="{{ $sniOpt['key'] }}">{{ $sniOpt['label'] }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div id="orderVpnQrLinksWrap" class="d-flex flex-column gap-2 mb-3"></div>
@@ -826,11 +818,21 @@
         const sniSelect = document.getElementById('orderVpnQrSniSelect');
         let activeOrderQrState = null;
 
+        const sniPresetsMap = @js(\App\Support\VpnSniPresets::jsMap());
+
         function buildOrderXrayLinks(protocol, domain, uuid, username, sniMode) {
             if (!domain || !uuid || !protocol || protocol === 'ssh') return null;
             let addr = domain, host = domain, sni = domain, label = username;
-            if (sniMode === '1') { addr = 'support.zoom.us'; host = 'support.zoom.us.' + domain; sni = host; label = username + ' (Zoom)'; }
-            else if (sniMode === '2') { sni = 'live.iflix.com'; label = username + ' (Iflix)'; }
+            const preset = sniPresetsMap[String(sniMode)] || sniPresetsMap['3'];
+            if (preset && preset.type === 'wildcard' && preset.host) {
+                addr = preset.host;
+                host = preset.host + '.' + domain;
+                sni = host;
+                label = username + (preset.tag ? ' (' + preset.tag + ')' : '');
+            } else if (preset && preset.type === 'sni_only' && preset.host) {
+                sni = preset.host;
+                label = username + (preset.tag ? ' (' + preset.tag + ')' : '');
+            }
             const enc = encodeURIComponent(label);
             if (protocol === 'vmess') {
                 return {
@@ -873,12 +875,12 @@
                 sniWrap.classList.toggle('d-none', !canSwitch);
                 if (canSwitch) {
                     const chosen = overrideSni || String(payload.sni_mode || '3');
-                    sniSelect.value = ['1', '2', '3'].includes(chosen) ? chosen : '3';
+                    sniSelect.value = Object.prototype.hasOwnProperty.call(sniPresetsMap, chosen) ? chosen : '3';
                     if (overrideSni !== null) {
                         const regen = buildOrderXrayLinks(String(payload.protocol).toLowerCase(), payload.domain, payload.uuid, payload.username || '', sniSelect.value);
                         if (regen) {
                             linksObj = regen;
-                            const presetLabel = sniSelect.value === '1' ? 'Zoom (support.zoom.us)' : (sniSelect.value === '2' ? 'Iflix (live.iflix.com)' : 'Default SNI');
+                            const presetLabel = (sniPresetsMap[sniSelect.value] && sniPresetsMap[sniSelect.value].short_label) || 'Default SNI';
                             const lines = [
                                 `=== ${String(payload.protocol).toUpperCase()} ACCOUNT ===`,
                                 `Username : ${payload.username || '-'}`,

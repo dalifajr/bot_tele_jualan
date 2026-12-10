@@ -1401,9 +1401,9 @@
                     <div class="mb-2.5" id="adminCreateSniWrap">
                         <label class="form-label small fw-bold">{{ __('Preset / Custom SNI') }}</label>
                         <select name="sni_mode" id="adminCreateSniMode" class="form-select">
-                            <option value="3" selected>{{ __('Tanpa Konfigurasi (Default SNI)') }}</option>
-                            <option value="1">Zoom (support.zoom.us — Wildcard)</option>
-                            <option value="2">Iflix (live.iflix.com)</option>
+                            @foreach(\App\Support\VpnSniPresets::all() as $sniOpt)
+                                <option value="{{ $sniOpt['key'] }}" {{ $sniOpt['key'] === '3' ? 'selected' : '' }}>{{ $sniOpt['label'] }}</option>
+                            @endforeach
                         </select>
                         <div class="form-text small">{{ __('Pilih profil SNI untuk konfigurasi koneksi Xray (sama seperti panel vpnxray-main).') }}</div>
                     </div>
@@ -1677,9 +1677,9 @@
                     <div id="vpnConfigSniWrap" class="mb-3 d-none">
                         <label class="form-label small fw-bold text-muted mb-1"><i class="fas fa-sliders text-primary me-1"></i>{{ __('Preset Mode SNI / Payload') }}</label>
                         <select id="vpnConfigSniSelect" class="form-select form-select-sm">
-                            <option value="3">{{ __('Tanpa Konfigurasi (Default SNI)') }}</option>
-                            <option value="1">Zoom (support.zoom.us — Wildcard)</option>
-                            <option value="2">Iflix (live.iflix.com)</option>
+                            @foreach(\App\Support\VpnSniPresets::all() as $sniOpt)
+                                <option value="{{ $sniOpt['key'] }}">{{ $sniOpt['label'] }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div id="vpnSshStructured" class="d-none mb-3"></div>
@@ -2064,17 +2064,20 @@ document.addEventListener('DOMContentLoaded', function () {
         try { return btoa(unescape(encodeURIComponent(str))); } catch (e) { return btoa(str); }
     }
 
+    const adminVpnSniPresetsMap = @js(\App\Support\VpnSniPresets::jsMap());
+
     function buildXrayLinksForSni(protocol, domain, uuid, username, sniMode) {
         if (!domain || !uuid || !protocol || protocol === 'ssh') return null;
         let addr = domain, host = domain, sni = domain, label = username;
-        if (sniMode === '1') {
-            addr = 'support.zoom.us';
-            host = 'support.zoom.us.' + domain;
+        const preset = adminVpnSniPresetsMap[String(sniMode)] || adminVpnSniPresetsMap['3'];
+        if (preset && preset.type === 'wildcard' && preset.host) {
+            addr = preset.host;
+            host = preset.host + '.' + domain;
             sni = host;
-            label = username + ' (Zoom)';
-        } else if (sniMode === '2') {
-            sni = 'live.iflix.com';
-            label = username + ' (Iflix)';
+            label = username + (preset.tag ? ' (' + preset.tag + ')' : '');
+        } else if (preset && preset.type === 'sni_only' && preset.host) {
+            sni = preset.host;
+            label = username + (preset.tag ? ' (' + preset.tag + ')' : '');
         }
         const encLabel = encodeURIComponent(label);
         if (protocol === 'vmess') {
@@ -2113,7 +2116,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function formatXrayTextForSni(payload, links, sniMode) {
         const protoUpper = String(payload.protocol || '').toUpperCase();
         const quotaText = (Number(payload.quota_gb || 0) > 0) ? (payload.quota_gb + ' GB') : 'Unlimited';
-        const presetName = sniMode === '1' ? 'Zoom (support.zoom.us)' : (sniMode === '2' ? 'Iflix (live.iflix.com)' : 'Default SNI');
+        const presetName = (adminVpnSniPresetsMap[String(sniMode)] && adminVpnSniPresetsMap[String(sniMode)].short_label) || 'Default SNI';
         const lines = [
             `=== ${protoUpper} ACCOUNT ===`,
             `Username : ${payload.username || '-'}`,
@@ -2278,7 +2281,7 @@ document.addEventListener('DOMContentLoaded', function () {
             configSniWrap.classList.toggle('d-none', !canSwitchSni);
             if (canSwitchSni) {
                 const chosenSni = overrideSni || String(payload.sni_mode || '3');
-                configSniSelect.value = ['1', '2', '3'].includes(chosenSni) ? chosenSni : '3';
+                configSniSelect.value = Object.prototype.hasOwnProperty.call(adminVpnSniPresetsMap, chosenSni) ? chosenSni : '3';
                 if (overrideSni !== null) {
                     const regenerated = buildXrayLinksForSni(String(payload.protocol).toLowerCase(), payload.domain, payload.uuid, payload.username || '', configSniSelect.value);
                     if (regenerated) {

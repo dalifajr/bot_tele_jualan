@@ -287,7 +287,7 @@ class VpnService
             'days' => max(1, (int) $durationDays),
             'quota_gb' => max(0, (int) $quota),
             'ip_limit' => max(1, (int) $ipLimit),
-            'sni_mode' => in_array($sniMode, ['1', '2', '3'], true) ? $sniMode : '3',
+            'sni_mode' => \App\Support\VpnSniPresets::normalize($sniMode),
             'external_ref' => $externalRef ?: 'store',
         ];
 
@@ -333,7 +333,7 @@ class VpnService
 
         if (!empty($res['success'])) {
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
-            $resolvedSni = in_array($sniMode, ['1', '2', '3'], true) ? $sniMode : '3';
+            $resolvedSni = \App\Support\VpnSniPresets::normalize($sniMode);
             if ($account->protocol !== 'ssh' && empty($data['sni_mode'])) {
                 $data['sni_mode'] = $resolvedSni;
             }

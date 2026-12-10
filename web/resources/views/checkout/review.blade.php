@@ -106,11 +106,7 @@
                         <span>{{ __('Konfigurasi Akun VPN') }}</span>
                     </div>
                     @php
-                        $sniPresetLabel = match((string) ($vpnSniMode ?? ($product->vpn_sni_mode ?? '3'))) {
-                            '1' => 'Zoom (support.zoom.us)',
-                            '2' => 'Iflix (live.iflix.com)',
-                            default => __('Default SNI'),
-                        };
+                        $sniPresetLabel = \App\Support\VpnSniPresets::shortLabel((string) ($vpnSniMode ?? ($product->vpn_sni_mode ?? '3')));
                     @endphp
                     <div class="row g-2 small">
                         <div class="col-6 col-sm-3">

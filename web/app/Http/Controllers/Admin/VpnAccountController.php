@@ -216,7 +216,7 @@ class VpnAccountController extends Controller
             'days' => 'required|integer|min:1|max:365',
             'quota_gb' => 'nullable|integer|min:0|max:10000',
             'ip_limit' => 'nullable|integer|min:1|max:50',
-            'sni_mode' => 'nullable|in:1,2,3',
+            'sni_mode' => \App\Support\VpnSniPresets::validationRule(),
             'is_paid' => 'nullable|boolean',
             'billing_amount' => 'nullable|integer|min:0|max:100000000',
             'purchase_price' => 'nullable|integer|min:0|max:100000000',

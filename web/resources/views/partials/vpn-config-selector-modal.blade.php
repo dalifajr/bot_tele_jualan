@@ -80,9 +80,9 @@
             <div id="vpnSelSniWrap" class="mb-2.5">
                 <label class="form-label small fw-bold text-body mb-1">{{ __('Preset / Custom SNI') }}</label>
                 <select id="vpnSelSniMode" class="form-select form-select-sm">
-                    <option value="3">{{ __('Tanpa Konfigurasi (Default SNI)') }}</option>
-                    <option value="1">Zoom (support.zoom.us — Wildcard)</option>
-                    <option value="2">Iflix (live.iflix.com)</option>
+                    @foreach(\App\Support\VpnSniPresets::all() as $sniOpt)
+                        <option value="{{ $sniOpt['key'] }}">{{ $sniOpt['label'] }}</option>
+                    @endforeach
                 </select>
             </div>
 

@@ -263,7 +263,7 @@ class CustomerVpnController extends Controller
             'username' => ['required', 'string', 'regex:/^[a-zA-Z0-9_-]{3,24}$/'],
             'password' => ['nullable', 'string', 'min:3', 'max:64', 'regex:/^[^\r\n\0\s]+$/'],
             'vpn_ip_limit' => 'nullable|integer|min:1|max:50',
-            'sni_mode' => 'nullable|in:1,2,3',
+            'sni_mode' => \App\Support\VpnSniPresets::validationRule(),
             'payment_method' => 'nullable|in:wallet,qris',
             'coupon_code' => 'nullable|string|max:64',
         ]);
@@ -301,10 +301,7 @@ class CustomerVpnController extends Controller
         $reqIpLimit = (int) ($validated['vpn_ip_limit'] ?? $baseIpLimit);
         $ipLimit = max($baseIpLimit, min($maxIpLimit, $reqIpLimit ?: $baseIpLimit));
         $basePrice = max(0, (int) $product->calculateVpnPrice($days, $ipLimit));
-        $sniMode = (string) ($validated['sni_mode'] ?? $product->vpn_sni_mode ?? '3');
-        if (!in_array($sniMode, ['1', '2', '3'], true)) {
-            $sniMode = '3';
-        }
+        $sniMode = \App\Support\VpnSniPresets::normalize((string) ($validated['sni_mode'] ?? $product->vpn_sni_mode ?? '3'));
         $paymentMethod = (string) ($validated['payment_method'] ?? 'wallet');
         $couponCodeInput = strtoupper(trim((string) ($validated['coupon_code'] ?? '')));
 

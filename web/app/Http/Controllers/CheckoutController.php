@@ -113,7 +113,7 @@ class CheckoutController extends Controller
         $vpnServerId = $product->vpn_server_id ?: ($request->filled('vpn_server_id') ? (int) $request->input('vpn_server_id') : null);
         $vpnServerObj = $vpnServerId ? \App\Models\VpnServer::find($vpnServerId) : null;
         $rawSni = (string) $request->input('vpn_sni_mode', $product->vpn_sni_mode ?? '3');
-        $vpnSniMode = in_array($rawSni, ['1', '2', '3'], true) ? $rawSni : '3';
+        $vpnSniMode = \App\Support\VpnSniPresets::normalize($rawSni);
 
         $effectiveUnitPrice = $product->is_vpn
             ? $product->calculateVpnPrice($vpnDays, $vpnIpLimit)
@@ -252,7 +252,7 @@ class CheckoutController extends Controller
                 'vpn_password' => $vpnProtocol === 'ssh'
                     ? ['required', 'string', 'min:3', 'max:64', 'regex:/^[^\r\n\0\s]+$/']
                     : ['nullable', 'string', 'max:64'],
-                'vpn_sni_mode' => ['nullable', 'in:1,2,3'],
+                'vpn_sni_mode' => \App\Support\VpnSniPresets::validationRule(),
                 'vpn_days' => ['nullable', 'integer', 'min:1', 'max:365'],
                 'vpn_ip_limit' => ['nullable', 'integer', 'min:1', 'max:50'],
             ], [
@@ -372,10 +372,7 @@ class CheckoutController extends Controller
             ]);
 
             $vpnUsername = $product->is_vpn ? trim((string) $request->vpn_username) : null;
-            $vpnSniMode = (string) ($request->input('vpn_sni_mode') ?: ($product->vpn_sni_mode ?? '3'));
-            if (!in_array($vpnSniMode, ['1', '2', '3'], true)) {
-                $vpnSniMode = '3';
-            }
+            $vpnSniMode = \App\Support\VpnSniPresets::normalize((string) ($request->input('vpn_sni_mode') ?: ($product->vpn_sni_mode ?? '3')));
 
             // 2. Create OrderItem
             OrderItem::create([
