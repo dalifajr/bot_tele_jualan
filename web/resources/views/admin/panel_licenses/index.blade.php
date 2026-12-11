@@ -233,6 +233,7 @@
                                                 <button type="button"
                                                         class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-web-term"
                                                         data-open-url="{{ route('admin.panel-licenses.web-term.open', $lic->id) }}"
+                                                        data-full-url="{{ route('admin.panel-licenses.web-term.page', $lic->id) }}"
                                                         data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $lic->id) }}"
                                                         data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $lic->id) }}"
                                                         data-label="{{ $lic->label }}"

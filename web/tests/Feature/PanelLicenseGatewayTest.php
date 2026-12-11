@@ -843,7 +843,13 @@ class PanelLicenseGatewayTest extends TestCase
             ->get(route('admin.panel-licenses.ssh-support.key', [$license->id, $sessionId]))
             ->assertStatus(404);
 
-        // 4. Interactive Web Terminal (open -> io -> invalid term_id 422 -> close)
+        // 4. Interactive Web Terminal (standalone fullscreen tab page + open -> io -> invalid term_id 422 -> close)
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.web-term.page', $license->id))
+            ->assertOk()
+            ->assertSee('Fullscreen Web PTY')
+            ->assertSee('Terminal SSH — AWS Remote Ops VPS');
+
         $openRes = $this->actingAs($this->admin)
             ->postJson(route('admin.panel-licenses.web-term.open', $license->id), [
                 'cols' => 120,

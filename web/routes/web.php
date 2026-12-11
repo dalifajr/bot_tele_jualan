@@ -534,6 +534,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/ssh-support/grant', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'grantSshSupport'])->whereNumber('id')->name('ssh-support.grant');
             Route::get('/{id}/ssh-support/{sessionId}/key', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'downloadSshSupportKey'])->whereNumber('id')->name('ssh-support.key');
             Route::post('/{id}/ssh-support/revoke', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'revokeSshSupport'])->whereNumber('id')->name('ssh-support.revoke');
+            Route::get('/{id}/web-term', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'webTerminalPage'])->whereNumber('id')->name('web-term.page');
             Route::post('/{id}/web-term/open', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'openWebTerminal'])->whereNumber('id')->name('web-term.open');
             Route::post('/{id}/web-term/{termId}/io', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'webTerminalIo'])->whereNumber('id')->name('web-term.io');
             Route::post('/{id}/web-term/{termId}/close', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'closeWebTerminal'])->whereNumber('id')->name('web-term.close');

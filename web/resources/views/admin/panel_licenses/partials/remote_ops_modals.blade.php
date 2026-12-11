@@ -17,70 +17,154 @@
         word-break: break-word;
         border: 1px solid rgba(148, 163, 184, 0.22);
     }
-    .px-xterm-host {
-        background: #0b1220;
-        height: 62vh;
-        min-height: 360px;
-        width: 100%;
-        padding: 8px;
-        border-radius: 0.75rem;
-        border: 1px solid rgba(148, 163, 184, 0.25);
+    #pxWebTermDialog {
+        max-width: min(1160px, 95vw) !important;
+        width: 95vw;
+    }
+    #pxWebTerminalModal .modal-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 1px solid rgba(148, 163, 184, 0.22) !important;
+        border-radius: 1rem !important;
         overflow: hidden;
     }
-    #pxWebTerminalModal .modal-dialog.modal-fullscreen .px-xterm-host {
-        height: calc(100vh - 140px);
+    #pxWebTerminalModal .modal-header {
+        background: #0f172a !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+        padding: 0.75rem 1rem !important;
+        gap: 0.75rem;
     }
-    .px-xterm-toolbar .btn {
+    #pxWebTerminalModal .px-wt-subbar {
+        background: #0c1324 !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+        padding: 0.45rem 1rem;
+    }
+    #pxWebTerminalModal .px-wt-body {
+        background: #090e1a !important;
+        padding: 0.75rem 1rem 1rem !important;
+    }
+    #pxWebTerminalModal .px-wt-countdown {
+        font-family: "Cascadia Mono", "Consolas", monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #fbbf24 !important;
+        background: rgba(251, 191, 36, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.3);
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+    }
+    #pxWebTerminalModal .px-wt-hdr-btn {
+        background: #1e293b !important;
+        color: #e2e8f0 !important;
+        border: 1px solid rgba(148, 163, 184, 0.3) !important;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.28rem 0.75rem;
+    }
+    #pxWebTerminalModal .px-wt-hdr-btn:hover {
+        background: #334155 !important;
+        color: #ffffff !important;
+    }
+    #pxWebTerminalModal .px-wt-close {
+        background: transparent;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #cbd5e1;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #pxWebTerminalModal .px-wt-close:hover {
+        background: rgba(239, 68, 68, 0.2);
+        color: #ffffff;
+        border-color: rgba(239, 68, 68, 0.45);
+    }
+    .px-xterm-toolbar .px-WebKey {
+        background: #1e293b !important;
+        color: #e2e8f0 !important;
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+        font-family: "Cascadia Mono", "Consolas", monospace;
         font-size: 0.72rem;
-        padding: 0.2rem 0.55rem;
+        font-weight: 600;
+        padding: 0.2rem 0.6rem;
+        border-radius: 6px;
     }
+    .px-xterm-toolbar .px-WebKey:hover {
+        background: #334155 !important;
+        color: #ffffff !important;
+    }
+    .px-xterm-toolbar .px-WebKey-menu {
+        border-color: rgba(74, 222, 128, 0.45) !important;
+        color: #4ade80 !important;
+    }
+    .px-xterm-toolbar .px-WebKey-warn {
+        border-color: rgba(251, 191, 36, 0.45) !important;
+        color: #fbbf24 !important;
+    }
+    .px-xterm-host {
+        background: #090e1a;
+        height: 64vh;
+        min-height: 380px;
+        width: 100%;
+        padding: 4px;
+        overflow: hidden;
+    }
+    .px-xterm-host .xterm-viewport::-webkit-scrollbar { width: 8px; }
+    .px-xterm-host .xterm-viewport::-webkit-scrollbar-track { background: #090e1a; }
+    .px-xterm-host .xterm-viewport::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .px-xterm-host .xterm-viewport::-webkit-scrollbar-thumb:hover { background: #475569; }
 </style>
 
 {{-- Modal 0: Interactive Web SSH Terminal (xterm.js + Real Linux PTY) --}}
 <div class="modal fade" id="pxWebTerminalModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-xl modal-dialog-centered" id="pxWebTermDialog">
-        <div class="modal-content rounded-4 border-0 shadow-lg" style="background: #111827; color: #f1f5f9;">
-            <div class="modal-header border-bottom border-secondary border-opacity-25 py-2.5 px-3">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h6 class="modal-title fw-bold mb-0 text-white">
-                        <i class="fas fa-terminal text-success me-1"></i>
+        <div class="modal-content shadow-lg">
+            <div class="modal-header d-flex flex-wrap align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
+                    <h6 class="modal-title fw-bold mb-0 text-white d-flex align-items-center gap-2">
+                        <i class="fas fa-terminal" style="color: #4ade80;"></i>
                         <span id="pxWebTermTitle">{{ __('Terminal SSH Web') }}</span>
                     </h6>
                     <span id="pxWebTermStatus" class="badge bg-secondary rounded-pill px-2.5">{{ __('Menyiapkan...') }}</span>
-                    <span id="pxWebTermTarget" class="small font-monospace text-secondary d-none d-md-inline">-</span>
+                    <span id="pxWebTermTarget" class="small font-monospace d-none d-lg-inline" style="color: #94a3b8;">-</span>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span id="pxWebTermCountdown" class="small font-monospace text-warning fw-semibold">15:00</span>
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2.5 py-0.5" id="pxWebTermExtSshBtn" title="{{ __('Buka mode SSH Eksternal (.pem / PowerShell)') }}">
-                        <i class="fas fa-key me-1"></i><span class="d-none d-sm-inline">{{ __('SSH .pem') }}</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span id="pxWebTermCountdown" class="px-wt-countdown">15:00</span>
+                    <button type="button" class="btn btn-sm rounded-pill px-wt-hdr-btn" id="pxWebTermExtSshBtn" title="{{ __('Buka mode SSH Eksternal (.pem / PowerShell)') }}">
+                        <i class="fas fa-key me-1"></i><span>{{ __('SSH .pem') }}</span>
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2 py-0.5" id="pxWebTermFullscreenBtn" title="{{ __('Layar Penuh') }}">
-                        <i class="fas fa-expand"></i>
+                    <button type="button" class="btn btn-sm rounded-pill px-wt-hdr-btn" id="pxWebTermFullscreenBtn" title="{{ __('Buka Fullscreen di Tab Baru') }}">
+                        <i class="fas fa-up-right-from-square me-1"></i><span>{{ __('Fullscreen') }}</span>
                     </button>
-                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-2.5 py-0.5 fw-semibold" id="pxWebTermDisconnectBtn">
-                        <i class="fas fa-power-off me-1"></i><span class="d-none d-sm-inline">{{ __('Putuskan') }}</span>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" style="font-size: 0.75rem;" id="pxWebTermDisconnectBtn">
+                        <i class="fas fa-power-off me-1"></i><span>{{ __('Putuskan') }}</span>
                     </button>
-                    <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="px-wt-close" data-bs-dismiss="modal" aria-label="Close" title="{{ __('Tutup') }}">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
             </div>
-            <div class="modal-body p-2.5">
-                <div class="px-xterm-toolbar d-flex flex-wrap align-items-center justify-content-between gap-1.5 mb-2">
-                    <div class="d-flex flex-wrap gap-1">
-                        <button type="button" class="btn btn-outline-success rounded-pill px-WebKey" data-key="menu&#10;"><i class="fas fa-bars me-1"></i>menu</button>
-                        <button type="button" class="btn btn-outline-warning rounded-pill px-WebKey" data-ctrl="c">Ctrl+C</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-ctrl="d">Ctrl+D</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-ctrl="l">Clear</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#9;">Tab</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;">Esc</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;[A">&uarr;</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;[B">&darr;</button>
-                    </div>
-                    <div class="d-flex align-items-center gap-1.5">
-                        <button type="button" class="btn btn-outline-info rounded-pill d-none" id="pxWebTermReconnectBtn">
-                            <i class="fas fa-rotate me-1"></i>{{ __('Sambung Ulang') }}
-                        </button>
-                    </div>
+            <div class="px-wt-subbar px-xterm-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap gap-1.5">
+                    <button type="button" class="btn px-WebKey px-WebKey-menu" data-key="menu&#10;"><i class="fas fa-bars me-1"></i>menu</button>
+                    <button type="button" class="btn px-WebKey px-WebKey-warn" data-ctrl="c">Ctrl+C</button>
+                    <button type="button" class="btn px-WebKey" data-ctrl="d">Ctrl+D</button>
+                    <button type="button" class="btn px-WebKey" data-ctrl="l">Clear</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#9;">Tab</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#27;">Esc</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#27;[A">&uarr;</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#27;[B">&darr;</button>
                 </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold d-none" style="font-size: 0.74rem;" id="pxWebTermReconnectBtn">
+                        <i class="fas fa-rotate me-1"></i>{{ __('Sambung Ulang') }}
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body px-wt-body">
                 <div id="pxWebTermAlert" class="alert alert-danger border-0 rounded-3 small py-2 mb-2 d-none"></div>
                 <div id="pxWebTermHost" class="px-xterm-host"></div>
             </div>
@@ -572,6 +656,7 @@
     let wtFit = null;
     let wtResizeObserver = null;
     let wtOpenUrl = '';
+    let wtFullUrl = '';
     let wtGrantUrl = '';
     let wtRevokeUrl = '';
     let wtLabel = '';
@@ -792,13 +877,15 @@
             wtHost.innerHTML = '';
             wtTerm = new window.Terminal({
                 cursorBlink: true,
-                fontSize: 13.5,
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                fontSize: 14,
+                lineHeight: 1.15,
+                letterSpacing: 0,
+                fontFamily: '"Cascadia Mono", "JetBrains Mono", "Consolas", "Courier New", monospace',
                 theme: {
-                    background: '#0b1220',
+                    background: '#090e1a',
                     foreground: '#e2e8f0',
                     cursor: '#38bdf8',
-                    selectionBackground: 'rgba(56, 189, 248, 0.32)'
+                    selectionBackground: 'rgba(56, 189, 248, 0.35)'
                 },
                 scrollback: 3000,
                 convertEol: false
@@ -889,11 +976,11 @@
     window.addEventListener('pagehide', () => closeWtSession(true));
 
     if (wtFullscreenBtn) {
-        wtFullscreenBtn.addEventListener('click', () => {
-            const isFull = wtDialogEl.classList.toggle('modal-fullscreen');
-            wtDialogEl.classList.toggle('modal-xl', !isFull);
-            wtFullscreenBtn.innerHTML = isFull ? '<i class="fas fa-compress"></i>' : '<i class="fas fa-expand"></i>';
-            setTimeout(() => { if (wtFit) { try { wtFit.fit(); } catch (_) {} } if (wtTerm) wtTerm.focus(); }, 120);
+        wtFullscreenBtn.addEventListener('click', async () => {
+            if (!wtFullUrl) return;
+            window.open(wtFullUrl, '_blank', 'noopener');
+            await closeWtSession(false);
+            bootstrap.Modal.getOrCreateInstance(wtModalEl).hide();
         });
     }
     if (wtDisconnectBtn) {
@@ -939,6 +1026,7 @@
         if (wtBtn && wtModalEl) {
             ev.preventDefault();
             wtOpenUrl = wtBtn.getAttribute('data-open-url') || '';
+            wtFullUrl = wtBtn.getAttribute('data-full-url') || '';
             wtGrantUrl = wtBtn.getAttribute('data-grant-url') || '';
             wtRevokeUrl = wtBtn.getAttribute('data-revoke-url') || '';
             wtLabel = wtBtn.getAttribute('data-label') || 'VPS';
@@ -947,6 +1035,7 @@
             wtTitle.textContent = 'Terminal SSH — ' + wtLabel;
             wtTarget.textContent = wtTargetStr;
             wtExtSshBtn.classList.toggle('d-none', !wtGrantUrl);
+            wtFullscreenBtn.classList.toggle('d-none', !wtFullUrl);
             bootstrap.Modal.getOrCreateInstance(wtModalEl).show();
             startWebTerminalConnection();
             return;

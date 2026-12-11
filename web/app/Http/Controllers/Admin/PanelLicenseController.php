@@ -347,6 +347,18 @@ class PanelLicenseController extends Controller
         ], 200);
     }
 
+    public function webTerminalPage(int $id): View
+    {
+        $license = PanelLicense::findOrFail($id);
+        $targetDisplay = $license->push_domain ?: ($license->allowed_ip ?: ($license->last_ip ?: $license->label));
+
+        return view('admin.panel_licenses.web_terminal_full', [
+            'license' => $license,
+            'targetDisplay' => $targetDisplay,
+            'openUrl' => route('admin.panel-licenses.web-term.open', $license->id),
+        ]);
+    }
+
     public function openWebTerminal(Request $request, int $id): JsonResponse
     {
         $license = PanelLicense::findOrFail($id);

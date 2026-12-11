@@ -878,6 +878,7 @@
                                                 <button type="button"
                                                         class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-web-term"
                                                         data-open-url="{{ route('admin.panel-licenses.web-term.open', $matchedLic->id) }}"
+                                                        data-full-url="{{ route('admin.panel-licenses.web-term.page', $matchedLic->id) }}"
                                                         data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $matchedLic->id) }}"
                                                         data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $matchedLic->id) }}"
                                                         data-label="{{ $server->name }}"
@@ -1037,7 +1038,7 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 btn-px-remote-update" data-update-url="{{ route('admin.panel-licenses.remote-update', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
                                     <i class="fas fa-cloud-arrow-down me-1"></i>{{ __('Update Live') }}
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill flex-grow-1 btn-px-web-term" data-open-url="{{ route('admin.panel-licenses.web-term.open', $mMatchedLic->id) }}" data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $mMatchedLic->id) }}" data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill flex-grow-1 btn-px-web-term" data-open-url="{{ route('admin.panel-licenses.web-term.open', $mMatchedLic->id) }}" data-full-url="{{ route('admin.panel-licenses.web-term.page', $mMatchedLic->id) }}" data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $mMatchedLic->id) }}" data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
                                     <i class="fas fa-terminal me-1"></i>{{ __('Terminal Web') }}
                                 </button>
                                 @endif
