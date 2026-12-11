@@ -63,6 +63,9 @@ class PanelLicenseGatewayController extends Controller
             'panel_version' => ['nullable', 'string', 'max:40'],
             'panel_domain' => ['nullable', 'string', 'max:190'],
             'push_agent_ready' => ['nullable', 'boolean'],
+            'manifest_version' => ['nullable', 'string', 'max:40'],
+            'tamper_files' => ['nullable', 'array', 'max:25'],
+            'tamper_files.*' => ['string', 'max:200'],
         ]);
 
         $res = $this->licenseService->heartbeat(
@@ -72,7 +75,9 @@ class PanelLicenseGatewayController extends Controller
             $validated['panel_version'] ?? null,
             $request->userAgent(),
             $validated['panel_domain'] ?? null,
-            array_key_exists('push_agent_ready', $validated) ? (bool) $validated['push_agent_ready'] : null
+            array_key_exists('push_agent_ready', $validated) ? (bool) $validated['push_agent_ready'] : null,
+            $validated['tamper_files'] ?? [],
+            $validated['manifest_version'] ?? null
         );
 
         return response()->json($res, (int) ($res['http_status'] ?? 200));
@@ -122,6 +127,7 @@ class PanelLicenseGatewayController extends Controller
             'plain_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-fA-F0-9]{64}$/'],
             'aes_key' => ['required', 'string', 'min:32', 'max:128'],
             'changelog' => ['nullable', 'string', 'max:2000'],
+            'manifest_json' => ['nullable'],
             'set_active' => ['nullable', 'boolean'],
         ]);
 
@@ -152,6 +158,8 @@ class PanelLicenseGatewayController extends Controller
                 'enc_sha256' => $release->enc_sha256,
                 'plain_sha256' => $release->plain_sha256,
                 'is_active' => (bool) $release->is_active,
+                'has_signed_manifest' => $release->hasSignedManifest(),
+                'manifest_file_count' => $release->manifestFileCount(),
                 'changelog' => $release->changelog,
                 'released_at' => $release->released_at?->toIso8601String(),
             ],

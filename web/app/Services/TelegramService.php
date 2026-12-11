@@ -891,6 +891,72 @@ class TelegramService
     }
 
     /**
+     * Notify all admins via Telegram when a PanelXray VPS reports unauthorized file tampering.
+     *
+     * @param array<int, string> $tamperFiles
+     */
+    public static function notifyAdminPanelTamperDetected(
+        \App\Models\PanelLicense $license,
+        array $tamperFiles,
+        bool $autoRevoked
+    ): int {
+        $botToken = config('services.telegram.bot_token');
+        if (empty($botToken)) {
+            return 0;
+        }
+
+        $admins = User::where('role', 'admin')->whereNotNull('telegram_id')->get();
+        if ($admins->isEmpty()) {
+            return 0;
+        }
+
+        $label = e((string) ($license->label ?: 'VPS Client'));
+        $key = e((string) $license->license_key);
+        $ip = e((string) ($license->last_ip ?: $license->allowed_ip ?: '-'));
+        $wm = e((string) ($license->watermark_code ?: '-'));
+
+        $cleanFiles = array_slice(array_values(array_unique(array_filter(array_map(
+            fn ($f) => trim((string) $f),
+            $tamperFiles
+        )))), 0, 10);
+
+        $fileLines = !empty($cleanFiles)
+            ? implode("\n", array_map(fn ($f) => "• <code>" . e($f) . "</code>", $cleanFiles))
+            : "• <code>(manifest signature invalid)</code>";
+
+        $statusLine = $autoRevoked
+            ? "🔒 <b>Tindakan:</b> Lisensi OTOMATIS DI-REVOKE &amp; VPS di-Hard-Lock."
+            : "⚠️ <b>Tindakan:</b> Auto-Revoke OFF — hanya dicatat di log (perlu tindakan manual Admin).";
+
+        $baseDomain = self::resolveBaseDomain();
+        $manageUrl = "{$baseDomain}/admin/panel-licenses?q=" . urlencode((string) $license->license_key);
+        $manageBtn = str_starts_with($manageUrl, 'https://')
+            ? ['text' => '🛡️ Buka Lisensi PanelXray', 'web_app' => ['url' => $manageUrl]]
+            : ['text' => '🛡️ Buka Lisensi PanelXray', 'url' => $manageUrl];
+
+        $text = "🚨 <b>ALERT ANTI-TAMPER PANELXRAY</b>\n\n"
+            . "Terdeteksi modifikasi file ilegal pada VPS!\n"
+            . "Label: <b>{$label}</b>\n"
+            . "License Key: <code>{$key}</code>\n"
+            . "IP VPS: <code>{$ip}</code>\n"
+            . "Watermark: <code>{$wm}</code>\n\n"
+            . "<b>File dimodifikasi / rusak:</b>\n{$fileLines}\n\n"
+            . $statusLine;
+
+        $sent = 0;
+        foreach ($admins as $admin) {
+            if (empty($admin->telegram_id)) {
+                continue;
+            }
+            if (self::sendMessage($admin->telegram_id, $text, ['inline_keyboard' => [[$manageBtn]]])) {
+                $sent++;
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
      * Send QRIS wallet top-up invoice (with dynamic QRIS photo when available) to customer Telegram bot.
      */
     public static function notifyCustomerWalletTopupCreated(\App\Models\WalletTopup $topup, ?string $dynamicQris): bool

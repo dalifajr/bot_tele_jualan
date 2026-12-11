@@ -2,10 +2,12 @@
 
 namespace App\Services\PanelLicense;
 
+use App\Models\BotSetting;
 use App\Models\PanelLicense;
 use App\Models\PanelLicenseLog;
 use App\Models\PanelRelease;
 use App\Models\VpnServer;
+use App\Services\TelegramService;
 use App\Services\Vpn\VpnXrayApiDriver;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -159,7 +161,9 @@ class PanelLicenseService
         ?string $panelVersion = null,
         ?string $userAgent = null,
         ?string $panelDomain = null,
-        ?bool $pushAgentReady = null
+        ?bool $pushAgentReady = null,
+        array $tamperFiles = [],
+        ?string $manifestVersion = null
     ): array {
         $check = $this->validateLicenseRequest($licenseKey, $clientIp, $machineIdHash, false, $userAgent);
         if (!$check['ok']) {
@@ -183,6 +187,43 @@ class PanelLicenseService
         $pushSecret = $license->ensurePushSecret();
         $license->save();
 
+        $cleanTamperFiles = array_slice(array_values(array_unique(array_filter(array_map(
+            fn ($item) => substr(trim((string) $item), 0, 200),
+            $tamperFiles
+        ), fn ($v) => $v !== ''))), 0, 25);
+
+        if (!empty($cleanTamperFiles)) {
+            $autoRevoke = $this->isAutoRevokeOnTamperEnabled();
+
+            if ($autoRevoke && $license->status !== PanelLicense::STATUS_REVOKED) {
+                $license->status = PanelLicense::STATUS_REVOKED;
+                $license->save();
+            }
+
+            $this->logEvent($license, 'tamper_detected', $clientIp, $machineIdHash, $userAgent, [
+                'panel_version' => $panelVersion,
+                'tamper_files' => $cleanTamperFiles,
+                'auto_revoked' => $autoRevoke,
+            ]);
+
+            try {
+                TelegramService::notifyAdminPanelTamperDetected($license, $cleanTamperFiles, $autoRevoke);
+            } catch (\Throwable) {
+                // Non-blocking alert
+            }
+
+            if ($autoRevoke) {
+                return [
+                    'ok' => false,
+                    'http_status' => 403,
+                    'code' => 'license_revoked',
+                    'tamper_detected' => true,
+                    'auto_revoked' => true,
+                    'message' => 'Modifikasi ilegal file sistem terdeteksi. Lisensi otomatis dicabut (revoked).',
+                ];
+            }
+        }
+
         $this->logEvent($license, 'heartbeat', $clientIp, $machineIdHash, $userAgent, [
             'panel_version' => $panelVersion,
             'push_domain' => $license->push_domain,
@@ -192,6 +233,22 @@ class PanelLicenseService
         $lease = $this->issueSignedLease($license);
         $release = PanelRelease::activeRelease();
 
+        $manifestOut = null;
+        $cleanPanelVer = trim((string) ($panelVersion ?? ''));
+        $cleanManifestVer = trim((string) ($manifestVersion ?? ''));
+        if ($cleanPanelVer !== '' && $cleanManifestVer !== $cleanPanelVer) {
+            $matchedRelease = ($release && $release->version === $cleanPanelVer)
+                ? $release
+                : PanelRelease::where('version', $cleanPanelVer)->first();
+            if ($matchedRelease && $matchedRelease->hasSignedManifest()) {
+                $manifestOut = [
+                    'payload_b64' => base64_encode((string) $matchedRelease->manifest_json),
+                    'signature_b64' => (string) $matchedRelease->manifest_sig_b64,
+                    'version' => $matchedRelease->version,
+                ];
+            }
+        }
+
         return [
             'ok' => true,
             'http_status' => 200,
@@ -199,6 +256,8 @@ class PanelLicenseService
             'lease' => $lease,
             'push_secret' => $pushSecret,
             'latest_version' => $release?->version,
+            'manifest' => $manifestOut,
+            'tamper_logged' => !empty($cleanTamperFiles),
         ];
     }
 
@@ -454,14 +513,42 @@ class PanelLicenseService
 
     private function serializeReleaseWithKey(PanelRelease $release): array
     {
+        $manifest = null;
+        if ($release->hasSignedManifest()) {
+            $manifest = [
+                'payload_b64' => base64_encode((string) $release->manifest_json),
+                'signature_b64' => (string) $release->manifest_sig_b64,
+                'file_count' => $release->manifestFileCount(),
+            ];
+        }
+
         return [
             'version' => $release->version,
             'download_url' => $release->download_url,
             'enc_sha256' => $release->enc_sha256,
             'plain_sha256' => $release->plain_sha256,
             'decrypt_key' => $release->getPlainAesKey(),
+            'manifest' => $manifest,
             'released_at' => $release->released_at?->toIso8601String(),
         ];
+    }
+
+    public function isAutoRevokeOnTamperEnabled(): bool
+    {
+        $raw = BotSetting::getSetting(PanelLicenseCryptoService::SETTING_AUTO_REVOKE_TAMPER);
+        if ($raw === null || $raw === '') {
+            return true; // Default ON
+        }
+
+        return in_array(strtolower(trim((string) $raw)), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    public function setAutoRevokeOnTamper(bool $enabled): void
+    {
+        BotSetting::setSetting(
+            PanelLicenseCryptoService::SETTING_AUTO_REVOKE_TAMPER,
+            $enabled ? '1' : '0'
+        );
     }
 
     public function upsertRelease(array $data): PanelRelease
@@ -481,6 +568,33 @@ class PanelLicenseService
             $release->changelog = isset($data['changelog']) && trim((string) $data['changelog']) !== ''
                 ? trim((string) $data['changelog'])
                 : null;
+
+            $rawManifest = $data['manifest_json'] ?? null;
+            if ($rawManifest !== null && $rawManifest !== '') {
+                $decoded = is_array($rawManifest) ? $rawManifest : json_decode((string) $rawManifest, true);
+                if (is_array($decoded) && is_array($decoded['files'] ?? null) && !empty($decoded['files'])) {
+                    $cleanFiles = [];
+                    foreach ($decoded['files'] as $path => $hash) {
+                        $p = trim((string) $path);
+                        $h = strtolower(trim((string) $hash));
+                        if ($p !== '' && str_starts_with($p, '/') && preg_match('/^[a-f0-9]{64}$/', $h)) {
+                            $cleanFiles[$p] = $h;
+                        }
+                    }
+                    if (!empty($cleanFiles)) {
+                        ksort($cleanFiles);
+                        $manifestPayload = [
+                            'version' => $release->version,
+                            'generated_at' => (string) ($decoded['generated_at'] ?? now()->utc()->toIso8601String()),
+                            'files' => $cleanFiles,
+                        ];
+                        $signed = $this->crypto->signManifest($manifestPayload);
+                        $release->manifest_json = $signed['manifest_json'];
+                        $release->manifest_sig_b64 = $signed['signature_b64'];
+                    }
+                }
+            }
+
             $release->released_at = $release->released_at ?? now();
             $release->save();
 

@@ -494,4 +494,157 @@ class PanelLicenseGatewayTest extends TestCase
             ->assertSee('Push Ready')
             ->assertSee('aws.dzulfikrialifajri.biz.id');
     }
+
+    public function test_signed_manifest_auto_publish_and_tamper_auto_revoke_with_telegram_alert(): void
+    {
+        $crypto = app(PanelLicenseCryptoService::class);
+        $crypto->generateKeyPair(true);
+        $token = $crypto->generatePublishToken();
+
+        $this->admin->update(['telegram_id' => '9988776655']);
+        config()->set('services.telegram.bot_token', 'fake_bot_token_123');
+
+        // 1. Publish release WITH manifest_json via HMAC-signed API
+        $manifestPayload = [
+            'version' => 'v2026.12.11-0315',
+            'generated_at' => now()->utc()->toIso8601String(),
+            'files' => [
+                '/usr/local/lib/panelxray/license.sh' => str_repeat('1', 64),
+                '/usr/local/lib/panelxray/panelxray-sync-agent.py' => str_repeat('2', 64),
+                '/usr/local/sbin/menu' => str_repeat('3', 64),
+            ],
+        ];
+        $bodyArr = [
+            'version' => 'v2026.12.11-0315',
+            'download_url' => 'https://raw.githubusercontent.com/dalifajr/panelxray/main/dist/panelxray-v2026.12.11-0315.tar.gz.enc',
+            'enc_sha256' => str_repeat('a', 64),
+            'plain_sha256' => str_repeat('b', 64),
+            'aes_key' => str_repeat('f', 64),
+            'manifest_json' => $manifestPayload,
+            'set_active' => true,
+        ];
+        $rawBody = json_encode($bodyArr, JSON_UNESCAPED_SLASHES);
+        $ts = (string) time();
+        $sig = hash_hmac('sha256', $ts . "\n" . $rawBody, $token);
+
+        $pubRes = $this->call(
+            'POST',
+            '/api/v1/panel-license/admin/releases',
+            [],
+            [],
+            [],
+            $this->transformHeadersToServerVars([
+                'Authorization' => 'Bearer ' . $token,
+                'X-Release-Timestamp' => $ts,
+                'X-Release-Signature' => $sig,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ]),
+            $rawBody
+        );
+        $pubRes->assertStatus(201)
+            ->assertJsonPath('release.has_signed_manifest', true)
+            ->assertJsonPath('release.manifest_file_count', 3);
+
+        // Releases tab displays Signed Manifest badge
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'releases']))
+            ->assertOk()
+            ->assertSee('Signed Manifest (3)');
+
+        // 2. Activate & release-key return ECDSA-signed manifest
+        $service = app(PanelLicenseService::class);
+        $license = $service->createLicense([
+            'label' => 'Anti-Tamper VPS',
+            'duration_days' => 30,
+        ]);
+        $machine = hash('sha256', 'tamper-test-machine');
+
+        $actRes = $this->withServerVariables(['REMOTE_ADDR' => '45.118.135.240'])
+            ->postJson('/api/v1/panel-license/activate', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machine,
+                'panel_version' => 'v2026.12.11-0315',
+            ])->assertOk();
+
+        $mB64 = (string) $actRes->json('release.manifest.payload_b64');
+        $mSig = (string) $actRes->json('release.manifest.signature_b64');
+        $verifiedManifest = $crypto->verifyLease($mB64, $mSig);
+        $this->assertIsArray($verifiedManifest);
+        $this->assertSame('v2026.12.11-0315', $verifiedManifest['version']);
+        $this->assertCount(3, $verifiedManifest['files']);
+
+        // 3. Heartbeat with empty manifest_version receives signed manifest automatically; with matching version gets null
+        $hbSync = $this->withServerVariables(['REMOTE_ADDR' => '45.118.135.240'])
+            ->postJson('/api/v1/panel-license/heartbeat', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machine,
+                'panel_version' => 'v2026.12.11-0315',
+                'manifest_version' => '',
+            ])->assertOk();
+        $this->assertSame($mB64, $hbSync->json('manifest.payload_b64'));
+
+        $hbUpToDate = $this->withServerVariables(['REMOTE_ADDR' => '45.118.135.240'])
+            ->postJson('/api/v1/panel-license/heartbeat', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machine,
+                'panel_version' => 'v2026.12.11-0315',
+                'manifest_version' => 'v2026.12.11-0315',
+            ])->assertOk();
+        $this->assertNull($hbUpToDate->json('manifest'));
+
+        // 4. Toggle Auto-Revoke OFF via Admin UI -> tamper_files logs + sends Telegram alert but keeps license ACTIVE
+        $telegramSent = 0;
+        Http::fake([
+            'https://api.telegram.org/*' => function () use (&$telegramSent) {
+                $telegramSent++;
+                return Http::response(['ok' => true, 'result' => ['message_id' => $telegramSent]], 200);
+            },
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.tamper-policy'), ['auto_revoke_on_tamper' => '0'])
+            ->assertRedirect(route('admin.panel-licenses.index', ['tab' => 'security']));
+        $this->assertFalse($service->isAutoRevokeOnTamperEnabled());
+
+        $this->withServerVariables(['REMOTE_ADDR' => '45.118.135.240'])
+            ->postJson('/api/v1/panel-license/heartbeat', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machine,
+                'panel_version' => 'v2026.12.11-0315',
+                'tamper_files' => ['/usr/local/sbin/menu'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('tamper_logged', true);
+
+        $license->refresh();
+        $this->assertSame(PanelLicense::STATUS_ACTIVE, $license->status);
+        $this->assertSame(1, $telegramSent);
+
+        // 5. Toggle Auto-Revoke ON -> tamper_files immediately revokes license (403 license_revoked) & alerts Telegram
+        $this->actingAs($this->admin)
+            ->post(route('admin.panel-licenses.tamper-policy'), ['auto_revoke_on_tamper' => '1'])
+            ->assertRedirect(route('admin.panel-licenses.index', ['tab' => 'security']));
+        $this->assertTrue($service->isAutoRevokeOnTamperEnabled());
+
+        $this->withServerVariables(['REMOTE_ADDR' => '45.118.135.240'])
+            ->postJson('/api/v1/panel-license/heartbeat', [
+                'license_key' => $license->license_key,
+                'machine_id_hash' => $machine,
+                'panel_version' => 'v2026.12.11-0315',
+                'tamper_files' => ['/usr/local/lib/panelxray/license.sh', '/usr/local/sbin/addws'],
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'license_revoked')
+            ->assertJsonPath('tamper_detected', true)
+            ->assertJsonPath('auto_revoked', true);
+
+        $license->refresh();
+        $this->assertSame(PanelLicense::STATUS_REVOKED, $license->status);
+        $this->assertSame(2, $telegramSent);
+        $this->assertDatabaseHas('panel_license_logs', [
+            'panel_license_id' => $license->id,
+            'event' => 'tamper_detected',
+        ]);
+    }
 }

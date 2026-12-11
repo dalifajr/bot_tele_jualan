@@ -537,6 +537,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
 
             Route::post('/keys/generate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'generateKeys'])->name('keys.generate');
             Route::post('/publish-token/generate', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'generatePublishToken'])->name('publish-token.generate');
+            Route::post('/security/tamper-policy', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'updateTamperPolicy'])->name('tamper-policy');
             Route::post('/trace-watermark', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'traceWatermark'])->name('trace-watermark');
         });
 

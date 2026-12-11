@@ -86,6 +86,7 @@ class PanelLicenseController extends Controller
             'publicKeyPem' => $publicKeyPem,
             'hasPublishToken' => $hasPublishToken,
             'publishTokenPreview' => $publishTokenPreview,
+            'autoRevokeOnTamper' => $this->licenseService->isAutoRevokeOnTamperEnabled(),
             'freshPublishToken' => session('fresh_publish_token'),
             'traceResult' => session('trace_result'),
             'traceQuery' => session('trace_query'),
@@ -277,6 +278,21 @@ class PanelLicenseController extends Controller
             ->route('admin.panel-licenses.index', ['tab' => 'security'])
             ->with('success', 'Auto-Publish Release Token baru berhasil dibuat. Salin token di bawah sekarang (hanya tampil 1 kali).')
             ->with('fresh_publish_token', $token);
+    }
+
+    public function updateTamperPolicy(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('auto_revoke_on_tamper');
+        $this->licenseService->setAutoRevokeOnTamper($enabled);
+
+        return redirect()
+            ->route('admin.panel-licenses.index', ['tab' => 'security'])
+            ->with(
+                'success',
+                $enabled
+                    ? 'Kebijakan Anti-Tamper diaktifkan: lisensi otomatis di-revoke & alert Telegram dikirim saat file VPS dimodifikasi.'
+                    : 'Auto-Revoke Anti-Tamper dinonaktifkan: deteksi tamper tetap dicatat ke log & dikirim ke Telegram Admin.'
+            );
     }
 
     public function traceWatermark(Request $request): RedirectResponse

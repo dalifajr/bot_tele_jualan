@@ -15,6 +15,8 @@ class PanelRelease extends Model
         'aes_key_encrypted',
         'is_active',
         'changelog',
+        'manifest_json',
+        'manifest_sig_b64',
         'released_at',
     ];
 
@@ -35,6 +37,24 @@ class PanelRelease extends Model
     public function getPlainAesKey(): string
     {
         return Crypt::decryptString((string) $this->aes_key_encrypted);
+    }
+
+    public function hasSignedManifest(): bool
+    {
+        return !empty($this->manifest_json) && !empty($this->manifest_sig_b64);
+    }
+
+    public function manifestFileCount(): int
+    {
+        if (empty($this->manifest_json)) {
+            return 0;
+        }
+        $decoded = json_decode((string) $this->manifest_json, true);
+        if (!is_array($decoded) || !is_array($decoded['files'] ?? null)) {
+            return 0;
+        }
+
+        return count($decoded['files']);
     }
 
     public static function activeRelease(): ?self

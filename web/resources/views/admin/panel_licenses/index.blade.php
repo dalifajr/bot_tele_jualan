@@ -283,11 +283,22 @@
                                     <div>tar: {{ substr($rel->plain_sha256, 0, 16) }}…</div>
                                 </td>
                                 <td>
-                                    @if($rel->is_active)
-                                        <span class="badge bg-success text-white rounded-pill px-2.5">{{ __('Aktif') }}</span>
-                                    @else
-                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5">{{ __('Arsip') }}</span>
-                                    @endif
+                                    <div class="d-flex flex-column align-items-start gap-1">
+                                        @if($rel->is_active)
+                                            <span class="badge bg-success text-white rounded-pill px-2.5">{{ __('Aktif') }}</span>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5">{{ __('Arsip') }}</span>
+                                        @endif
+                                        @if($rel->hasSignedManifest())
+                                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2" style="font-size: 0.68rem;" title="Integrity Manifest bertanda tangan ECDSA P-256">
+                                                <i class="fas fa-shield-halved me-1"></i>Signed Manifest ({{ $rel->manifestFileCount() }})
+                                            </span>
+                                        @else
+                                            <span class="badge bg-light text-muted border rounded-pill px-2" style="font-size: 0.68rem;">
+                                                No Manifest
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex gap-1">
@@ -384,6 +395,41 @@
                                 @endif
                             </div>
                         @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- Anti-Tamper Policy Card --}}
+            <div class="col-12">
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <h6 class="fw-bold mb-0"><i class="fas fa-shield-halved text-danger me-1"></i>{{ __('Kebijakan Anti-Tamper & Integrity Manifest (ECDSA + chattr +i)') }}</h6>
+                            @if($autoRevokeOnTamper)
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
+                                    <i class="fas fa-lock me-1"></i>{{ __('Auto-Revoke: AKTIF') }}
+                                </span>
+                            @else
+                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-1">
+                                    <i class="fas fa-bell me-1"></i>{{ __('Alert Only (Auto-Revoke OFF)') }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="small text-muted mb-3">
+                            {{ __('Ketika VPS mendeteksi modifikasi ilegal pada file kritis (skrip menu, license.sh, panelxray-sync-agent.py, vpn-bridge.py, atau guard WebPanel), sistem selalu mencatat log tamper_detected dan mengirim alert Telegram ke Admin. Aktifkan opsi di bawah agar lisensi juga otomatis di-revoke secara instan.') }}
+                        </p>
+                        <form method="POST" action="{{ route('admin.panel-licenses.tamper-policy') }}" class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            @csrf
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="autoRevokeOnTamperSwitch" name="auto_revoke_on_tamper" value="1" {{ $autoRevokeOnTamper ? 'checked' : '' }}>
+                                <label class="form-check-label small fw-semibold" for="autoRevokeOnTamperSwitch">
+                                    {{ __('Auto-Revoke Lisensi saat Terdeteksi Tamper/Edit File') }}
+                                </label>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+                                <i class="fas fa-save me-1"></i>{{ __('Simpan Kebijakan Anti-Tamper') }}
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

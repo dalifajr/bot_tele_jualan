@@ -13,6 +13,7 @@ class PanelLicenseCryptoService
     public const SETTING_PUBLISH_TOKEN = 'panel_license_publish_token_enc';
     public const SETTING_PUBLISH_TOKEN_HASH = 'panel_license_publish_token_hash';
     public const SETTING_PUBLISH_TOKEN_PREVIEW = 'panel_license_publish_token_preview';
+    public const SETTING_AUTO_REVOKE_TAMPER = 'panel_license_auto_revoke_on_tamper';
 
     /**
      * Generate a new ECDSA P-256 (prime256v1) keypair and optionally persist it in bot_settings.
@@ -256,6 +257,42 @@ class PanelLicenseCryptoService
             'payload_b64' => base64_encode($canonicalJson),
             'signature_b64' => base64_encode($signature),
             'payload' => $payload,
+        ];
+    }
+
+    /**
+     * Sign a release integrity manifest array with ECDSA P-256 + SHA-256.
+     *
+     * @return array{manifest_json: string, payload_b64: string, signature_b64: string}
+     */
+    public function signManifest(array $manifest): array
+    {
+        $privateKeyPem = $this->getPrivateKeyPem();
+        if ($privateKeyPem === '') {
+            $keys = $this->ensureKeysExist();
+            $privateKeyPem = $keys['private_key'];
+        }
+
+        $privateKey = openssl_pkey_get_private($privateKeyPem);
+        if ($privateKey === false) {
+            throw new RuntimeException('Private key ECDSA P-256 tidak valid.');
+        }
+
+        $canonicalJson = json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if (!is_string($canonicalJson)) {
+            throw new RuntimeException('Gagal menyusun JSON integrity manifest.');
+        }
+
+        $signature = '';
+        $signed = openssl_sign($canonicalJson, $signature, $privateKey, OPENSSL_ALGO_SHA256);
+        if (!$signed || $signature === '') {
+            throw new RuntimeException('Gagal menandatangani integrity manifest.');
+        }
+
+        return [
+            'manifest_json' => $canonicalJson,
+            'payload_b64' => base64_encode($canonicalJson),
+            'signature_b64' => base64_encode($signature),
         ];
     }
 
