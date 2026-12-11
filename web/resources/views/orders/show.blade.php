@@ -392,6 +392,21 @@
                                         ];
                                         $sshPayload = $sshInfo['ws_payload'] ?? "GET / HTTP/1.1[crlf]Host: {$sshHost}[crlf]Upgrade: websocket[crlf][crlf]";
                                         $sshHcTls = $sshPass !== '' ? "{$sshHost}:443@{$sshUser}:{$sshPass}" : "{$sshHost}:443@{$sshUser}";
+                                        $slowDns = is_array($sshInfo['slowdns'] ?? null) ? $sshInfo['slowdns'] : [];
+                                        $slowDnsNs = trim((string) ($slowDns['ns_domain'] ?? ''));
+                                        $slowDnsPub = trim((string) ($slowDns['public_key'] ?? ''));
+                                        $slowDnsPorts = trim((string) ($slowDns['ports'] ?? ($sshPorts['slowdns'] ?? '53, 5300'))) ?: '53, 5300';
+                                        $hasSlowDns = $slowDnsNs !== '' && $slowDnsPub !== '';
+                                        $sshPortItems = [
+                                            'OpenSSH' => ($sshPorts['openssh'] ?? 22),
+                                            'WS TLS' => ($sshPorts['ws_tls'] ?? 443),
+                                            'WS Non-TLS' => ($sshPorts['ws_ntls'] ?? 80),
+                                            'Dropbear' => ($sshPorts['dropbear'] ?? '109, 143'),
+                                            'UDP Custom' => ($sshPorts['udp_custom'] ?? '1-65535'),
+                                        ];
+                                        if ($hasSlowDns) {
+                                            $sshPortItems['SlowDNS'] = $slowDnsPorts;
+                                        }
                                     @endphp
                                     <div class="rounded-4 border overflow-hidden mb-3" style="background: var(--surface-container-low);">
                                         <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
@@ -426,7 +441,7 @@
                                         </div>
                                     </div>
                                     <div class="row g-1.5 mb-3">
-                                        @foreach(['OpenSSH' => ($sshPorts['openssh'] ?? 22), 'WS TLS' => ($sshPorts['ws_tls'] ?? 443), 'WS Non-TLS' => ($sshPorts['ws_ntls'] ?? 80), 'Dropbear' => ($sshPorts['dropbear'] ?? '109, 143'), 'UDP Custom' => ($sshPorts['udp_custom'] ?? '1-65535')] as $pLabel => $pVal)
+                                        @foreach($sshPortItems as $pLabel => $pVal)
                                         <div class="col-6 col-sm-4">
                                             <div class="p-2 rounded-3 border d-flex align-items-center justify-content-between gap-1" style="background: var(--surface-container-lowest);">
                                                 <span class="text-muted" style="font-size: 0.72rem;">{{ $pLabel }}</span>
@@ -435,6 +450,28 @@
                                         </div>
                                         @endforeach
                                     </div>
+                                    @if($hasSlowDns)
+                                    <div class="rounded-4 border overflow-hidden mb-3" style="background: var(--surface-container-low);">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
+                                            <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>{{ __('Konfigurasi SlowDNS (DNSTT)') }}</span>
+                                            <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP {{ $slowDnsPorts }}</span>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
+                                            <div class="min-w-0">
+                                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('NS Domain (SlowDNS)') }}</div>
+                                                <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsNs }}</div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsNs)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3">
+                                            <div class="min-w-0">
+                                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('Public Key (SlowDNS)') }}</div>
+                                                <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsPub }}</div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsPub)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                    </div>
+                                    @endif
                                     <div class="p-2.5 rounded-4 border mb-2" style="background: var(--surface-container-low);">
                                         <div class="d-flex align-items-center justify-content-between gap-2 mb-1.5">
                                             <span class="small fw-bold text-muted"><i class="fas fa-bolt text-warning me-1"></i>{{ __('Payload WebSocket (WS)') }}</span>

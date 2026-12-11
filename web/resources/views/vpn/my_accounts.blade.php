@@ -1832,19 +1832,31 @@ document.addEventListener('DOMContentLoaded', function () {
             wsPayload = `GET / HTTP/1.1[crlf]Host: ${host}[crlf]Upgrade: websocket[crlf][crlf]`;
         }
 
+        const slowDnsObj = (sshInfo.slowdns && typeof sshInfo.slowdns === 'object') ? sshInfo.slowdns : {};
+        const slowDnsNs = String(slowDnsObj.ns_domain || matchLine('SlowDNS\\s+NS') || '').trim();
+        const slowDnsPub = String(slowDnsObj.public_key || matchLine('SlowDNS\\s+PubKey') || '').trim();
+        const slowDnsPorts = String(slowDnsObj.ports || portsObj.slowdns || matchLine('SlowDNS\\s+Port') || '53, 5300').trim();
+        const hasSlowDns = Boolean(slowDnsNs && slowDnsPub);
+
+        const ports = [
+            { label: 'OpenSSH', val: String(portsObj.openssh ?? (matchLine('OpenSSH') || '22')) },
+            { label: 'WS TLS', val: String(portsObj.ws_tls ?? (matchLine('WS\\s+TLS') || '443')) },
+            { label: 'WS Non-TLS', val: String(portsObj.ws_ntls ?? (matchLine('WS\\s+NTLS') || '80')) },
+            { label: 'Dropbear', val: String(portsObj.dropbear ?? (matchLine('Dropbear') || '109, 143')) },
+            { label: 'UDP Custom', val: String(portsObj.udp_custom ?? (matchLine('UDP') || '1-65535')) },
+        ];
+        if (hasSlowDns) {
+            ports.push({ label: 'SlowDNS', val: slowDnsPorts });
+        }
+
         return {
             host,
             username: sshInfo.username || (payload && payload.username) || matchLine('Username') || '-',
             password: sshInfo.password || matchLine('Password') || '',
             ipLimit: (payload && payload.ip_limit) ? (payload.ip_limit + ' IP') : (matchLine('IP\\s+Limit') || ''),
             expiredAt: (payload && payload.expired_at) || matchLine('Expired') || '',
-            ports: [
-                { label: 'OpenSSH', val: String(portsObj.openssh ?? (matchLine('OpenSSH') || '22')) },
-                { label: 'WS TLS', val: String(portsObj.ws_tls ?? (matchLine('WS\\s+TLS') || '443')) },
-                { label: 'WS Non-TLS', val: String(portsObj.ws_ntls ?? (matchLine('WS\\s+NTLS') || '80')) },
-                { label: 'Dropbear', val: String(portsObj.dropbear ?? (matchLine('Dropbear') || '109, 143')) },
-                { label: 'UDP Custom', val: String(portsObj.udp_custom ?? (matchLine('UDP') || '1-65535')) },
-            ],
+            ports,
+            slowDns: hasSlowDns ? { nsDomain: slowDnsNs, publicKey: slowDnsPub, ports: slowDnsPorts } : null,
             wsPayload,
         };
     }
@@ -1856,6 +1868,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const metaBadges = [];
         metaBadges.push('<span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1"><i class="fas fa-terminal me-1"></i>SSH</span>');
+        if (d.slowDns) metaBadges.push('<span class="badge bg-info-subtle text-info rounded-pill px-2.5 py-1"><i class="fas fa-satellite-dish me-1"></i>SlowDNS</span>');
         if (d.ipLimit) metaBadges.push(`<span class="badge bg-secondary-subtle text-body rounded-pill px-2.5 py-1"><i class="fas fa-laptop me-1"></i>${escHtml(d.ipLimit)}</span>`);
         if (d.expiredAt) metaBadges.push(`<span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1"><i class="fas fa-calendar-check me-1"></i>Exp: ${escHtml(d.expiredAt)}</span>`);
 
@@ -1894,6 +1907,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     `).join('')}
                 </div>
             </div>
+            ${d.slowDns ? `
+            <div class="rounded-4 border overflow-hidden mb-3" style="background: var(--surface-container-low);">
+                <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
+                    <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>{{ __("Konfigurasi SlowDNS (DNSTT)") }}</span>
+                    <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP ${escHtml(d.slowDns.ports)}</span>
+                </div>
+                ${credRow('{{ __("SlowDNS (NS Domain)") }}', d.slowDns.nsDomain)}
+                ${credRow('{{ __("SlowDNS Public Key") }}', d.slowDns.publicKey)}
+            </div>` : ''}
             ${d.wsPayload ? `
             <div class="p-2.5 rounded-4 border" style="background: var(--surface-container-low);">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1.5">
@@ -1906,8 +1928,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>` : ''}
         `;
 
-        const lastRow = container.querySelector('.my-ssh-cred-row:last-child');
-        if (lastRow) lastRow.classList.remove('border-bottom');
+        container.querySelectorAll('.my-ssh-cred-row:last-child').forEach(r => r.classList.remove('border-bottom'));
 
         container.querySelectorAll('.btn-my-ssh-copy-val').forEach(btn => {
             btn.addEventListener('click', function () {
