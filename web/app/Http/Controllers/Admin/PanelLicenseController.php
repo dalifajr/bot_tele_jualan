@@ -8,8 +8,10 @@ use App\Models\PanelRelease;
 use App\Models\User;
 use App\Services\PanelLicense\PanelLicenseCryptoService;
 use App\Services\PanelLicense\PanelLicenseService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -205,6 +207,144 @@ class PanelLicenseController extends Controller
             'error',
             "Push-sync untuk {$license->license_key} gagal tersambung: " . ($push['detail'] ?? 'Target belum siap; cron 1-menit tetap aktif.')
         );
+    }
+
+    public function triggerRemoteUpdate(Request $request, int $id): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $res = $this->licenseService->triggerRemoteUpdate($license, $request->user()?->id);
+
+        if (!$res['ok']) {
+            return response()->json([
+                'ok' => false,
+                'message' => $res['error'] ?: 'Gagal memulai remote update pada VPS target.',
+            ], (int) ($res['http_status'] ?: 502));
+        }
+
+        $jobId = (string) ($res['data']['job_id'] ?? '');
+        return response()->json([
+            'ok' => true,
+            'job_id' => $jobId,
+            'state' => (string) ($res['data']['state'] ?? 'running'),
+            'already_running' => (bool) ($res['data']['already_running'] ?? false),
+            'target' => $res['target'],
+            'log_url' => route('admin.panel-licenses.remote-update.log', [$license->id, $jobId]),
+        ], 202);
+    }
+
+    public function streamRemoteUpdateLog(Request $request, int $id, string $jobId): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $offset = max(0, (int) $request->query('offset', 0));
+        $res = $this->licenseService->fetchRemoteUpdateLog($license, $jobId, $offset);
+
+        if (!$res['ok']) {
+            return response()->json([
+                'ok' => false,
+                'message' => $res['error'] ?: 'Gagal mengambil log remote update.',
+            ], (int) ($res['http_status'] ?: 502));
+        }
+
+        $data = $res['data'];
+        return response()->json([
+            'ok' => true,
+            'job_id' => (string) ($data['job_id'] ?? $jobId),
+            'state' => (string) ($data['state'] ?? 'running'),
+            'exit_code' => $data['exit_code'] ?? null,
+            'chunk' => (string) ($data['chunk'] ?? ''),
+            'next_offset' => (int) ($data['next_offset'] ?? $offset),
+            'version' => (string) ($data['version'] ?? ''),
+            'started_at' => $data['started_at'] ?? null,
+            'finished_at' => $data['finished_at'] ?? null,
+        ], 200);
+    }
+
+    public function grantSshSupport(Request $request, int $id): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'public_key' => ['nullable', 'string', 'max:2000'],
+            'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
+        ]);
+
+        $ttlSeconds = max(60, min(1800, (int) ($validated['ttl_minutes'] ?? 15) * 60));
+        $res = $this->licenseService->grantSshSupportSession(
+            $license,
+            $validated['public_key'] ?? null,
+            $ttlSeconds,
+            $request->user()?->id
+        );
+
+        if (empty($res['ok'])) {
+            return response()->json([
+                'ok' => false,
+                'message' => (string) ($res['error'] ?? 'Gagal mengaktifkan akses SSH Support.'),
+            ], (int) ($res['http_status'] ?? 502));
+        }
+
+        $sessionId = (string) $res['session_id'];
+        return response()->json([
+            'ok' => true,
+            'session_id' => $sessionId,
+            'ssh_host' => $res['ssh_host'],
+            'ssh_port' => $res['ssh_port'],
+            'ssh_user' => $res['ssh_user'],
+            'pubkey_auth' => $res['pubkey_auth'],
+            'ttl_seconds' => $res['ttl_seconds'],
+            'expires_ts' => $res['expires_ts'],
+            'expires_at' => $res['expires_at'],
+            'ephemeral' => $res['ephemeral'],
+            'key_type' => $res['key_type'],
+            'key_filename' => $res['key_filename'],
+            'ssh_command' => $res['ssh_command'],
+            'download_key_url' => $res['ephemeral']
+                ? route('admin.panel-licenses.ssh-support.key', [$license->id, $sessionId])
+                : null,
+            'revoke_url' => route('admin.panel-licenses.ssh-support.revoke', $license->id),
+        ], 200);
+    }
+
+    public function downloadSshSupportKey(int $id, string $sessionId): Response
+    {
+        $license = PanelLicense::findOrFail($id);
+        $privateKey = $this->licenseService->getCachedEphemeralSshPrivateKey($license, $sessionId);
+
+        if ($privateKey === null) {
+            abort(404, 'Kunci SSH sementara tidak ditemukan atau sudah kedaluwarsa.');
+        }
+
+        $filename = 'panelxray-support-' . preg_replace('/[^A-Za-z0-9_-]/', '', $sessionId) . '.pem';
+
+        return response($privateKey, 200, [
+            'Content-Type' => 'application/x-pem-file',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ]);
+    }
+
+    public function revokeSshSupport(Request $request, int $id): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'session_id' => ['nullable', 'string', 'max:48'],
+        ]);
+
+        $sessionId = trim((string) ($validated['session_id'] ?? 'all')) ?: 'all';
+        $res = $this->licenseService->revokeSshSupportSession($license, $sessionId, $request->user()?->id);
+
+        if (empty($res['ok'])) {
+            return response()->json([
+                'ok' => false,
+                'message' => (string) ($res['error'] ?? 'Gagal mencabut akses SSH Support.'),
+            ], (int) ($res['http_status'] ?? 502));
+        }
+
+        return response()->json([
+            'ok' => true,
+            'session_id' => $sessionId,
+            'removed' => (int) ($res['data']['removed'] ?? 0),
+            'message' => 'Akses SSH Support berhasil dicabut dari VPS target.',
+        ], 200);
     }
 
     public function destroy(int $id): RedirectResponse

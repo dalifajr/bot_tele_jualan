@@ -2,6 +2,7 @@
 
 namespace App\Services\PanelLicense;
 
+use App\Models\AuditLog;
 use App\Models\BotSetting;
 use App\Models\PanelLicense;
 use App\Models\PanelLicenseLog;
@@ -10,6 +11,9 @@ use App\Models\VpnServer;
 use App\Services\TelegramService;
 use App\Services\Vpn\VpnXrayApiDriver;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -705,18 +709,19 @@ class PanelLicenseService
     }
 
     /**
-     * Build SSRF-safe candidate URLs for the universal VPS push-sync agent (/_px/license-sync).
+     * Build SSRF-safe candidate URLs for the universal VPS management agent (/_px/*).
      *
      * @return array<int, array{url: string, label: string, verify_tls: bool}>
      */
-    public function buildUniversalPushCandidates(PanelLicense $license): array
+    public function buildUniversalPushCandidates(PanelLicense $license, string $path = '/_px/license-sync'): array
     {
+        $cleanPath = '/' . ltrim($path, '/');
         $candidates = [];
 
         $cleanDomain = $this->sanitizePushDomain($license->push_domain);
         if ($cleanDomain !== null && $this->domainResolvesStrictlyPublic($cleanDomain)) {
             $candidates[] = [
-                'url' => "https://{$cleanDomain}/_px/license-sync",
+                'url' => "https://{$cleanDomain}{$cleanPath}",
                 'label' => $cleanDomain,
                 'verify_tls' => true,
             ];
@@ -733,13 +738,462 @@ class PanelLicenseService
             }
             $host = str_contains($ip, ':') ? "[{$ip}]" : $ip;
             $candidates[] = [
-                'url' => "http://{$host}/_px/license-sync",
+                'url' => "http://{$host}{$cleanPath}",
                 'label' => $ip,
                 'verify_tls' => false,
             ];
         }
 
         return $candidates;
+    }
+
+    /**
+     * Send an HMAC-SHA256 signed POST request to any /_px/* endpoint on the target VPS agent.
+     *
+     * @return array{ok: bool, http_status: int, target: ?string, data: array, error: string}
+     */
+    public function postSignedAgentEndpoint(
+        PanelLicense $license,
+        string $endpoint,
+        array $body = [],
+        int $timeout = 5
+    ): array {
+        $pushSecret = $license->getPlainPushSecret();
+        if ($pushSecret === null) {
+            return [
+                'ok' => false,
+                'http_status' => 422,
+                'target' => null,
+                'data' => [],
+                'error' => 'VPS belum memiliki push_secret (pastikan VPS sudah update & heartbeat terbaru).',
+            ];
+        }
+
+        $candidates = $this->buildUniversalPushCandidates($license, $endpoint);
+        if (empty($candidates)) {
+            return [
+                'ok' => false,
+                'http_status' => 422,
+                'target' => null,
+                'data' => [],
+                'error' => 'Belum ada domain atau IP publik valid untuk menghubungi agent VPS.',
+            ];
+        }
+
+        $ts = (string) now()->utc()->timestamp;
+        $payloadArr = array_merge($body, [
+            'license_key' => (string) $license->license_key,
+            'ts' => (int) $ts,
+        ]);
+        $payload = json_encode($payloadArr, JSON_UNESCAPED_SLASHES);
+        if (!is_string($payload)) {
+            return [
+                'ok' => false,
+                'http_status' => 500,
+                'target' => null,
+                'data' => [],
+                'error' => 'Gagal menyusun payload JSON.',
+            ];
+        }
+
+        $signature = hash_hmac('sha256', $ts . "\n" . $payload, $pushSecret);
+        $errors = [];
+
+        foreach ($candidates as $cand) {
+            try {
+                $resp = Http::timeout(max(2, $timeout))
+                    ->connectTimeout(2)
+                    ->withoutRedirecting()
+                    ->withOptions(['verify' => $cand['verify_tls']])
+                    ->withHeaders([
+                        'Accept' => 'application/json',
+                        'Content-Type' => 'application/json',
+                        'X-PanelXray-Timestamp' => $ts,
+                        'X-PanelXray-Signature' => $signature,
+                        'User-Agent' => 'PanelXray-License-Gateway/2.0',
+                    ])
+                    ->withBody($payload, 'application/json')
+                    ->post($cand['url']);
+
+                $json = $resp->json();
+                $status = $resp->status();
+
+                if (in_array($status, [200, 202], true) && is_array($json) && !empty($json['ok'])) {
+                    return [
+                        'ok' => true,
+                        'http_status' => $status,
+                        'target' => $cand['label'],
+                        'data' => $json,
+                        'error' => '',
+                    ];
+                }
+
+                // If agent explicitly rejected with structured JSON 403/422 (e.g. ssh_support_disabled or invalid_job_id), stop immediately
+                if (in_array($status, [403, 422], true) && is_array($json) && !empty($json['error'])) {
+                    return [
+                        'ok' => false,
+                        'http_status' => $status,
+                        'target' => $cand['label'],
+                        'data' => $json,
+                        'error' => (string) ($json['message'] ?? $json['error']),
+                    ];
+                }
+
+                $errHint = is_array($json) && !empty($json['error']) ? (string) $json['error'] : "HTTP {$status}";
+                $errors[] = "{$cand['label']} -> {$errHint}";
+            } catch (\Throwable $e) {
+                $errors[] = "{$cand['label']} -> " . substr($e->getMessage(), 0, 90);
+            }
+        }
+
+        return [
+            'ok' => false,
+            'http_status' => 502,
+            'target' => null,
+            'data' => [],
+            'error' => 'Gagal menghubungi agent VPS (' . implode('; ', array_slice($errors, 0, 2)) . '). Pastikan VPS sudah update ke rilis terbaru dengan rute /_px/.',
+        ];
+    }
+
+    public function triggerRemoteUpdate(PanelLicense $license, ?int $actorId = null): array
+    {
+        $res = $this->postSignedAgentEndpoint($license, '/_px/remote-update', [
+            'event' => 'remote_update',
+        ], 8);
+
+        $this->logEvent(
+            $license,
+            $res['ok'] ? 'remote_update_triggered' : 'remote_update_failed',
+            $license->last_ip ?: $license->allowed_ip,
+            $license->machine_id_hash,
+            null,
+            [
+                'actor_id' => $actorId,
+                'target' => $res['target'],
+                'job_id' => $res['data']['job_id'] ?? null,
+                'error' => $res['ok'] ? null : $res['error'],
+            ]
+        );
+
+        return $res;
+    }
+
+    public function fetchRemoteUpdateLog(PanelLicense $license, string $jobId, int $offset = 0): array
+    {
+        if (!preg_match('/^upd_[A-Za-z0-9_-]{6,40}$/', $jobId)) {
+            return [
+                'ok' => false,
+                'http_status' => 422,
+                'target' => null,
+                'data' => [],
+                'error' => 'Format job_id tidak valid.',
+            ];
+        }
+
+        $res = $this->postSignedAgentEndpoint($license, '/_px/remote-update/log', [
+            'job_id' => $jobId,
+            'offset' => max(0, $offset),
+        ], 6);
+
+        if ($res['ok'] && ($res['data']['state'] ?? '') === 'done') {
+            $newVer = trim((string) ($res['data']['version'] ?? ''));
+            if ($newVer !== '' && $newVer !== $license->last_panel_version) {
+                $license->forceFill([
+                    'last_panel_version' => substr($newVer, 0, 40),
+                    'last_heartbeat_at' => now(),
+                ])->save();
+            }
+        }
+
+        return $res;
+    }
+
+    /**
+     * Generate an ephemeral SSH keypair (prefers Ed25519 via ssh-keygen, falls back to pure-PHP OpenSSL RSA 2048).
+     *
+     * @return array{private_key: string, public_key: string, type: string}
+     */
+    public function generateEphemeralSshKeyPair(string $comment = 'panelxray-support'): array
+    {
+        $tmpBase = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'px_ssh_' . bin2hex(random_bytes(8));
+        $pubFile = $tmpBase . '.pub';
+
+        try {
+            $cmd = sprintf(
+                'ssh-keygen -t ed25519 -N "" -C %s -f %s 2>&1',
+                escapeshellarg($comment),
+                escapeshellarg($tmpBase)
+            );
+            $out = [];
+            $rc = 1;
+            @exec($cmd, $out, $rc);
+            if ($rc === 0 && is_file($tmpBase) && is_file($pubFile)) {
+                $priv = (string) @file_get_contents($tmpBase);
+                $pub = trim((string) @file_get_contents($pubFile));
+                @unlink($tmpBase);
+                @unlink($pubFile);
+                if ($priv !== '' && str_starts_with($pub, 'ssh-ed25519 ')) {
+                    return [
+                        'private_key' => $priv,
+                        'public_key' => $pub,
+                        'type' => 'ed25519',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through to pure-PHP RSA fallback
+        } finally {
+            @unlink($tmpBase);
+            @unlink($pubFile);
+        }
+
+        // Pure-PHP OpenSSL RSA 2048 fallback (RFC 4253 ssh-rsa wire format)
+        $cfg = [
+            'private_key_bits' => 2048,
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+        ];
+        foreach ([
+            dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'extras' . DIRECTORY_SEPARATOR . 'ssl' . DIRECTORY_SEPARATOR . 'openssl.cnf',
+            dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'openssl.cnf',
+            '/etc/ssl/openssl.cnf',
+        ] as $cand) {
+            if (is_file($cand)) {
+                $cfg['config'] = $cand;
+                break;
+            }
+        }
+
+        $res = @openssl_pkey_new($cfg);
+        if ($res === false) {
+            throw new \RuntimeException('Gagal membuat pasangan kunci SSH sementara.');
+        }
+
+        $privPem = '';
+        if (!@openssl_pkey_export($res, $privPem, null, $cfg) || $privPem === '') {
+            throw new \RuntimeException('Gagal mengekspor private key SSH sementara.');
+        }
+
+        $details = openssl_pkey_get_details($res);
+        $e = (string) ($details['rsa']['e'] ?? '');
+        $n = (string) ($details['rsa']['n'] ?? '');
+        if ($e === '' || $n === '') {
+            throw new \RuntimeException('Gagal membaca modulus RSA untuk OpenSSH public key.');
+        }
+
+        $encodeMpint = static function (string $bytes): string {
+            $bytes = ltrim($bytes, "\x00");
+            if ($bytes !== '' && (ord($bytes[0]) & 0x80)) {
+                $bytes = "\x00" . $bytes;
+            }
+            return pack('N', strlen($bytes)) . $bytes;
+        };
+        $encodeStr = static fn (string $s): string => pack('N', strlen($s)) . $s;
+        $blob = $encodeStr('ssh-rsa') . $encodeMpint($e) . $encodeMpint($n);
+
+        return [
+            'private_key' => $privPem,
+            'public_key' => 'ssh-rsa ' . base64_encode($blob) . ' ' . $comment,
+            'type' => 'rsa',
+        ];
+    }
+
+    public function grantSshSupportSession(
+        PanelLicense $license,
+        ?string $customPublicKey = null,
+        int $ttlSeconds = 900,
+        ?int $actorId = null
+    ): array {
+        $ttl = max(60, min(1800, $ttlSeconds));
+        $sessionId = 'pxssh_' . bin2hex(random_bytes(8));
+        $ephemeral = false;
+        $privateKey = null;
+        $keyType = 'custom';
+
+        $cleanCustom = trim((string) ($customPublicKey ?? ''));
+        if ($cleanCustom !== '') {
+            if (
+                str_contains($cleanCustom, "\n")
+                || str_contains($cleanCustom, "\r")
+                || !preg_match('/^(ssh-ed25519|ssh-rsa)\s+[A-Za-z0-9+\/=]{32,1200}(?:\s+[A-Za-z0-9._@:-]{1,64})?$/', $cleanCustom)
+            ) {
+                return [
+                    'ok' => false,
+                    'http_status' => 422,
+                    'error' => 'Format OpenSSH Public Key tidak valid (harus 1 baris ssh-ed25519 atau ssh-rsa).',
+                ];
+            }
+            $publicKey = $cleanCustom;
+        } else {
+            $pair = $this->generateEphemeralSshKeyPair("px-support-{$sessionId}");
+            $publicKey = $pair['public_key'];
+            $privateKey = $pair['private_key'];
+            $keyType = $pair['type'];
+            $ephemeral = true;
+        }
+
+        $res = $this->postSignedAgentEndpoint($license, '/_px/ssh-support/grant', [
+            'session_id' => $sessionId,
+            'public_key' => $publicKey,
+            'ttl_seconds' => $ttl,
+        ], 8);
+
+        if (!$res['ok']) {
+            return $res;
+        }
+
+        if ($ephemeral && is_string($privateKey) && $privateKey !== '') {
+            Cache::put(
+                "panel_ssh_key:{$license->id}:{$sessionId}",
+                Crypt::encryptString($privateKey),
+                now()->addSeconds($ttl)
+            );
+        }
+
+        $sshHost = $license->push_domain ?: ($license->allowed_ip ?: $license->last_ip ?: (string) $res['target']);
+        $sshPort = (int) ($res['data']['ssh_port'] ?? 22);
+        $sshUser = (string) ($res['data']['ssh_user'] ?? 'root');
+        $keyFilename = "panelxray-support-{$sessionId}.pem";
+        $portArg = $sshPort !== 22 ? "-p {$sshPort} " : '';
+        $sshCommand = $ephemeral
+            ? "ssh -i {$keyFilename} {$portArg}{$sshUser}@{$sshHost}"
+            : "ssh {$portArg}{$sshUser}@{$sshHost}";
+
+        $this->logEvent($license, 'ssh_support_granted', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+            'actor_id' => $actorId,
+            'session_id' => $sessionId,
+            'ttl_seconds' => $ttl,
+            'ephemeral' => $ephemeral,
+            'key_type' => $keyType,
+            'target' => $res['target'],
+        ]);
+
+        try {
+            DB::table('audit_logs')->insert([
+                'action' => 'panel_ssh_support_granted',
+                'actor_id' => $actorId,
+                'entity_type' => 'panel_license',
+                'entity_id' => $license->id,
+                'detail' => AuditLog::maskSensitiveData(
+                    "license={$license->license_key}; session={$sessionId}; ttl={$ttl}s; target={$sshHost}:{$sshPort}"
+                ),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking audit log
+        }
+
+        return [
+            'ok' => true,
+            'http_status' => 200,
+            'session_id' => $sessionId,
+            'ssh_host' => $sshHost,
+            'ssh_port' => $sshPort,
+            'ssh_user' => $sshUser,
+            'pubkey_auth' => (bool) ($res['data']['pubkey_auth'] ?? true),
+            'ttl_seconds' => (int) ($res['data']['ttl_seconds'] ?? $ttl),
+            'expires_ts' => (int) ($res['data']['expires_ts'] ?? (time() + $ttl)),
+            'expires_at' => (string) ($res['data']['expires_at'] ?? now()->utc()->addSeconds($ttl)->toIso8601String()),
+            'ephemeral' => $ephemeral,
+            'key_type' => $keyType,
+            'key_filename' => $keyFilename,
+            'ssh_command' => $sshCommand,
+        ];
+    }
+
+    public function getCachedEphemeralSshPrivateKey(PanelLicense $license, string $sessionId): ?string
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]{6,48}$/', $sessionId)) {
+            return null;
+        }
+        $enc = Cache::get("panel_ssh_key:{$license->id}:{$sessionId}");
+        if (!is_string($enc) || $enc === '') {
+            return null;
+        }
+        try {
+            return Crypt::decryptString($enc);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function revokeSshSupportSession(
+        PanelLicense $license,
+        string $sessionId = 'all',
+        ?int $actorId = null
+    ): array {
+        $cleanSid = trim($sessionId) !== '' ? trim($sessionId) : 'all';
+        if ($cleanSid !== 'all' && !preg_match('/^[A-Za-z0-9_-]{6,48}$/', $cleanSid)) {
+            return ['ok' => false, 'http_status' => 422, 'error' => 'session_id tidak valid.'];
+        }
+
+        if ($cleanSid !== 'all') {
+            Cache::forget("panel_ssh_key:{$license->id}:{$cleanSid}");
+        }
+
+        $res = $this->postSignedAgentEndpoint($license, '/_px/ssh-support/revoke', [
+            'session_id' => $cleanSid,
+        ], 6);
+
+        $this->logEvent($license, 'ssh_support_revoked', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+            'actor_id' => $actorId,
+            'session_id' => $cleanSid,
+            'removed' => $res['data']['removed'] ?? 0,
+            'ok' => $res['ok'],
+        ]);
+
+        try {
+            DB::table('audit_logs')->insert([
+                'action' => 'panel_ssh_support_revoked',
+                'actor_id' => $actorId,
+                'entity_type' => 'panel_license',
+                'entity_id' => $license->id,
+                'detail' => AuditLog::maskSensitiveData(
+                    "license={$license->license_key}; session={$cleanSid}; removed=" . (int) ($res['data']['removed'] ?? 0)
+                ),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking audit log
+        }
+
+        return $res;
+    }
+
+    public function findMatchingLicenseForVpnServer(VpnServer $server, ?Collection $licenses = null): ?PanelLicense
+    {
+        $pool = $licenses ?? PanelLicense::all();
+        if ($pool->isEmpty()) {
+            return null;
+        }
+
+        $srvTokens = [];
+        foreach ([$server->public_ip, $server->ssh_host] as $raw) {
+            $t = strtolower(trim((string) ($raw ?? '')));
+            if ($t !== '') {
+                $srvTokens[] = $t;
+            }
+        }
+        $baseHost = strtolower(trim((string) (parse_url((string) $server->base_url, PHP_URL_HOST) ?? '')));
+        if ($baseHost !== '') {
+            $srvTokens[] = $baseHost;
+        }
+        $srvTokens = array_values(array_unique($srvTokens));
+        if (empty($srvTokens)) {
+            return null;
+        }
+
+        foreach ($pool as $lic) {
+            $licTokens = array_filter([
+                strtolower(trim((string) ($lic->allowed_ip ?? ''))),
+                strtolower(trim((string) ($lic->last_ip ?? ''))),
+                strtolower(trim((string) ($lic->push_domain ?? ''))),
+            ]);
+            if (!empty(array_intersect($srvTokens, $licTokens))) {
+                return $lic;
+            }
+        }
+
+        return null;
     }
 
     /**

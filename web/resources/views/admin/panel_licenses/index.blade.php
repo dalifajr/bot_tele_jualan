@@ -178,57 +178,122 @@
                                     <span class="badge {{ $badgeClass }} rounded-pill px-2.5">{{ $badgeLabel }}</span>
                                 </td>
                                 <td class="text-end pe-3">
-                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                    @php
+                                        $targetDisplay = $lic->push_domain ?: ($lic->allowed_ip ?: ($lic->last_ip ?: '-'));
+                                    @endphp
+                                    <div class="dropdown px-action-dropdown d-inline-block">
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-primary rounded-pill px-2.5"
-                                                title="{{ __('Salin Perintah Install') }}"
-                                                onclick="navigator.clipboard?.writeText(@js($installCommands[$lic->id] ?? '')); this.innerHTML='<i class=\'fas fa-check text-success\'></i> Disalin'; setTimeout(() => this.innerHTML='<i class=\'fas fa-terminal me-1\'></i>Install', 1800);">
-                                            <i class="fas fa-terminal me-1"></i>{{ __('Install') }}
+                                                class="btn btn-sm btn-light border rounded-pill px-2.5"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-popper-config='{"strategy":"fixed"}'
+                                                aria-expanded="false"
+                                                title="{{ __('Menu Aksi Lisensi') }}">
+                                            <i class="fas fa-bars"></i>
                                         </button>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-outline-info rounded-pill px-2.5" title="{{ __('Kirim Push-Sync Instan ke VPS') }}">
-                                                <i class="fas fa-bolt"></i>
-                                            </button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-light border rounded-pill px-2.5" title="{{ __('Reset IP & Machine ID') }}" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
-                                                <i class="fas fa-rotate-left"></i>
-                                            </button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="d-inline">
-                                            @csrf
-                                            <input type="hidden" name="mode" value="add_days">
-                                            <input type="hidden" name="days" value="30">
-                                            <button type="submit" class="btn btn-sm btn-light border rounded-pill px-2.5" title="{{ __('Perpanjang +30 Hari') }}">
-                                                +30h
-                                            </button>
-                                        </form>
-                                        @if($lic->status === 'active')
-                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="d-inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="revoked">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Revoke Lisensi') }}" onclick="return confirm('Cabut (revoke) lisensi ini? VPS tidak akan bisa update atau memperbarui lease.')">
-                                                    <i class="fas fa-ban"></i>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                            {{-- Merged Status + Instant Push-Sync --}}
+                                            @if($lic->status === 'active')
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                        @csrf
+                                                        <input type="hidden" name="status" value="revoked">
+                                                        <button type="submit"
+                                                                class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold"
+                                                                onclick="return confirm('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?')">
+                                                            <i class="fas fa-ban fa-fw"></i>
+                                                            <span>{{ __('Revoke & Push Instan') }}</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            @else
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                        @csrf
+                                                        <input type="hidden" name="status" value="active">
+                                                        <button type="submit"
+                                                                class="dropdown-item py-2 d-flex align-items-center gap-2 text-success fw-semibold">
+                                                            <i class="fas fa-bolt fa-fw"></i>
+                                                            <span>{{ __('Aktifkan & Push Instan') }}</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            @endif
+
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-remote-update"
+                                                        data-update-url="{{ route('admin.panel-licenses.remote-update', $lic->id) }}"
+                                                        data-label="{{ $lic->label }}"
+                                                        data-target="{{ $targetDisplay }}">
+                                                    <i class="fas fa-cloud-arrow-down text-primary fa-fw"></i>
+                                                    <span>{{ __('Update PanelXray (Live Log)') }}</span>
                                                 </button>
-                                            </form>
-                                        @else
-                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="d-inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="active">
-                                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2.5" title="{{ __('Aktifkan Kembali') }}">
-                                                    <i class="fas fa-check"></i>
+                                            </li>
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-ssh-support"
+                                                        data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $lic->id) }}"
+                                                        data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $lic->id) }}"
+                                                        data-label="{{ $lic->label }}"
+                                                        data-target="{{ $targetDisplay }}">
+                                                    <i class="fas fa-terminal text-dark fa-fw"></i>
+                                                    <span>{{ __('Akses SSH Support (15m)') }}</span>
                                                 </button>
-                                            </form>
-                                        @endif
-                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="d-inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-2" title="{{ __('Hapus Permanen') }}" onclick="return confirm('Hapus permanen lisensi ini?')">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                                            </li>
+
+                                            <li><hr class="dropdown-divider my-1"></li>
+
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2"
+                                                        onclick="navigator.clipboard?.writeText(@js($installCommands[$lic->id] ?? '')); this.querySelector('span').textContent='Perintah Install Disalin!'; setTimeout(() => this.querySelector('span').textContent='Salin Perintah Install', 1800);">
+                                                    <i class="fas fa-copy text-primary fa-fw"></i>
+                                                    <span>{{ __('Salin Perintah Install') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0">
+                                                    @csrf
+                                                    <input type="hidden" name="mode" value="add_days">
+                                                    <input type="hidden" name="days" value="30">
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                        <i class="fas fa-calendar-plus text-success fa-fw"></i>
+                                                        <span>{{ __('Perpanjang +30 Hari') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                        <i class="fas fa-rotate text-info fa-fw"></i>
+                                                        <span>{{ __('Re-Sync Lisensi Manual') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
+                                                        <i class="fas fa-rotate-left text-warning fa-fw"></i>
+                                                        <span>{{ __('Reset IP & Machine ID') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+
+                                            <li><hr class="dropdown-divider my-1"></li>
+
+                                            <li>
+                                                <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
+                                                        <i class="fas fa-trash fa-fw"></i>
+                                                        <span>{{ __('Hapus Permanen') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>
@@ -591,4 +656,6 @@
         </form>
     </div>
 </div>
+
+@include('admin.panel_licenses.partials.remote_ops_modals')
 @endsection

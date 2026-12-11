@@ -132,6 +132,22 @@ class VpnAccountController extends Controller
             'online' => $servers->where('last_status', 'online')->count(),
         ];
 
+        $serverLicenses = [];
+        try {
+            $allPanelLicenses = \App\Models\PanelLicense::all();
+            if ($allPanelLicenses->isNotEmpty()) {
+                $panelLicenseSvc = app(\App\Services\PanelLicense\PanelLicenseService::class);
+                foreach ($servers as $srv) {
+                    $matchedLic = $panelLicenseSvc->findMatchingLicenseForVpnServer($srv, $allPanelLicenses);
+                    if ($matchedLic) {
+                        $serverLicenses[$srv->id] = $matchedLic;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Non-blocking if panel_licenses table not yet migrated
+        }
+
         return view('admin.vpn.index', compact(
             'activeTab',
             'accounts',
@@ -140,6 +156,7 @@ class VpnAccountController extends Controller
             'vpnProducts',
             'stats',
             'serverStats',
+            'serverLicenses',
             'trafficRange',
             'trafficSummary'
         ));

@@ -529,6 +529,11 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/status', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'updateStatus'])->whereNumber('id')->name('status');
             Route::post('/{id}/reset-binding', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'resetBinding'])->whereNumber('id')->name('reset-binding');
             Route::post('/{id}/push-sync', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'pushSync'])->whereNumber('id')->name('push-sync');
+            Route::post('/{id}/remote-update', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'triggerRemoteUpdate'])->whereNumber('id')->name('remote-update');
+            Route::get('/{id}/remote-update/{jobId}/log', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'streamRemoteUpdateLog'])->whereNumber('id')->name('remote-update.log');
+            Route::post('/{id}/ssh-support/grant', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'grantSshSupport'])->whereNumber('id')->name('ssh-support.grant');
+            Route::get('/{id}/ssh-support/{sessionId}/key', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'downloadSshSupportKey'])->whereNumber('id')->name('ssh-support.key');
+            Route::post('/{id}/ssh-support/revoke', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'revokeSshSupport'])->whereNumber('id')->name('ssh-support.revoke');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'destroy'])->whereNumber('id')->name('destroy');
 
             Route::post('/releases', [\App\Http\Controllers\Admin\PanelLicenseController::class, 'storeRelease'])->name('releases.store');

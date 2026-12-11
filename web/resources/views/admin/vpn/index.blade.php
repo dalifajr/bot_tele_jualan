@@ -811,71 +811,152 @@
                                     @endif
                                 </td>
                                 <td class="text-end pe-3">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                        @if($server->isApiDriver())
-                                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 btn-recovery-link-server" data-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Buat link login admin 1x pakai (berlaku 15 menit)') }}">
-                                            <i class="fas fa-key"></i> {{ __('Panel Admin (15m)') }}
+                                    @php
+                                        $matchedLic = $serverLicenses[$server->id] ?? null;
+                                        $licTargetDisplay = $matchedLic
+                                            ? ($matchedLic->push_domain ?: ($matchedLic->allowed_ip ?: ($matchedLic->last_ip ?: $server->name)))
+                                            : $server->name;
+                                    @endphp
+                                    <div class="dropdown px-action-dropdown d-inline-block">
+                                        <button type="button"
+                                                class="btn btn-sm btn-light border rounded-pill px-2.5"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-popper-config='{"strategy":"fixed"}'
+                                                aria-expanded="false"
+                                                title="{{ __('Menu Aksi Server VPN') }}">
+                                            <i class="fas fa-bars"></i>
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 btn-pure-api-server" data-status-url="{{ route('admin.vpn-servers.pure-api.status', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.pure-api.update', $server->id) }}" data-recovery-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Kontrol Pure API Mode & Redirect') }}">
-                                            <i class="fas fa-shield-halved"></i> {{ __('Pure API') }}
-                                        </button>
-                                        @endif
-                                        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-2.5 btn-ping-server" data-url="{{ route('admin.vpn-servers.ping', $server->id) }}" data-name="{{ $server->name }}">
-                                            <i class="fas fa-heartbeat"></i> {{ __('Test') }}
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Diagnostik 5-Tahap') }}">
-                                            <i class="fas fa-stethoscope"></i> {{ __('Diagnostik') }}
-                                        </button>
-                                        @if($server->hasCloudflareConfig())
-                                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 btn-test-cf-server" data-url="{{ route('admin.vpn-servers.test-cloudflare', $server->id) }}" data-name="{{ $server->name }}" title="{{ __('Uji koneksi API Token & A Record Cloudflare') }}">
-                                            <i class="fas fa-cloud"></i> {{ __('Test CF') }}
-                                        </button>
-                                        @endif
-                                        @if($server->is_failed_over)
-                                        <form action="{{ route('admin.vpn-servers.failback', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, @js(__('Kembalikan trafik & DNS Cloudflare ke server :name? Pastikan server sudah Online.', ['name' => $server->name])), @js(__('Konfirmasi Failback')))">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-2.5 fw-semibold" title="{{ __('Pulihkan ke server asal (Failback)') }}">
-                                                <i class="fas fa-undo"></i> {{ __('Failback') }}
-                                            </button>
-                                        </form>
-                                        @elseif($server->fallback_server_id)
-                                        <form action="{{ route('admin.vpn-servers.failover', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, @js(__('Jalankan Failover sekarang dari :src ke :dst? Akun aktif akan dibuatkan di server fallback dengan UUID sama dan DNS Cloudflare (jika ada) akan dialihkan.', ['src' => $server->name, 'dst' => $server->fallbackServer?->name ?: 'Fallback'])), @js(__('Konfirmasi Failover')))">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-semibold" title="{{ __('Alihkan sementara ke server fallback') }}">
-                                                <i class="fas fa-route"></i> {{ __('Failover') }}
-                                            </button>
-                                        </form>
-                                        @endif
-                                        @if($servers->count() > 1)
-                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 btn-open-migrate-server"
-                                                data-action="{{ route('admin.vpn-servers.migrate-accounts', $server->id) }}"
-                                                data-server-id="{{ $server->id }}"
-                                                data-server-name="{{ $server->name }}"
-                                                data-server-code="{{ $server->code }}"
-                                                data-accounts-count="{{ $server->vpn_accounts_count }}"
-                                                data-has-cf="{{ $server->hasCloudflareConfig() ? '1' : '0' }}"
-                                                title="{{ __('Pindahkan / Restore semua akun aktif ke server baru (UUID & sisa hari utuh)') }}">
-                                            <i class="fas fa-truck-moving"></i> {{ __('Migrasi') }}
-                                        </button>
-                                        @endif
-                                        @if(!$server->is_default)
-                                        <form action="{{ route('admin.vpn-servers.default', $server->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2.5" title="{{ __('Jadikan Default') }}">
-                                                <i class="fas fa-star"></i>
-                                            </button>
-                                        </form>
-                                        @endif
-                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}" title="{{ __('Edit') }}">
-                                            <i class="fas fa-pen"></i>
-                                        </button>
-                                        <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, @js(__('Hapus server VPN ini? Akun lokal tetap tersimpan namun tidak lagi terhubung ke server ini.')), @js(__('Hapus Server VPN?')))">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Hapus') }}">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                            @if($server->isApiDriver())
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-recovery-link-server" data-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-key text-success fa-fw"></i>
+                                                    <span>{{ __('Panel Admin (15m)') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-pure-api-server" data-status-url="{{ route('admin.vpn-servers.pure-api.status', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.pure-api.update', $server->id) }}" data-recovery-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-shield-halved text-warning fa-fw"></i>
+                                                    <span>{{ __('Kontrol Pure API') }}</span>
+                                                </button>
+                                            </li>
+                                            @endif
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-ping-server" data-url="{{ route('admin.vpn-servers.ping', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-heartbeat text-info fa-fw"></i>
+                                                    <span>{{ __('Test Ping Server') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-stethoscope text-primary fa-fw"></i>
+                                                    <span>{{ __('Diagnostik 5-Tahap') }}</span>
+                                                </button>
+                                            </li>
+                                            @if($server->hasCloudflareConfig())
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-test-cf-server" data-url="{{ route('admin.vpn-servers.test-cloudflare', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-cloud text-warning fa-fw"></i>
+                                                    <span>{{ __('Test Cloudflare DNS') }}</span>
+                                                </button>
+                                            </li>
+                                            @endif
+
+                                            @if($matchedLic)
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-remote-update"
+                                                        data-update-url="{{ route('admin.panel-licenses.remote-update', $matchedLic->id) }}"
+                                                        data-label="{{ $server->name }}"
+                                                        data-target="{{ $licTargetDisplay }}">
+                                                    <i class="fas fa-cloud-arrow-down text-primary fa-fw"></i>
+                                                    <span>{{ __('Update PanelXray (Live Log)') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-ssh-support"
+                                                        data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $matchedLic->id) }}"
+                                                        data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $matchedLic->id) }}"
+                                                        data-label="{{ $server->name }}"
+                                                        data-target="{{ $licTargetDisplay }}">
+                                                    <i class="fas fa-terminal text-dark fa-fw"></i>
+                                                    <span>{{ __('Akses SSH Support (15m)') }}</span>
+                                                </button>
+                                            </li>
+                                            @endif
+
+                                            @if($server->is_failed_over || $server->fallback_server_id || $servers->count() > 1)
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            @endif
+
+                                            @if($server->is_failed_over)
+                                            <li>
+                                                <form action="{{ route('admin.vpn-servers.failback', $server->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Kembalikan trafik & DNS Cloudflare ke server :name? Pastikan server sudah Online.', ['name' => $server->name])), @js(__('Konfirmasi Failback')))">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-success fw-semibold">
+                                                        <i class="fas fa-undo fa-fw"></i>
+                                                        <span>{{ __('Failback ke Server Asal') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            @elseif($server->fallback_server_id)
+                                            <li>
+                                                <form action="{{ route('admin.vpn-servers.failover', $server->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Jalankan Failover sekarang dari :src ke :dst? Akun aktif akan dibuatkan di server fallback dengan UUID sama dan DNS Cloudflare (jika ada) akan dialihkan.', ['src' => $server->name, 'dst' => $server->fallbackServer?->name ?: 'Fallback'])), @js(__('Konfirmasi Failover')))">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold">
+                                                        <i class="fas fa-route fa-fw"></i>
+                                                        <span>{{ __('Jalankan Failover') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            @endif
+                                            @if($servers->count() > 1)
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-open-migrate-server"
+                                                        data-action="{{ route('admin.vpn-servers.migrate-accounts', $server->id) }}"
+                                                        data-server-id="{{ $server->id }}"
+                                                        data-server-name="{{ $server->name }}"
+                                                        data-server-code="{{ $server->code }}"
+                                                        data-accounts-count="{{ $server->vpn_accounts_count }}"
+                                                        data-has-cf="{{ $server->hasCloudflareConfig() ? '1' : '0' }}">
+                                                    <i class="fas fa-truck-moving text-secondary fa-fw"></i>
+                                                    <span>{{ __('Migrasi Massal Akun') }}</span>
+                                                </button>
+                                            </li>
+                                            @endif
+
+                                            <li><hr class="dropdown-divider my-1"></li>
+
+                                            @if(!$server->is_default)
+                                            <li>
+                                                <form action="{{ route('admin.vpn-servers.default', $server->id) }}" method="POST" class="m-0">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                        <i class="fas fa-star text-primary fa-fw"></i>
+                                                        <span>{{ __('Jadikan Server Default') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            @endif
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}">
+                                                    <i class="fas fa-pen text-secondary fa-fw"></i>
+                                                    <span>{{ __('Edit Pengaturan Server') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Hapus server VPN ini? Akun lokal tetap tersimpan namun tidak lagi terhubung ke server ini.')), @js(__('Hapus Server VPN?')))">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
+                                                        <i class="fas fa-trash fa-fw"></i>
+                                                        <span>{{ __('Hapus Server') }}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>
@@ -949,6 +1030,16 @@
                                 <button type="button" class="btn btn-sm btn-outline-info rounded-pill flex-grow-1 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}">
                                     <i class="fas fa-stethoscope me-1"></i>{{ __('Diagnostik') }}
                                 </button>
+                                @php $mMatchedLic = $serverLicenses[$server->id] ?? null; @endphp
+                                @if($mMatchedLic)
+                                @php $mTargetDisp = $mMatchedLic->push_domain ?: ($mMatchedLic->allowed_ip ?: ($mMatchedLic->last_ip ?: $server->name)); @endphp
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 btn-px-remote-update" data-update-url="{{ route('admin.panel-licenses.remote-update', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
+                                    <i class="fas fa-cloud-arrow-down me-1"></i>{{ __('Update Live') }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill flex-grow-1 btn-px-ssh-support" data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $mMatchedLic->id) }}" data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
+                                    <i class="fas fa-terminal me-1"></i>{{ __('SSH 15m') }}
+                                </button>
+                                @endif
                                 @if($server->hasCloudflareConfig())
                                 <button type="button" class="btn btn-sm btn-outline-warning rounded-pill flex-grow-1 btn-test-cf-server" data-url="{{ route('admin.vpn-servers.test-cloudflare', $server->id) }}" data-name="{{ $server->name }}">
                                     <i class="fas fa-cloud me-1"></i>{{ __('Test CF') }}
@@ -1009,6 +1100,7 @@
 </div>
 
 @push('modals')
+@include('admin.panel_licenses.partials.remote_ops_modals')
 {{-- ===================================================================== --}}
 {{-- M3 ACTION SHEET MODAL FOR ADMIN VPN ACCOUNT ROW ACTIONS               --}}
 {{-- ===================================================================== --}}

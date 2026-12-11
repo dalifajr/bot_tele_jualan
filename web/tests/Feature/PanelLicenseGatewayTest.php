@@ -647,4 +647,164 @@ class PanelLicenseGatewayTest extends TestCase
             'event' => 'tamper_detected',
         ]);
     }
+
+    public function test_hamburger_ui_remote_update_log_stream_and_ephemeral_ssh_support(): void
+    {
+        $service = app(PanelLicenseService::class);
+        $license = $service->createLicense([
+            'label' => 'AWS Remote Ops VPS',
+            'allowed_ip' => '16.179.135.239',
+            'duration_days' => 30,
+        ]);
+        $pushSecret = $license->ensurePushSecret();
+        $license->forceFill([
+            'push_domain' => 'aws.dzulfikrialifajri.biz.id',
+            'push_agent_ready' => true,
+            'last_ip' => '16.179.135.239',
+        ])->save();
+
+        VpnServer::create([
+            'name' => 'AWS Remote Ops Node',
+            'code' => 'aws-ops-1',
+            'region' => 'AU',
+            'driver' => VpnServer::DRIVER_VPNXRAY_API,
+            'base_url' => 'https://aws.dzulfikrialifajri.biz.id',
+            'api_token' => 'tok_ops_123',
+            'hmac_secret' => 'hmac_ops_0123456789abcdef',
+            'public_ip' => '16.179.135.239',
+            'timeout_seconds' => 10,
+            'verify_ssl' => true,
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        // 1. Both License table & VPN Server table render hamburger menu + merged Revoke&Push + Remote Ops
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'licenses']))
+            ->assertOk()
+            ->assertSee('Menu Aksi Lisensi')
+            ->assertSee('Revoke &amp; Push Instan', false)
+            ->assertSee('Update PanelXray (Live Log)')
+            ->assertSee('Akses SSH Support (15m)');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.vpn-accounts.index', ['tab' => 'servers']))
+            ->assertOk()
+            ->assertSee('Menu Aksi Server VPN')
+            ->assertSee('Update PanelXray (Live Log)')
+            ->assertSee('Akses SSH Support (15m)');
+
+        // 2. Remote Update + Live Log Streaming (HMAC verified)
+        $verifyHmac = function ($request) use ($pushSecret): bool {
+            $ts = (string) ($request->header('X-PanelXray-Timestamp')[0] ?? '');
+            $sig = (string) ($request->header('X-PanelXray-Signature')[0] ?? '');
+            $expected = hash_hmac('sha256', $ts . "\n" . (string) $request->body(), $pushSecret);
+            return $ts !== '' && hash_equals($expected, $sig);
+        };
+
+        Http::fake([
+            '*/_px/remote-update' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                return Http::response([
+                    'ok' => true,
+                    'job_id' => 'upd_1796970000_abcd1234',
+                    'state' => 'running',
+                    'already_running' => false,
+                ], 202);
+            },
+            '*/_px/remote-update/log' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                return Http::response([
+                    'ok' => true,
+                    'job_id' => 'upd_1796970000_abcd1234',
+                    'state' => 'done',
+                    'exit_code' => 0,
+                    'chunk' => "[1/10] Updating...\nUPDATE SELESAI\n",
+                    'next_offset' => 35,
+                    'version' => 'v2026.12.11-1400',
+                ], 200);
+            },
+            '*/_px/ssh-support/grant' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                $body = json_decode((string) $request->body(), true);
+                return Http::response([
+                    'ok' => true,
+                    'session_id' => $body['session_id'] ?? 'pxssh_test',
+                    'ssh_user' => 'root',
+                    'ssh_port' => 22,
+                    'pubkey_auth' => true,
+                    'ttl_seconds' => $body['ttl_seconds'] ?? 900,
+                    'expires_ts' => time() + 900,
+                    'expires_at' => now()->utc()->addMinutes(15)->toIso8601String(),
+                ], 200);
+            },
+            '*/_px/ssh-support/revoke' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                return Http::response(['ok' => true, 'removed' => 1], 200);
+            },
+        ]);
+
+        $updRes = $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.remote-update', $license->id));
+        $updRes->assertStatus(202)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('job_id', 'upd_1796970000_abcd1234');
+
+        $logRes = $this->actingAs($this->admin)
+            ->getJson(route('admin.panel-licenses.remote-update.log', [$license->id, 'upd_1796970000_abcd1234']) . '?offset=0');
+        $logRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state', 'done')
+            ->assertJsonPath('next_offset', 35)
+            ->assertJsonPath('version', 'v2026.12.11-1400');
+
+        $license->refresh();
+        $this->assertSame('v2026.12.11-1400', $license->last_panel_version);
+
+        // 3. Ephemeral SSH Support Grant -> Download .pem -> Revoke -> Download 404
+        $grantRes = $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.ssh-support.grant', $license->id), [
+                'ttl_minutes' => 15,
+            ]);
+        $grantRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('ephemeral', true)
+            ->assertJsonPath('ssh_port', 22);
+
+        $sessionId = (string) $grantRes->json('session_id');
+        $this->assertStringStartsWith('pxssh_', $sessionId);
+
+        $dlRes = $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.ssh-support.key', [$license->id, $sessionId]));
+        $dlRes->assertOk();
+        $this->assertStringContainsString('PRIVATE KEY', (string) $dlRes->getContent());
+
+        // Invalid custom pubkey (command injection) -> rejected 422
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.ssh-support.grant', $license->id), [
+                'public_key' => 'command="/bin/sh" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey12345678901234567890123456789012',
+            ])
+            ->assertStatus(422);
+
+        // Revoke -> clears cached key & returns ok
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.ssh-support.revoke', $license->id), [
+                'session_id' => $sessionId,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('removed', 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.ssh-support.key', [$license->id, $sessionId]))
+            ->assertStatus(404);
+    }
 }
