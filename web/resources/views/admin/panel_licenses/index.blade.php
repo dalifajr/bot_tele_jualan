@@ -3,17 +3,90 @@
 @section('title', __('Lisensi PanelXray & Rilis Terenkripsi'))
 
 @section('content')
-<div class="container-fluid px-0 px-md-2 pb-4">
+<style>
+    .px-page-wrap {
+        padding-bottom: 1.5rem;
+    }
+    .px-tabs-scroll {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        background: var(--surface-container-low);
+    }
+    .px-tabs-scroll::-webkit-scrollbar {
+        display: none;
+    }
+    .px-tabs-scroll .nav-link {
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+    }
+    .px-kpi-version {
+        font-size: clamp(0.88rem, 2.8vw, 1.15rem);
+        line-height: 1.3;
+    }
+    .px-mobile-card {
+        background: var(--surface-container-lowest, #ffffff);
+        border: 1px solid var(--outline-variant, rgba(15, 23, 42, 0.1));
+        border-radius: 1rem;
+        padding: 0.9rem;
+    }
+    .px-mobile-meta-box {
+        background: var(--surface-container-low);
+        border-radius: 0.75rem;
+        padding: 0.55rem 0.7rem;
+        min-width: 0;
+    }
+    .px-tap-btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    @media (max-width: 767.98px) {
+        .px-page-wrap {
+            padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+        }
+        .px-header-actions {
+            width: 100%;
+        }
+        .px-header-actions .btn {
+            flex: 1 1 0;
+            min-height: 44px;
+            font-size: 0.85rem;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .px-tabs-scroll {
+            display: flex;
+            width: 100%;
+        }
+        .px-tabs-scroll .nav-link {
+            font-size: 0.82rem;
+            padding: 0.45rem 0.85rem !important;
+        }
+        .px-kpi-card .card-body {
+            padding: 0.75rem 0.85rem !important;
+        }
+    }
+</style>
+
+<div class="container-fluid px-0 px-md-2 px-page-wrap">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div>
-            <h4 class="fw-bold mb-1 text-body">
+        <div class="min-w-0">
+            <h4 class="fw-bold mb-1 text-body" style="font-size: clamp(1.15rem, 4.2vw, 1.45rem);">
                 <i class="fas fa-key text-primary me-2"></i>{{ __('Lisensi PanelXray (Opsi P2)') }}
             </h4>
             <p class="text-muted small mb-0">
                 {{ __('Kelola lisensi VPS berbasis IP + Machine ID, kunci dekripsi rilis AES-256, tanda tangan ECDSA P-256, dan pelacakan watermark.') }}
             </p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 px-header-actions">
             <button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createLicenseModal">
                 <i class="fas fa-plus me-1"></i>{{ __('Buat Lisensi') }}
             </button>
@@ -26,7 +99,7 @@
     {{-- Summary KPI Row --}}
     <div class="row g-2 mb-3">
         <div class="col-6 col-lg-3">
-            <div class="card border-0 rounded-4 h-100" style="background: var(--surface-container-low);">
+            <div class="card border-0 rounded-4 h-100 px-kpi-card" style="background: var(--surface-container-low);">
                 <div class="card-body py-3">
                     <div class="small text-muted">{{ __('Total Lisensi') }}</div>
                     <div class="fs-4 fw-bold text-body">{{ $stats['total'] }}</div>
@@ -34,7 +107,7 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 rounded-4 h-100" style="background: var(--surface-container-low);">
+            <div class="card border-0 rounded-4 h-100 px-kpi-card" style="background: var(--surface-container-low);">
                 <div class="card-body py-3">
                     <div class="small text-muted">{{ __('Lisensi Aktif') }}</div>
                     <div class="fs-4 fw-bold text-success">{{ $stats['active'] }}</div>
@@ -42,7 +115,7 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 rounded-4 h-100" style="background: var(--surface-container-low);">
+            <div class="card border-0 rounded-4 h-100 px-kpi-card" style="background: var(--surface-container-low);">
                 <div class="card-body py-3">
                     <div class="small text-muted">{{ __('Suspend / Revoked') }}</div>
                     <div class="fs-4 fw-bold text-danger">{{ $stats['revoked'] }}</div>
@@ -50,17 +123,17 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 rounded-4 h-100" style="background: var(--surface-container-low);">
-                <div class="card-body py-3">
+            <div class="card border-0 rounded-4 h-100 px-kpi-card" style="background: var(--surface-container-low);">
+                <div class="card-body py-3 min-w-0">
                     <div class="small text-muted">{{ __('Rilis Aktif (.enc)') }}</div>
-                    <div class="fs-5 fw-bold text-primary font-monospace">{{ $stats['active_version'] ?: __('Belum Ada') }}</div>
+                    <div class="fw-bold text-primary font-monospace text-truncate px-kpi-version" title="{{ $stats['active_version'] ?: __('Belum Ada') }}">{{ $stats['active_version'] ?: __('Belum Ada') }}</div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Navigation Tabs --}}
-    <ul class="nav nav-pills gap-2 mb-3 p-1 rounded-pill" style="background: var(--surface-container-low); display: inline-flex;">
+    {{-- Navigation Tabs (Single-Row Swipeable on Mobile) --}}
+    <ul class="nav nav-pills gap-1.5 mb-3 p-1 rounded-pill px-tabs-scroll">
         <li class="nav-item">
             <a class="nav-link rounded-pill px-3 fw-semibold {{ $tab === 'licenses' ? 'active' : 'text-body' }}" href="{{ route('admin.panel-licenses.index', ['tab' => 'licenses']) }}">
                 <i class="fas fa-id-badge me-1"></i>{{ __('Lisensi VPS') }} ({{ $stats['total'] }})
@@ -83,27 +156,232 @@
             <div class="card-body border-bottom py-3">
                 <form method="GET" action="{{ route('admin.panel-licenses.index') }}" class="row g-2 align-items-center">
                     <input type="hidden" name="tab" value="licenses">
-                    <div class="col-md-5">
+                    <div class="col-12 col-md-5">
                         <input type="text" name="q" value="{{ $search }}" class="form-control rounded-pill" placeholder="{{ __('Cari label, license key, IP, atau watermark...') }}">
                     </div>
-                    <div class="col-md-3">
-                        <select name="status" class="form-select rounded-pill">
+                    <div class="col-12 col-md-7 d-flex gap-2 align-items-center">
+                        <select name="status" class="form-select rounded-pill flex-grow-1" style="max-width: 240px;">
                             <option value="">{{ __('Semua Status') }}</option>
                             <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Active</option>
                             <option value="suspended" {{ $statusFilter === 'suspended' ? 'selected' : '' }}>Suspended</option>
                             <option value="revoked" {{ $statusFilter === 'revoked' ? 'selected' : '' }}>Revoked</option>
                         </select>
-                    </div>
-                    <div class="col-md-auto d-flex gap-2">
-                        <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold">{{ __('Filter') }}</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold flex-shrink-0 px-tap-btn">{{ __('Filter') }}</button>
                         @if($search !== '' || $statusFilter !== '')
-                            <a href="{{ route('admin.panel-licenses.index', ['tab' => 'licenses']) }}" class="btn btn-light border rounded-pill px-3">{{ __('Reset') }}</a>
+                            <a href="{{ route('admin.panel-licenses.index', ['tab' => 'licenses']) }}" class="btn btn-light border rounded-pill px-3 flex-shrink-0 px-tap-btn">{{ __('Reset') }}</a>
                         @endif
                     </div>
                 </form>
             </div>
 
-            <div class="table-responsive">
+            {{-- Mobile Card List (< 768px — Zero Horizontal Scroll) --}}
+            <div class="d-md-none p-2.5 d-flex flex-column gap-2.5" id="pxLicensesMobileList">
+                @forelse($licenses as $lic)
+                    @php
+                        $badgeClass = match (true) {
+                            $lic->status === 'revoked' => 'bg-danger text-white',
+                            $lic->status === 'suspended' => 'bg-warning text-dark',
+                            $lic->isExpired() => 'bg-secondary text-white',
+                            default => 'bg-success text-white',
+                        };
+                        $badgeLabel = $lic->isExpired() && $lic->status === 'active' ? 'Expired' : ucfirst($lic->status);
+                        $targetDisplay = $lic->push_domain ?: ($lic->allowed_ip ?: ($lic->last_ip ?: '-'));
+                    @endphp
+                    <div class="px-mobile-card">
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                    <span class="fw-bold text-body text-truncate" style="max-width: 100%;">{{ $lic->label }}</span>
+                                    <span class="badge {{ $badgeClass }} rounded-pill px-2" style="font-size: 0.68rem;">{{ $badgeLabel }}</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-1.5 mt-1">
+                                    <span class="font-monospace text-primary fw-semibold text-break" style="font-size: 0.76rem;">{{ $lic->license_key }}</span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-light border rounded-pill px-2 py-0 flex-shrink-0"
+                                            style="font-size: 0.68rem;"
+                                            title="{{ __('Salin License Key') }}"
+                                            onclick="navigator.clipboard?.writeText(@js($lic->license_key)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy\'></i>', 1500);">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <div class="text-muted text-truncate mt-0.5" style="font-size: 0.7rem;">
+                                    WM: <span class="font-monospace">{{ $lic->watermark_code }}</span>
+                                    @if($lic->user)
+                                        &bull; {{ $lic->user->full_name ?: $lic->user->username }}
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="dropdown px-action-dropdown flex-shrink-0">
+                                <button type="button"
+                                        class="btn btn-sm btn-light border rounded-pill px-2.5 px-tap-btn"
+                                        style="min-width: 42px;"
+                                        data-bs-toggle="dropdown"
+                                        data-bs-popper-config='{"strategy":"fixed"}'
+                                        aria-expanded="false"
+                                        aria-label="{{ __('Menu Aksi Lisensi') }}">
+                                    <i class="fas fa-bars"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                    @if($lic->status === 'active')
+                                        <li>
+                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                @csrf
+                                                <input type="hidden" name="status" value="revoked">
+                                                <button type="submit"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold"
+                                                        onclick="return confirm('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?')">
+                                                    <i class="fas fa-ban fa-fw"></i>
+                                                    <span>{{ __('Revoke & Push Instan') }}</span>
+                                                </button>
+                                            </form>
+                                        </li>
+                                    @else
+                                        <li>
+                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                @csrf
+                                                <input type="hidden" name="status" value="active">
+                                                <button type="submit"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 text-success fw-semibold">
+                                                    <i class="fas fa-bolt fa-fw"></i>
+                                                    <span>{{ __('Aktifkan & Push Instan') }}</span>
+                                                </button>
+                                            </form>
+                                        </li>
+                                    @endif
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0">
+                                            @csrf
+                                            <input type="hidden" name="mode" value="add_days">
+                                            <input type="hidden" name="days" value="30">
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                <i class="fas fa-calendar-plus text-success fa-fw"></i>
+                                                <span>{{ __('Perpanjang +30 Hari') }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
+                                                <i class="fas fa-rotate text-info fa-fw"></i>
+                                                <span>{{ __('Re-Sync Lisensi Manual') }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
+                                                <i class="fas fa-rotate-left text-warning fa-fw"></i>
+                                                <span>{{ __('Reset IP & Machine ID') }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
+                                                <i class="fas fa-trash fa-fw"></i>
+                                                <span>{{ __('Hapus Permanen') }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="row g-1.5 mb-2">
+                            <div class="col-6">
+                                <div class="px-mobile-meta-box h-100">
+                                    <div class="text-muted" style="font-size: 0.66rem;">{{ __('IP & Machine ID') }}</div>
+                                    <div class="font-monospace fw-semibold text-body text-truncate" style="font-size: 0.74rem;" title="{{ $lic->allowed_ip ?: __('Auto-bind saat install') }}">
+                                        {{ $lic->allowed_ip ?: __('Auto-bind') }}
+                                    </div>
+                                    <div class="text-muted text-truncate" style="font-size: 0.68rem;">
+                                        {{ $lic->machine_id_hash ? substr($lic->machine_id_hash, 0, 12) . '…' : __('Belum terikat') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="px-mobile-meta-box h-100">
+                                    <div class="text-muted" style="font-size: 0.66rem;">{{ __('Masa Aktif & Kuota') }}</div>
+                                    <div class="fw-semibold text-body" style="font-size: 0.74rem;">
+                                        @if($lic->isLifetime())
+                                            <span class="text-primary">Lifetime</span>
+                                        @else
+                                            {{ $lic->expires_at->format('d M Y') }}
+                                        @endif
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.68rem;">
+                                        Install {{ $lic->install_count }}/{{ $lic->max_installs }} &bull; IP {{ $lic->ip_change_count }}/{{ $lic->max_ip_changes }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-1.5 mb-2.5" style="font-size: 0.7rem;">
+                            <div class="d-flex align-items-center gap-1.5 min-w-0">
+                                @if($lic->push_agent_ready)
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 flex-shrink-0">
+                                        <i class="fas fa-bolt me-1"></i>Push Ready
+                                    </span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 flex-shrink-0">
+                                        <i class="fas fa-clock me-1"></i>Cron Only
+                                    </span>
+                                @endif
+                                @if($lic->push_domain)
+                                    <span class="text-muted font-monospace text-truncate">{{ $lic->push_domain }}</span>
+                                @endif
+                            </div>
+                            <div class="text-muted">
+                                HB: {{ $lic->last_heartbeat_at ? $lic->last_heartbeat_at->diffForHumans(null, true) : '-' }}
+                                @if($lic->last_panel_version)
+                                    &bull; <span class="font-monospace">{{ $lic->last_panel_version }}</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-1.5">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success rounded-pill fw-semibold flex-fill px-tap-btn btn-px-web-term"
+                                    style="font-size: 0.76rem;"
+                                    data-open-url="{{ route('admin.panel-licenses.web-term.open', $lic->id) }}"
+                                    data-full-url="{{ route('admin.panel-licenses.web-term.page', $lic->id) }}"
+                                    data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $lic->id) }}"
+                                    data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $lic->id) }}"
+                                    data-label="{{ $lic->label }}"
+                                    data-target="{{ $targetDisplay }}">
+                                <i class="fas fa-terminal me-1"></i>{{ __('Terminal') }}
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill fw-semibold flex-fill px-tap-btn btn-px-remote-update"
+                                    style="font-size: 0.76rem;"
+                                    data-update-url="{{ route('admin.panel-licenses.remote-update', $lic->id) }}"
+                                    data-label="{{ $lic->label }}"
+                                    data-target="{{ $targetDisplay }}">
+                                <i class="fas fa-cloud-arrow-down me-1"></i>{{ __('Update') }}
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-light border rounded-pill fw-semibold px-2.5 flex-shrink-0 px-tap-btn"
+                                    style="font-size: 0.76rem;"
+                                    title="{{ __('Salin Perintah Install') }}"
+                                    onclick="navigator.clipboard?.writeText(@js($installCommands[$lic->id] ?? '')); this.innerHTML='<i class=\'fas fa-check text-success\'></i>'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy\'></i>', 1600);">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center text-muted py-4 small">
+                        {{ __('Belum ada lisensi PanelXray. Klik "Buat Lisensi" untuk menambahkan lisensi pertama.') }}
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Desktop Table (>= 768px) --}}
+            <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="small text-muted" style="background: var(--surface-container-low);">
                         <tr>
@@ -320,13 +598,85 @@
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-body border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="small text-muted">
-                    {{ __('Jalankan scripts/release/pack-release.ps1 di PC lokal Anda, push file dist/*.tar.gz.enc ke repo public GitHub, lalu daftarkan versi + kunci AES-256 di sini.') }}
+                    {{ __('Jalankan scripts/release/release.ps1 di PC lokal Anda untuk otomatis pack, push ke GitHub, dan mendaftarkan rilis .enc di sini.') }}
                 </div>
-                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createReleaseModal">
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn" data-bs-toggle="modal" data-bs-target="#createReleaseModal">
                     <i class="fas fa-plus me-1"></i>{{ __('Tambah Rilis .enc') }}
                 </button>
             </div>
-            <div class="table-responsive">
+
+            {{-- Mobile Release Cards (< 768px — Zero Horizontal Scroll) --}}
+            <div class="d-md-none p-2.5 d-flex flex-column gap-2.5" id="pxReleasesMobileList">
+                @forelse($releases as $rel)
+                    <div class="px-mobile-card">
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="min-w-0">
+                                <div class="fw-bold font-monospace text-body text-truncate" style="font-size: 0.9rem;">{{ $rel->version }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ $rel->released_at ? $rel->released_at->format('d M Y H:i') : '-' }}</div>
+                            </div>
+                            <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                                @if($rel->is_active)
+                                    <span class="badge bg-success text-white rounded-pill px-2.5" style="font-size: 0.7rem;">{{ __('Aktif') }}</span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5" style="font-size: 0.7rem;">{{ __('Arsip') }}</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-1.5 mb-2">
+                            @if($rel->hasSignedManifest())
+                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2" style="font-size: 0.68rem;">
+                                    <i class="fas fa-shield-halved me-1"></i>Signed Manifest ({{ $rel->manifestFileCount() }})
+                                </span>
+                            @else
+                                <span class="badge bg-light text-muted border rounded-pill px-2" style="font-size: 0.68rem;">No Manifest</span>
+                            @endif
+                            <span class="badge bg-light text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
+                                enc: {{ substr($rel->enc_sha256, 0, 10) }}…
+                            </span>
+                            <span class="badge bg-light text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
+                                tar: {{ substr($rel->plain_sha256, 0, 10) }}…
+                            </span>
+                        </div>
+
+                        <div class="px-mobile-meta-box d-flex align-items-center justify-content-between gap-2 mb-2.5">
+                            <div class="font-monospace text-muted text-truncate" style="font-size: 0.7rem;" title="{{ $rel->download_url }}">{{ $rel->download_url }}</div>
+                            <button type="button"
+                                    class="btn btn-sm btn-light border rounded-pill px-2 py-0 flex-shrink-0"
+                                    style="font-size: 0.68rem;"
+                                    title="{{ __('Salin URL .enc') }}"
+                                    onclick="navigator.clipboard?.writeText(@js($rel->download_url)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy\'></i>', 1500);">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            @if(!$rel->is_active)
+                                <form method="POST" action="{{ route('admin.panel-licenses.releases.activate', $rel->id) }}" class="flex-grow-1 m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold w-100 px-tap-btn">
+                                        <i class="fas fa-check-circle me-1"></i>{{ __('Aktifkan') }}
+                                    </button>
+                                </form>
+                            @endif
+                            <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="{{ $rel->is_active ? 'w-100' : '' }} m-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-3 {{ $rel->is_active ? 'w-100' : '' }} px-tap-btn" onclick="return confirm('Hapus rilis {{ $rel->version }}?')">
+                                    <i class="fas fa-trash me-1"></i>{{ __('Hapus') }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center text-muted py-4 small">
+                        {{ __('Belum ada rilis terenkripsi yang terdaftar.') }}
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Desktop Table (>= 768px) --}}
+            <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="small text-muted" style="background: var(--surface-container-low);">
                         <tr>
@@ -406,8 +756,13 @@
                             {{ __('Private key tersimpan terenkripsi di server belajaridn.id. Public key ditanam ke VPS untuk memverifikasi Signed Lease 72 jam secara offline dengan OpenSSL.') }}
                         </p>
                         @if($hasKeys)
-                            <label class="form-label small fw-semibold">{{ __('Public Key PEM Aktif') }}</label>
-                            <textarea class="form-control font-monospace small mb-3" rows="6" readonly>{{ $publicKeyPem }}</textarea>
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <label class="form-label small fw-semibold mb-0">{{ __('Public Key PEM Aktif') }}</label>
+                                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5" style="font-size: 0.72rem;" onclick="navigator.clipboard?.writeText(document.getElementById('pxPublicKeyPemArea').value); this.innerHTML='<i class=\'fas fa-check text-success me-1\'></i>Tersalin'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy me-1\'></i>Salin PEM', 1600);">
+                                    <i class="fas fa-copy me-1"></i>{{ __('Salin PEM') }}
+                                </button>
+                            </div>
+                            <textarea id="pxPublicKeyPemArea" class="form-control font-monospace small mb-3" rows="6" readonly>{{ $publicKeyPem }}</textarea>
                         @else
                             <div class="alert alert-warning small rounded-3">
                                 {{ __('Belum ada pasangan kunci ECDSA P-256. Klik tombol di bawah untuk membuatnya sekarang.') }}
@@ -415,7 +770,7 @@
                         @endif
                         <form method="POST" action="{{ route('admin.panel-licenses.keys.generate') }}">
                             @csrf
-                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold" onclick="return confirm('Generate pasangan kunci ECDSA P-256 baru? VPS lama perlu heartbeat ulang untuk menyegarkan lease.')">
+                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn" onclick="return confirm('Generate pasangan kunci ECDSA P-256 baru? VPS lama perlu heartbeat ulang untuk menyegarkan lease.')">
                                 <i class="fas fa-key me-1"></i>{{ $hasKeys ? __('Rotasi Keypair ECDSA P-256') : __('Generate Keypair ECDSA P-256') }}
                             </button>
                         </form>
@@ -439,7 +794,7 @@
                                 <label class="form-label small fw-semibold">{{ __('Atau Unggah File Bocoran (opsional, maks 2MB)') }}</label>
                                 <input type="file" name="leak_file" class="form-control form-control-sm">
                             </div>
-                            <button type="submit" class="btn btn-danger rounded-pill px-3 fw-semibold">
+                            <button type="submit" class="btn btn-danger rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn">
                                 <i class="fas fa-crosshairs me-1"></i>{{ __('Lacak Pemilik Watermark') }}
                             </button>
                         </form>
@@ -493,7 +848,7 @@
                                     {{ __('Auto-Revoke Lisensi saat Terdeteksi Tamper/Edit File') }}
                                 </label>
                             </div>
-                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn">
                                 <i class="fas fa-save me-1"></i>{{ __('Simpan Kebijakan Anti-Tamper') }}
                             </button>
                         </form>
@@ -538,7 +893,7 @@
 
                         <form method="POST" action="{{ route('admin.panel-licenses.publish-token.generate') }}">
                             @csrf
-                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold" onclick="return confirm('Buat / rotasi Auto-Publish Release Token baru? Token lama akan langsung tidak berlaku.')">
+                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn" onclick="return confirm('Buat / rotasi Auto-Publish Release Token baru? Token lama akan langsung tidak berlaku.')">
                                 <i class="fas fa-rotate me-1"></i>{{ $hasPublishToken ? __('Rotasi Publish Token') : __('Generate Publish Token') }}
                             </button>
                         </form>
@@ -551,7 +906,7 @@
 
 {{-- Create License Modal --}}
 <div class="modal fade" id="createLicenseModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form method="POST" action="{{ route('admin.panel-licenses.store') }}" class="modal-content rounded-4 border-0">
             @csrf
             <div class="modal-header border-bottom">
@@ -614,7 +969,7 @@
 
 {{-- Create Encrypted Release Modal --}}
 <div class="modal fade" id="createReleaseModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form method="POST" action="{{ route('admin.panel-licenses.releases.store') }}" class="modal-content rounded-4 border-0">
             @csrf
             <div class="modal-header border-bottom">

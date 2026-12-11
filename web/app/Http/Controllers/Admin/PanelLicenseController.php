@@ -363,8 +363,8 @@ class PanelLicenseController extends Controller
     {
         $license = PanelLicense::findOrFail($id);
         $validated = $request->validate([
-            'cols' => ['nullable', 'integer', 'min:40', 'max:240'],
-            'rows' => ['nullable', 'integer', 'min:12', 'max:80'],
+            'cols' => ['nullable', 'integer', 'min:20', 'max:240'],
+            'rows' => ['nullable', 'integer', 'min:10', 'max:100'],
             'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
         ]);
 
@@ -406,8 +406,8 @@ class PanelLicenseController extends Controller
         $validated = $request->validate([
             'offset' => ['nullable', 'integer', 'min:0'],
             'input_b64' => ['nullable', 'string', 'max:12000'],
-            'cols' => ['nullable', 'integer', 'min:40', 'max:240'],
-            'rows' => ['nullable', 'integer', 'min:12', 'max:80'],
+            'cols' => ['nullable', 'integer', 'min:20', 'max:240'],
+            'rows' => ['nullable', 'integer', 'min:10', 'max:100'],
         ]);
 
         $res = $this->licenseService->exchangeWebTerminalIo(

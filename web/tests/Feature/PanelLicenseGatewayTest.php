@@ -891,4 +891,100 @@ class PanelLicenseGatewayTest extends TestCase
             'event' => 'web_term_closed',
         ]);
     }
+
+    public function test_mobile_responsive_panel_licenses_and_small_cols_web_terminal(): void
+    {
+        $service = app(PanelLicenseService::class);
+        $license = $service->createLicense([
+            'label' => 'Mobile Test VPS',
+            'allowed_ip' => '16.179.135.239',
+            'duration_days' => 30,
+        ]);
+        $license->ensurePushSecret();
+        $license->forceFill([
+            'push_agent_ready' => true,
+            'push_domain' => 'aws.dzulfikrialifajri.biz.id',
+            'last_ip' => '16.179.135.239',
+        ])->save();
+
+        $service->upsertRelease([
+            'version' => 'v2026.12.11-1650',
+            'download_url' => 'https://raw.githubusercontent.com/dalifajr/panelxray/main/dist/panelxray-v2026.12.11-1650.tar.gz.enc',
+            'enc_sha256' => str_repeat('c', 64),
+            'plain_sha256' => str_repeat('d', 64),
+            'aes_key' => str_repeat('e', 64),
+            'set_active' => true,
+        ]);
+
+        // Licenses tab renders mobile card list, single-row swipeable tabs, and Web Terminal font zoom + cols clamping
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'licenses']))
+            ->assertOk()
+            ->assertSee('pxLicensesMobileList', false)
+            ->assertSee('px-tabs-scroll', false)
+            ->assertSee('pxWebTermFontDec', false)
+            ->assertSee('pxWebTermFontInc', false)
+            ->assertSee('clampWtCols', false);
+
+        // Releases tab renders mobile card list without forcing horizontal scroll
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'releases']))
+            ->assertOk()
+            ->assertSee('pxReleasesMobileList', false)
+            ->assertSee('v2026.12.11-1650', false);
+
+        // Security tab renders copy PEM button and mobile tap-target classes
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.index', ['tab' => 'security']))
+            ->assertOk()
+            ->assertSee('px-tap-btn', false);
+
+        // Fullscreen Web Terminal renders mobile zoom controls + viewport resize + cols clamp
+        $this->actingAs($this->admin)
+            ->get(route('admin.panel-licenses.web-term.page', $license->id))
+            ->assertOk()
+            ->assertSee('ftFontDec', false)
+            ->assertSee('ftFontInc', false)
+            ->assertSee('clampCols', false)
+            ->assertSee('100dvh', false);
+
+        // Mobile narrow viewport cols (32 cols x 16 rows) accepted on open & io without HTTP 422
+        Http::fake([
+            '*/_px/web-term/open' => Http::response([
+                'ok' => true,
+                'term_id' => 'term_mobile12345678',
+                'cols' => 40,
+                'rows' => 16,
+                'hostname' => 'mobile-vps',
+                'expires_ts' => time() + 900,
+            ], 200),
+            '*/_px/web-term/io' => Http::response([
+                'ok' => true,
+                'alive' => true,
+                'exit_code' => null,
+                'output_b64' => base64_encode("ok\n"),
+                'next_offset' => 3,
+                'expires_ts' => time() + 900,
+            ], 200),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.open', $license->id), [
+                'cols' => 32,
+                'rows' => 16,
+                'ttl_minutes' => 15,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.io', [$license->id, 'term_mobile12345678']), [
+                'offset' => 0,
+                'input_b64' => '',
+                'cols' => 32,
+                'rows' => 16,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+    }
 }

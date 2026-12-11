@@ -13,7 +13,8 @@
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 100%;
+            height: 100vh;
+            height: 100dvh;
             overflow: hidden;
             background: #090e1a;
             color: #e2e8f0;
@@ -25,9 +26,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding: 10px 16px;
+            flex-wrap: nowrap;
+            gap: 8px;
+            padding: 8px 14px;
             background: #0f172a;
             border-bottom: 1px solid rgba(148, 163, 184, 0.18);
             flex-shrink: 0;
@@ -35,14 +36,17 @@
         .term-brand {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             min-width: 0;
+            flex: 1 1 auto;
         }
         .term-brand-title {
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: 700;
             color: #f8fafc;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .term-pill {
             display: inline-flex;
@@ -70,7 +74,8 @@
         .term-controls {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
+            flex-shrink: 0;
         }
         .term-countdown {
             font-family: "Cascadia Mono", "Consolas", monospace;
@@ -105,47 +110,76 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
-            padding: 6px 16px;
+            gap: 8px;
+            padding: 6px 12px;
             background: #0c1324;
             border-bottom: 1px solid rgba(148, 163, 184, 0.12);
             flex-shrink: 0;
         }
         .term-keys {
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
+            flex-wrap: nowrap;
             gap: 5px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            flex: 1 1 auto;
+            min-width: 0;
         }
+        .term-keys::-webkit-scrollbar { display: none; }
         .key-btn {
             border: 1px solid rgba(148, 163, 184, 0.22);
             background: rgba(30, 41, 59, 0.85);
             color: #cbd5e1;
-            border-radius: 6px;
-            padding: 3px 9px;
+            border-radius: 7px;
+            padding: 5px 9px;
             font-size: 0.72rem;
             font-weight: 600;
             font-family: "Cascadia Mono", "Consolas", monospace;
             cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-height: 32px;
         }
         .key-btn:hover { background: #334155; color: #fff; }
         .key-btn-green { border-color: rgba(34, 197, 94, 0.4); color: #4ade80; }
         .key-btn-amber { border-color: rgba(251, 191, 36, 0.4); color: #fbbf24; }
+        .key-divider {
+            border-left: 1px solid rgba(148, 163, 184, 0.22);
+            height: 18px;
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+        .font-badge {
+            font-family: "Cascadia Mono", "Consolas", monospace;
+            font-size: 0.68rem;
+            color: #94a3b8;
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 0 2px;
+        }
+        .term-meta-desktop {
+            font-size: 0.72rem;
+            color: #64748b;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
         .term-alert {
-            margin: 8px 16px 0;
+            margin: 6px 12px 0;
             padding: 8px 12px;
             border-radius: 8px;
             background: rgba(239, 68, 68, 0.18);
             border: 1px solid rgba(239, 68, 68, 0.35);
             color: #fecaca;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             display: none;
             flex-shrink: 0;
         }
         .term-stage {
             flex: 1 1 auto;
             min-height: 0;
-            padding: 10px 14px 12px;
+            padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
         }
@@ -155,11 +189,22 @@
             height: 100%;
             overflow: hidden;
         }
-        #fullTermHost .xterm-viewport::-webkit-scrollbar { width: 8px; }
+        #fullTermHost .xterm-viewport::-webkit-scrollbar { width: 6px; }
         #fullTermHost .xterm-viewport::-webkit-scrollbar-track { background: #090e1a; }
         #fullTermHost .xterm-viewport::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
         #fullTermHost .xterm-viewport::-webkit-scrollbar-thumb:hover { background: #475569; }
         .d-none { display: none !important; }
+        @media (max-width: 767.98px) {
+            .term-topbar { padding: 7px 10px; gap: 6px; }
+            .term-brand-title { font-size: 0.84rem; }
+            .term-target { display: none; }
+            .term-meta-desktop { display: none; }
+            .term-btn { padding: 5px 9px; font-size: 0.72rem; min-height: 32px; }
+            .term-btn .btn-label-sm-hide { display: none; }
+            .term-countdown { font-size: 0.72rem; padding: 3px 7px; }
+            .term-subbar { padding: 5px 8px; }
+            .term-stage { padding: 4px 5px calc(6px + env(safe-area-inset-bottom, 0px)); }
+        }
     </style>
 </head>
 <body>
@@ -172,11 +217,11 @@
         </div>
         <div class="term-controls">
             <span id="ftCountdown" class="term-countdown">15:00</span>
-            <button type="button" id="ftReconnectBtn" class="term-btn term-btn-primary d-none">
-                <i class="fas fa-rotate"></i> Sambung Ulang
+            <button type="button" id="ftReconnectBtn" class="term-btn term-btn-primary d-none" title="Sambung Ulang">
+                <i class="fas fa-rotate"></i><span class="btn-label-sm-hide"> Sambung Ulang</span>
             </button>
-            <button type="button" id="ftDisconnectBtn" class="term-btn term-btn-danger">
-                <i class="fas fa-power-off"></i> Putuskan
+            <button type="button" id="ftDisconnectBtn" class="term-btn term-btn-danger" title="Putuskan Sesi">
+                <i class="fas fa-power-off"></i><span class="btn-label-sm-hide"> Putuskan</span>
             </button>
         </div>
     </header>
@@ -189,10 +234,15 @@
             <button type="button" class="key-btn ft-key" data-ctrl="l">Clear</button>
             <button type="button" class="key-btn ft-key" data-key="&#9;">Tab</button>
             <button type="button" class="key-btn ft-key" data-key="&#27;">Esc</button>
-            <button type="button" class="key-btn ft-key" data-key="&#27;[A">&uarr;</button>
-            <button type="button" class="key-btn ft-key" data-key="&#27;[B">&darr;</button>
+            <button type="button" class="key-btn ft-key" data-key="&#27;[A" aria-label="Up">&uarr;</button>
+            <button type="button" class="key-btn ft-key" data-key="&#27;[B" aria-label="Down">&darr;</button>
+            <button type="button" class="key-btn ft-key" data-key="&#13;" title="Enter">Enter &crarr;</button>
+            <span class="key-divider"></span>
+            <button type="button" class="key-btn" id="ftFontDec" title="Perkecil Font">A-</button>
+            <span id="ftFontBadge" class="font-badge">14px</span>
+            <button type="button" class="key-btn" id="ftFontInc" title="Perbesar Font">A+</button>
         </div>
-        <div style="font-size:0.72rem;color:#64748b;">
+        <div class="term-meta-desktop">
             {{ $license->license_key }} &bull; Fullscreen Web PTY
         </div>
     </div>
@@ -218,10 +268,16 @@
         const hostEl = document.getElementById('fullTermHost');
         const reconnectBtn = document.getElementById('ftReconnectBtn');
         const disconnectBtn = document.getElementById('ftDisconnectBtn');
+        const fontDecBtn = document.getElementById('ftFontDec');
+        const fontIncBtn = document.getElementById('ftFontInc');
+        const fontBadgeEl = document.getElementById('ftFontBadge');
+        const FONT_STORAGE_KEY = 'px_webterm_font_size_v1';
 
         const textEncoder = new TextEncoder();
         let term = null;
         let fitAddon = null;
+        let fitDebounce = null;
+        let fontSize = 14;
         let ioUrl = '';
         let closeUrl = '';
         let offset = 0;
@@ -235,6 +291,50 @@
         let idleCount = 0;
         let lastCols = 0;
         let lastRows = 0;
+
+        function clampCols(cols) {
+            return Math.max(40, Math.min(240, parseInt(cols, 10) || 80));
+        }
+        function clampRows(rows) {
+            return Math.max(12, Math.min(80, parseInt(rows, 10) || 24));
+        }
+        function computeOptimalFontSize() {
+            const vw = window.innerWidth || 1024;
+            if (vw < 640) {
+                const stored = parseFloat(localStorage.getItem(FONT_STORAGE_KEY + '_m') || '');
+                if (stored >= 8 && stored <= 18) return stored;
+                const usableW = Math.max(300, (hostEl?.clientWidth || vw) - 14);
+                return Math.max(8.5, Math.min(10.5, Math.floor((usableW / (62 * 0.605)) * 2) / 2));
+            }
+            const stored = parseFloat(localStorage.getItem(FONT_STORAGE_KEY + '_d') || '');
+            if (stored >= 10 && stored <= 20) return stored;
+            return vw < 992 ? 12 : 14;
+        }
+        function scheduleFit() {
+            if (fitDebounce) clearTimeout(fitDebounce);
+            fitDebounce = setTimeout(() => {
+                if (fitAddon) { try { fitAddon.fit(); } catch (_) {} }
+            }, 60);
+        }
+        function applyFontSize(size, persist) {
+            const clamped = Math.max(8, Math.min(20, Math.round(size * 2) / 2));
+            fontSize = clamped;
+            if (fontBadgeEl) fontBadgeEl.textContent = (Number.isInteger(clamped) ? clamped : clamped.toFixed(1)) + 'px';
+            if (persist) {
+                const suffix = (window.innerWidth || 1024) < 640 ? '_m' : '_d';
+                try { localStorage.setItem(FONT_STORAGE_KEY + suffix, String(clamped)); } catch (_) {}
+            }
+            if (term) {
+                term.options.fontSize = clamped;
+                scheduleFit();
+            }
+        }
+        function syncViewportHeight() {
+            if (window.visualViewport) {
+                document.body.style.height = Math.round(window.visualViewport.height) + 'px';
+            }
+            scheduleFit();
+        }
 
         function setStatus(cls, text) {
             statusEl.className = 'term-pill ' + cls;
@@ -298,9 +398,13 @@
             }
 
             const payload = { offset: offset, input_b64: inputB64 };
-            if (term && (term.cols !== lastCols || term.rows !== lastRows)) {
-                payload.cols = term.cols;
-                payload.rows = term.rows;
+            if (term) {
+                const curCols = clampCols(term.cols);
+                const curRows = clampRows(term.rows);
+                if (curCols !== lastCols || curRows !== lastRows) {
+                    payload.cols = curCols;
+                    payload.rows = curRows;
+                }
             }
 
             try {
@@ -375,10 +479,13 @@
                 return;
             }
 
+            fontSize = computeOptimalFontSize();
+            if (fontBadgeEl) fontBadgeEl.textContent = (Number.isInteger(fontSize) ? fontSize : fontSize.toFixed(1)) + 'px';
+
             if (!term) {
                 term = new window.Terminal({
                     cursorBlink: true,
-                    fontSize: 14,
+                    fontSize: fontSize,
                     lineHeight: 1.15,
                     letterSpacing: 0,
                     fontFamily: '"Cascadia Mono", "JetBrains Mono", "Consolas", "Courier New", monospace',
@@ -395,14 +502,19 @@
                 term.loadAddon(fitAddon);
                 term.open(hostEl);
                 term.onData((d) => queueInput(d));
-                window.addEventListener('resize', () => { try { fitAddon.fit(); } catch (_) {} });
+                window.addEventListener('resize', syncViewportHeight);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', syncViewportHeight);
+                }
             } else {
+                term.options.fontSize = fontSize;
                 term.reset();
             }
 
+            syncViewportHeight();
             try { fitAddon.fit(); } catch (_) {}
-            const cols = Math.max(40, Math.min(240, term.cols || 140));
-            const rows = Math.max(12, Math.min(80, term.rows || 40));
+            const cols = clampCols(term.cols || 80);
+            const rows = clampRows(term.rows || 24);
             term.writeln('\x1b[36m[belajaridn.id] Membuka Fullscreen Web PTY (HMAC-SHA256) ke ' + targetLabel + '...\x1b[0m');
 
             try {
@@ -458,6 +570,12 @@
         });
         reconnectBtn.addEventListener('click', connect);
         window.addEventListener('pagehide', () => closeSession(true));
+        if (fontDecBtn) {
+            fontDecBtn.addEventListener('click', () => { applyFontSize(fontSize - 1, true); if (term) term.focus(); });
+        }
+        if (fontIncBtn) {
+            fontIncBtn.addEventListener('click', () => { applyFontSize(fontSize + 1, true); if (term) term.focus(); });
+        }
 
         document.querySelectorAll('.ft-key').forEach((btn) => {
             btn.addEventListener('click', () => {

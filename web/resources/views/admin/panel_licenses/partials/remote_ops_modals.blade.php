@@ -7,7 +7,7 @@
     .px-terminal-box {
         background: #0b1220;
         color: #e2e8f0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-family: "Cascadia Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.78rem;
         line-height: 1.48;
         max-height: 55vh;
@@ -27,39 +27,87 @@
         border: 1px solid rgba(148, 163, 184, 0.22) !important;
         border-radius: 1rem !important;
         overflow: hidden;
+        padding: 0 !important;
+        display: flex;
+        flex-direction: column;
     }
     #pxWebTerminalModal .modal-header {
         background: #0f172a !important;
         border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
-        padding: 0.75rem 1rem !important;
-        gap: 0.75rem;
+        padding: 0.6rem 0.9rem !important;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        flex-wrap: nowrap !important;
+    }
+    #pxWebTerminalModal .modal-header::before {
+        display: none !important;
+        content: none !important;
+    }
+    #pxWebTerminalModal .modal-title {
+        color: #f8fafc !important;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        font-size: 0.92rem !important;
+        font-weight: 700 !important;
+        line-height: 1.25 !important;
+        margin: 0 !important;
+        min-width: 0;
+    }
+    #pxWebTerminalModal .px-wt-title-text {
+        color: #f8fafc !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: inline-block;
+        max-width: 42vw;
+        vertical-align: bottom;
     }
     #pxWebTerminalModal .px-wt-subbar {
         background: #0c1324 !important;
         border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-        padding: 0.45rem 1rem;
+        padding: 0.4rem 0.75rem;
+        flex-shrink: 0;
+    }
+    #pxWebTerminalModal .px-wt-keys-scroll {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 0.35rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+    }
+    #pxWebTerminalModal .px-wt-keys-scroll::-webkit-scrollbar {
+        display: none;
     }
     #pxWebTerminalModal .px-wt-body {
         background: #090e1a !important;
-        padding: 0.75rem 1rem 1rem !important;
+        padding: 0.5rem 0.65rem 0.65rem !important;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
     }
     #pxWebTerminalModal .px-wt-countdown {
         font-family: "Cascadia Mono", "Consolas", monospace;
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         font-weight: 700;
         color: #fbbf24 !important;
         background: rgba(251, 191, 36, 0.12);
         border: 1px solid rgba(251, 191, 36, 0.3);
-        padding: 0.22rem 0.65rem;
+        padding: 0.2rem 0.55rem;
         border-radius: 999px;
+        white-space: nowrap;
     }
     #pxWebTerminalModal .px-wt-hdr-btn {
         background: #1e293b !important;
         color: #e2e8f0 !important;
         border: 1px solid rgba(148, 163, 184, 0.3) !important;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 600;
-        padding: 0.28rem 0.75rem;
+        padding: 0.26rem 0.65rem;
+        white-space: nowrap;
     }
     #pxWebTerminalModal .px-wt-hdr-btn:hover {
         background: #334155 !important;
@@ -69,30 +117,36 @@
         background: transparent;
         border: 1px solid rgba(148, 163, 184, 0.25);
         color: #cbd5e1;
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        flex-shrink: 0;
     }
     #pxWebTerminalModal .px-wt-close:hover {
         background: rgba(239, 68, 68, 0.2);
         color: #ffffff;
         border-color: rgba(239, 68, 68, 0.45);
     }
-    .px-xterm-toolbar .px-WebKey {
+    .px-xterm-toolbar .px-WebKey,
+    .px-xterm-toolbar .px-wt-zoom-btn {
         background: #1e293b !important;
         color: #e2e8f0 !important;
         border: 1px solid rgba(148, 163, 184, 0.25) !important;
         font-family: "Cascadia Mono", "Consolas", monospace;
         font-size: 0.72rem;
         font-weight: 600;
-        padding: 0.2rem 0.6rem;
-        border-radius: 6px;
+        padding: 0.28rem 0.58rem;
+        border-radius: 7px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-height: 32px;
     }
-    .px-xterm-toolbar .px-WebKey:hover {
+    .px-xterm-toolbar .px-WebKey:hover,
+    .px-xterm-toolbar .px-wt-zoom-btn:hover {
         background: #334155 !important;
         color: #ffffff !important;
     }
@@ -104,62 +158,120 @@
         border-color: rgba(251, 191, 36, 0.45) !important;
         color: #fbbf24 !important;
     }
+    .px-xterm-toolbar .px-wt-font-badge {
+        font-family: "Cascadia Mono", "Consolas", monospace;
+        font-size: 0.68rem;
+        color: #94a3b8;
+        padding: 0 0.2rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
     .px-xterm-host {
         background: #090e1a;
         height: 64vh;
-        min-height: 380px;
+        min-height: 360px;
         width: 100%;
         padding: 4px;
         overflow: hidden;
+        flex: 1 1 auto;
     }
-    .px-xterm-host .xterm-viewport::-webkit-scrollbar { width: 8px; }
+    .px-xterm-host .xterm-viewport::-webkit-scrollbar { width: 6px; }
     .px-xterm-host .xterm-viewport::-webkit-scrollbar-track { background: #090e1a; }
     .px-xterm-host .xterm-viewport::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     .px-xterm-host .xterm-viewport::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @media (max-width: 767.98px) {
+        #pxWebTerminalModal {
+            padding: 0 !important;
+        }
+        #pxWebTermDialog {
+            width: 100vw !important;
+            max-width: 100vw !important;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0 !important;
+            align-items: stretch !important;
+        }
+        #pxWebTerminalModal .modal-content {
+            height: 100% !important;
+            max-height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        #pxWebTerminalModal .modal-header {
+            padding: 0.5rem 0.65rem !important;
+        }
+        #pxWebTerminalModal .px-wt-subbar {
+            padding: 0.38rem 0.55rem !important;
+        }
+        #pxWebTerminalModal .px-wt-body {
+            padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        #pxWebTerminalModal .px-xterm-host {
+            height: 100% !important;
+            min-height: 0 !important;
+            padding: 2px !important;
+        }
+        #pxWebTerminalModal .px-wt-hdr-btn {
+            padding: 0.28rem 0.52rem !important;
+            min-height: 34px;
+        }
+        #pxWebTerminalModal .px-wt-close {
+            width: 34px;
+            height: 34px;
+        }
+        .px-terminal-box {
+            font-size: 0.7rem;
+            max-height: 58dvh;
+            min-height: 220px;
+        }
+    }
 </style>
 
 {{-- Modal 0: Interactive Web SSH Terminal (xterm.js + Real Linux PTY) --}}
 <div class="modal fade" id="pxWebTerminalModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-xl modal-dialog-centered" id="pxWebTermDialog">
         <div class="modal-content shadow-lg">
-            <div class="modal-header d-flex flex-wrap align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
-                    <h6 class="modal-title fw-bold mb-0 text-white d-flex align-items-center gap-2">
-                        <i class="fas fa-terminal" style="color: #4ade80;"></i>
-                        <span id="pxWebTermTitle">{{ __('Terminal SSH Web') }}</span>
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                    <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-1.5 min-w-0">
+                        <i class="fas fa-terminal flex-shrink-0" style="color: #4ade80;"></i>
+                        <span id="pxWebTermTitle" class="px-wt-title-text">{{ __('Terminal SSH Web') }}</span>
                     </h6>
-                    <span id="pxWebTermStatus" class="badge bg-secondary rounded-pill px-2.5">{{ __('Menyiapkan...') }}</span>
-                    <span id="pxWebTermTarget" class="small font-monospace d-none d-lg-inline" style="color: #94a3b8;">-</span>
+                    <span id="pxWebTermStatus" class="badge bg-secondary rounded-pill px-2 flex-shrink-0" style="font-size: 0.68rem;">{{ __('Menyiapkan...') }}</span>
+                    <span id="pxWebTermTarget" class="small font-monospace d-none d-lg-inline text-truncate" style="color: #94a3b8;">-</span>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
                     <span id="pxWebTermCountdown" class="px-wt-countdown">15:00</span>
-                    <button type="button" class="btn btn-sm rounded-pill px-wt-hdr-btn" id="pxWebTermExtSshBtn" title="{{ __('Buka mode SSH Eksternal (.pem / PowerShell)') }}">
-                        <i class="fas fa-key me-1"></i><span>{{ __('SSH .pem') }}</span>
+                    <button type="button" class="btn btn-sm rounded-pill px-wt-hdr-btn" id="pxWebTermExtSshBtn" title="{{ __('Mode SSH Eksternal (.pem / PowerShell)') }}">
+                        <i class="fas fa-key"></i><span class="d-none d-md-inline ms-1">{{ __('SSH .pem') }}</span>
                     </button>
                     <button type="button" class="btn btn-sm rounded-pill px-wt-hdr-btn" id="pxWebTermFullscreenBtn" title="{{ __('Buka Fullscreen di Tab Baru') }}">
-                        <i class="fas fa-up-right-from-square me-1"></i><span>{{ __('Fullscreen') }}</span>
+                        <i class="fas fa-up-right-from-square"></i><span class="d-none d-md-inline ms-1">{{ __('Fullscreen') }}</span>
                     </button>
-                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" style="font-size: 0.75rem;" id="pxWebTermDisconnectBtn">
-                        <i class="fas fa-power-off me-1"></i><span>{{ __('Putuskan') }}</span>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-2 px-md-3 fw-semibold" style="font-size: 0.74rem; min-height: 32px;" id="pxWebTermDisconnectBtn" title="{{ __('Putuskan Sesi') }}">
+                        <i class="fas fa-power-off"></i><span class="d-none d-sm-inline ms-1">{{ __('Putuskan') }}</span>
                     </button>
                     <button type="button" class="px-wt-close" data-bs-dismiss="modal" aria-label="Close" title="{{ __('Tutup') }}">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
             </div>
-            <div class="px-wt-subbar px-xterm-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div class="d-flex flex-wrap gap-1.5">
+            <div class="px-wt-subbar px-xterm-toolbar">
+                <div class="px-wt-keys-scroll">
                     <button type="button" class="btn px-WebKey px-WebKey-menu" data-key="menu&#10;"><i class="fas fa-bars me-1"></i>menu</button>
                     <button type="button" class="btn px-WebKey px-WebKey-warn" data-ctrl="c">Ctrl+C</button>
                     <button type="button" class="btn px-WebKey" data-ctrl="d">Ctrl+D</button>
                     <button type="button" class="btn px-WebKey" data-ctrl="l">Clear</button>
                     <button type="button" class="btn px-WebKey" data-key="&#9;">Tab</button>
                     <button type="button" class="btn px-WebKey" data-key="&#27;">Esc</button>
-                    <button type="button" class="btn px-WebKey" data-key="&#27;[A">&uarr;</button>
-                    <button type="button" class="btn px-WebKey" data-key="&#27;[B">&darr;</button>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold d-none" style="font-size: 0.74rem;" id="pxWebTermReconnectBtn">
+                    <button type="button" class="btn px-WebKey" data-key="&#27;[A" aria-label="Up">&uarr;</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#27;[B" aria-label="Down">&darr;</button>
+                    <button type="button" class="btn px-WebKey" data-key="&#13;" title="Enter">Enter &crarr;</button>
+                    <span class="mx-1" style="border-left: 1px solid rgba(148,163,184,0.22); height: 18px; flex-shrink: 0;"></span>
+                    <button type="button" class="btn px-wt-zoom-btn" id="pxWebTermFontDec" title="{{ __('Perkecil Font Terminal') }}">A-</button>
+                    <span id="pxWebTermFontBadge" class="px-wt-font-badge">14px</span>
+                    <button type="button" class="btn px-wt-zoom-btn" id="pxWebTermFontInc" title="{{ __('Perbesar Font Terminal') }}">A+</button>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-2.5 fw-semibold d-none flex-shrink-0 ms-auto" style="font-size: 0.72rem; min-height: 32px;" id="pxWebTermReconnectBtn">
                         <i class="fas fa-rotate me-1"></i>{{ __('Sambung Ulang') }}
                     </button>
                 </div>
@@ -221,7 +333,7 @@
 
 {{-- Modal 2: Ephemeral Admin SSH Support (15 Menit) --}}
 <div class="modal fade" id="pxSshSupportModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3">
                 <h6 class="modal-title fw-bold mb-0">
@@ -650,11 +762,71 @@
     const wtDisconnectBtn = document.getElementById('pxWebTermDisconnectBtn');
     const wtReconnectBtn = document.getElementById('pxWebTermReconnectBtn');
     const wtExtSshBtn = document.getElementById('pxWebTermExtSshBtn');
+    const wtFontDecBtn = document.getElementById('pxWebTermFontDec');
+    const wtFontIncBtn = document.getElementById('pxWebTermFontInc');
+    const wtFontBadge = document.getElementById('pxWebTermFontBadge');
+    const WT_FONT_STORAGE_KEY = 'px_webterm_font_size_v1';
 
     let wtAssetsPromise = null;
     let wtTerm = null;
     let wtFit = null;
     let wtResizeObserver = null;
+    let wtFitDebounce = null;
+    let wtFontSize = 14;
+
+    function clampWtCols(cols) {
+        return Math.max(40, Math.min(240, parseInt(cols, 10) || 80));
+    }
+
+    function clampWtRows(rows) {
+        return Math.max(12, Math.min(80, parseInt(rows, 10) || 24));
+    }
+
+    function computeOptimalWtFontSize() {
+        const vw = window.innerWidth || 1024;
+        if (vw < 640) {
+            const stored = parseFloat(localStorage.getItem(WT_FONT_STORAGE_KEY + '_m') || '');
+            if (stored >= 8 && stored <= 18) return stored;
+            const usableW = Math.max(300, (wtHost?.clientWidth || vw) - 16);
+            return Math.max(8.5, Math.min(10.5, Math.floor((usableW / (62 * 0.605)) * 2) / 2));
+        }
+        const stored = parseFloat(localStorage.getItem(WT_FONT_STORAGE_KEY + '_d') || '');
+        if (stored >= 10 && stored <= 20) return stored;
+        return vw < 992 ? 12 : 14;
+    }
+
+    function applyWtFontSize(size, persist) {
+        const clamped = Math.max(8, Math.min(20, Math.round(size * 2) / 2));
+        wtFontSize = clamped;
+        if (wtFontBadge) wtFontBadge.textContent = (Number.isInteger(clamped) ? clamped : clamped.toFixed(1)) + 'px';
+        if (persist) {
+            const suffix = (window.innerWidth || 1024) < 640 ? '_m' : '_d';
+            try { localStorage.setItem(WT_FONT_STORAGE_KEY + suffix, String(clamped)); } catch (_) {}
+        }
+        if (wtTerm) {
+            wtTerm.options.fontSize = clamped;
+            scheduleWtFit();
+        }
+    }
+
+    function scheduleWtFit() {
+        if (wtFitDebounce) clearTimeout(wtFitDebounce);
+        wtFitDebounce = setTimeout(() => {
+            if (wtFit && wtModalEl && wtModalEl.classList.contains('show')) {
+                try { wtFit.fit(); } catch (_) {}
+            }
+        }, 60);
+    }
+
+    function syncWtMobileViewport() {
+        if (!wtDialogEl || !wtModalEl || !wtModalEl.classList.contains('show')) return;
+        if ((window.innerWidth || 1024) < 768 && window.visualViewport) {
+            wtDialogEl.style.height = Math.round(window.visualViewport.height) + 'px';
+            scheduleWtFit();
+        } else {
+            wtDialogEl.style.height = '';
+        }
+    }
     let wtOpenUrl = '';
     let wtFullUrl = '';
     let wtGrantUrl = '';
@@ -778,9 +950,13 @@
         }
 
         const payload = { offset: wtOffset, input_b64: inputB64 };
-        if (wtTerm && (wtTerm.cols !== wtLastCols || wtTerm.rows !== wtLastRows)) {
-            payload.cols = wtTerm.cols;
-            payload.rows = wtTerm.rows;
+        if (wtTerm) {
+            const curCols = clampWtCols(wtTerm.cols);
+            const curRows = clampWtRows(wtTerm.rows);
+            if (curCols !== wtLastCols || curRows !== wtLastRows) {
+                payload.cols = curCols;
+                payload.rows = curRows;
+            }
         }
 
         try {
@@ -873,11 +1049,14 @@
             return;
         }
 
+        wtFontSize = computeOptimalWtFontSize();
+        if (wtFontBadge) wtFontBadge.textContent = (Number.isInteger(wtFontSize) ? wtFontSize : wtFontSize.toFixed(1)) + 'px';
+
         if (!wtTerm) {
             wtHost.innerHTML = '';
             wtTerm = new window.Terminal({
                 cursorBlink: true,
-                fontSize: 14,
+                fontSize: wtFontSize,
                 lineHeight: 1.15,
                 letterSpacing: 0,
                 fontFamily: '"Cascadia Mono", "JetBrains Mono", "Consolas", "Courier New", monospace',
@@ -897,20 +1076,17 @@
             wtTerm.onData((d) => queueTerminalInput(d));
 
             if (window.ResizeObserver) {
-                wtResizeObserver = new ResizeObserver(() => {
-                    if (wtFit && wtModalEl.classList.contains('show')) {
-                        try { wtFit.fit(); } catch (_) {}
-                    }
-                });
+                wtResizeObserver = new ResizeObserver(() => scheduleWtFit());
                 wtResizeObserver.observe(wtHost);
             }
         } else {
+            wtTerm.options.fontSize = wtFontSize;
             wtTerm.reset();
         }
 
         try { wtFit.fit(); } catch (_) {}
-        const initCols = Math.max(40, Math.min(240, wtTerm.cols || 120));
-        const initRows = Math.max(12, Math.min(80, wtTerm.rows || 32));
+        const initCols = clampWtCols(wtTerm.cols || 80);
+        const initRows = clampWtRows(wtTerm.rows || 24);
         wtTerm.writeln('\x1b[36m[belajaridn.id] Membuka PTY root terenkripsi (HMAC-SHA256) ke ' + wtTargetStr + '...\x1b[0m');
 
         try {
@@ -966,12 +1142,23 @@
 
     if (wtModalEl) {
         wtModalEl.addEventListener('shown.bs.modal', () => {
+            syncWtMobileViewport();
             if (wtFit) { try { wtFit.fit(); } catch (_) {} }
             if (wtTerm) wtTerm.focus();
         });
         wtModalEl.addEventListener('hidden.bs.modal', () => {
+            if (wtDialogEl) wtDialogEl.style.height = '';
             closeWtSession(false);
         });
+    }
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncWtMobileViewport);
+    }
+    if (wtFontDecBtn) {
+        wtFontDecBtn.addEventListener('click', () => { applyWtFontSize(wtFontSize - 1, true); if (wtTerm) wtTerm.focus(); });
+    }
+    if (wtFontIncBtn) {
+        wtFontIncBtn.addEventListener('click', () => { applyWtFontSize(wtFontSize + 1, true); if (wtTerm) wtTerm.focus(); });
     }
     window.addEventListener('pagehide', () => closeWtSession(true));
 
