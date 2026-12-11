@@ -1915,6 +1915,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 ${credRow('{{ __("SlowDNS (NS Domain)") }}', d.slowDns.nsDomain)}
                 ${credRow('{{ __("SlowDNS Public Key") }}', d.slowDns.publicKey)}
+                <div class="py-2 px-3 text-muted" style="font-size: 0.72rem; line-height: 1.45; background: var(--surface-container-lowest);">
+                    <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __("Panduan Klien:") }}</strong> {{ __("Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan SSH WS (443/80), V2Ray, atau UDP Custom.") }}
+                </div>
             </div>` : ''}
             ${d.wsPayload ? `
             <div class="p-2.5 rounded-4 border" style="background: var(--surface-container-low);">

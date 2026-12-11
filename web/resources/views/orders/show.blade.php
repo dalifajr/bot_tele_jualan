@@ -463,12 +463,15 @@
                                             </div>
                                             <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsNs)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
                                         </div>
-                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
                                             <div class="min-w-0">
                                                 <div class="text-muted" style="font-size: 0.7rem;">{{ __('Public Key (SlowDNS)') }}</div>
                                                 <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsPub }}</div>
                                             </div>
                                             <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsPub)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                        <div class="py-2 px-3 text-muted" style="font-size: 0.72rem; line-height: 1.45; background: var(--surface-container-lowest);">
+                                            <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __('Panduan Klien:') }}</strong> {{ __('Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan metode SSH WS (443/80), V2Ray, atau UDP Custom.') }}
                                         </div>
                                     </div>
                                     @endif

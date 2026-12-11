@@ -130,6 +130,8 @@ class VpnSlowDnsDisplayTest extends TestCase
         $response->assertSee('ns.dev.serverope.tech', false);
         $response->assertSee($pubKey, false);
         $response->assertSee('53, 5300', false);
+        $response->assertSee('HTTP Injector', false);
+        $response->assertSee('DoH', false);
     }
 
     public function test_order_show_hides_slowdns_card_when_ssh_payload_has_no_slowdns(): void
@@ -156,5 +158,6 @@ class VpnSlowDnsDisplayTest extends TestCase
         $response->assertStatus(200);
         $response->assertDontSee('Konfigurasi SlowDNS (DNSTT)', false);
         $response->assertDontSee('NS Domain (SlowDNS)', false);
+        $response->assertDontSee('Mode DNSTT', false);
     }
 }
