@@ -1159,6 +1159,133 @@ class PanelLicenseService
         return $res;
     }
 
+    public function openWebTerminalSession(
+        PanelLicense $license,
+        int $cols = 120,
+        int $rows = 32,
+        int $ttlSeconds = 900,
+        ?int $actorId = null
+    ): array {
+        $safeCols = max(40, min(240, $cols));
+        $safeRows = max(12, min(80, $rows));
+        $safeTtl = max(60, min(1800, $ttlSeconds));
+
+        $res = $this->postSignedAgentEndpoint($license, '/_px/web-term/open', [
+            'cols' => $safeCols,
+            'rows' => $safeRows,
+            'ttl_seconds' => $safeTtl,
+        ], 8);
+
+        $termId = (string) ($res['data']['term_id'] ?? '');
+        $this->logEvent(
+            $license,
+            $res['ok'] ? 'web_term_opened' : 'web_term_open_failed',
+            $license->last_ip ?: $license->allowed_ip,
+            $license->machine_id_hash,
+            null,
+            [
+                'actor_id' => $actorId,
+                'term_id' => $termId !== '' ? $termId : null,
+                'target' => $res['target'],
+                'ttl_seconds' => $safeTtl,
+                'error' => $res['ok'] ? null : $res['error'],
+            ]
+        );
+
+        if ($res['ok']) {
+            try {
+                DB::table('audit_logs')->insert([
+                    'action' => 'panel_web_terminal_opened',
+                    'actor_id' => $actorId,
+                    'entity_type' => 'panel_license',
+                    'entity_id' => $license->id,
+                    'detail' => AuditLog::maskSensitiveData(
+                        "license={$license->license_key}; term_id={$termId}; target={$res['target']}; ttl={$safeTtl}s"
+                    ),
+                    'created_at' => now(),
+                ]);
+            } catch (\Throwable) {
+                // Non-blocking
+            }
+        }
+
+        return $res;
+    }
+
+    public function exchangeWebTerminalIo(
+        PanelLicense $license,
+        string $termId,
+        int $offset = 0,
+        string $inputB64 = '',
+        ?int $cols = null,
+        ?int $rows = null
+    ): array {
+        if (!preg_match('/^term_[A-Za-z0-9_-]{6,40}$/', $termId)) {
+            return [
+                'ok' => false,
+                'http_status' => 422,
+                'target' => null,
+                'data' => [],
+                'error' => 'Format term_id tidak valid.',
+            ];
+        }
+
+        $body = [
+            'term_id' => $termId,
+            'offset' => max(0, $offset),
+            'input_b64' => $inputB64,
+        ];
+        if ($cols !== null && $rows !== null) {
+            $body['cols'] = max(40, min(240, $cols));
+            $body['rows'] = max(12, min(80, $rows));
+        }
+
+        return $this->postSignedAgentEndpoint($license, '/_px/web-term/io', $body, 5);
+    }
+
+    public function closeWebTerminalSession(
+        PanelLicense $license,
+        string $termId,
+        ?int $actorId = null
+    ): array {
+        if (!preg_match('/^term_[A-Za-z0-9_-]{6,40}$/', $termId)) {
+            return [
+                'ok' => false,
+                'http_status' => 422,
+                'target' => null,
+                'data' => [],
+                'error' => 'Format term_id tidak valid.',
+            ];
+        }
+
+        $res = $this->postSignedAgentEndpoint($license, '/_px/web-term/close', [
+            'term_id' => $termId,
+        ], 5);
+
+        $this->logEvent($license, 'web_term_closed', $license->last_ip ?: $license->allowed_ip, $license->machine_id_hash, null, [
+            'actor_id' => $actorId,
+            'term_id' => $termId,
+            'ok' => $res['ok'],
+        ]);
+
+        try {
+            DB::table('audit_logs')->insert([
+                'action' => 'panel_web_terminal_closed',
+                'actor_id' => $actorId,
+                'entity_type' => 'panel_license',
+                'entity_id' => $license->id,
+                'detail' => AuditLog::maskSensitiveData(
+                    "license={$license->license_key}; term_id={$termId}"
+                ),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking
+        }
+
+        return $res;
+    }
+
     public function findMatchingLicenseForVpnServer(VpnServer $server, ?Collection $licenses = null): ?PanelLicense
     {
         $pool = $licenses ?? PanelLicense::all();

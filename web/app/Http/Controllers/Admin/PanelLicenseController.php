@@ -347,6 +347,97 @@ class PanelLicenseController extends Controller
         ], 200);
     }
 
+    public function openWebTerminal(Request $request, int $id): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'cols' => ['nullable', 'integer', 'min:40', 'max:240'],
+            'rows' => ['nullable', 'integer', 'min:12', 'max:80'],
+            'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
+        ]);
+
+        $res = $this->licenseService->openWebTerminalSession(
+            $license,
+            (int) ($validated['cols'] ?? 120),
+            (int) ($validated['rows'] ?? 32),
+            max(60, min(1800, (int) ($validated['ttl_minutes'] ?? 15) * 60)),
+            $request->user()?->id
+        );
+
+        if (!$res['ok']) {
+            return response()->json([
+                'ok' => false,
+                'message' => $res['error'] ?: 'Gagal membuka sesi Web Terminal pada VPS target.',
+            ], (int) ($res['http_status'] ?: 502));
+        }
+
+        $data = $res['data'];
+        $termId = (string) ($data['term_id'] ?? '');
+
+        return response()->json([
+            'ok' => true,
+            'term_id' => $termId,
+            'hostname' => (string) ($data['hostname'] ?? $res['target'] ?? 'vps'),
+            'target' => $res['target'],
+            'cols' => (int) ($data['cols'] ?? 120),
+            'rows' => (int) ($data['rows'] ?? 32),
+            'expires_ts' => (int) ($data['expires_ts'] ?? (time() + 900)),
+            'expires_at' => (string) ($data['expires_at'] ?? ''),
+            'io_url' => route('admin.panel-licenses.web-term.io', [$license->id, $termId]),
+            'close_url' => route('admin.panel-licenses.web-term.close', [$license->id, $termId]),
+        ], 200);
+    }
+
+    public function webTerminalIo(Request $request, int $id, string $termId): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $validated = $request->validate([
+            'offset' => ['nullable', 'integer', 'min:0'],
+            'input_b64' => ['nullable', 'string', 'max:12000'],
+            'cols' => ['nullable', 'integer', 'min:40', 'max:240'],
+            'rows' => ['nullable', 'integer', 'min:12', 'max:80'],
+        ]);
+
+        $res = $this->licenseService->exchangeWebTerminalIo(
+            $license,
+            $termId,
+            (int) ($validated['offset'] ?? 0),
+            (string) ($validated['input_b64'] ?? ''),
+            isset($validated['cols']) ? (int) $validated['cols'] : null,
+            isset($validated['rows']) ? (int) $validated['rows'] : null
+        );
+
+        if (!$res['ok']) {
+            return response()->json([
+                'ok' => false,
+                'message' => $res['error'] ?: 'Sesi Web Terminal terputus.',
+            ], (int) ($res['http_status'] ?: 502));
+        }
+
+        $data = $res['data'];
+        return response()->json([
+            'ok' => true,
+            'term_id' => (string) ($data['term_id'] ?? $termId),
+            'alive' => (bool) ($data['alive'] ?? false),
+            'exit_code' => $data['exit_code'] ?? null,
+            'output_b64' => (string) ($data['output_b64'] ?? ''),
+            'next_offset' => (int) ($data['next_offset'] ?? 0),
+            'expires_ts' => (int) ($data['expires_ts'] ?? 0),
+        ], 200);
+    }
+
+    public function closeWebTerminal(Request $request, int $id, string $termId): JsonResponse
+    {
+        $license = PanelLicense::findOrFail($id);
+        $res = $this->licenseService->closeWebTerminalSession($license, $termId, $request->user()?->id);
+
+        return response()->json([
+            'ok' => (bool) ($res['ok'] ?? false),
+            'term_id' => $termId,
+            'message' => $res['ok'] ? 'Sesi Web Terminal ditutup.' : ($res['error'] ?: 'Sesi sudah berakhir.'),
+        ], $res['ok'] ? 200 : (int) ($res['http_status'] ?: 200));
+    }
+
     public function destroy(int $id): RedirectResponse
     {
         $license = PanelLicense::findOrFail($id);

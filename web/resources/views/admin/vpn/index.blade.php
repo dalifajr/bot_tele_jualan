@@ -876,13 +876,14 @@
                                             </li>
                                             <li>
                                                 <button type="button"
-                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-ssh-support"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-web-term"
+                                                        data-open-url="{{ route('admin.panel-licenses.web-term.open', $matchedLic->id) }}"
                                                         data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $matchedLic->id) }}"
                                                         data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $matchedLic->id) }}"
                                                         data-label="{{ $server->name }}"
                                                         data-target="{{ $licTargetDisplay }}">
-                                                    <i class="fas fa-terminal text-dark fa-fw"></i>
-                                                    <span>{{ __('Akses SSH Support (15m)') }}</span>
+                                                    <i class="fas fa-terminal text-success fa-fw"></i>
+                                                    <span>{{ __('Terminal SSH Web (Live)') }}</span>
                                                 </button>
                                             </li>
                                             @endif
@@ -1036,8 +1037,8 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 btn-px-remote-update" data-update-url="{{ route('admin.panel-licenses.remote-update', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
                                     <i class="fas fa-cloud-arrow-down me-1"></i>{{ __('Update Live') }}
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill flex-grow-1 btn-px-ssh-support" data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $mMatchedLic->id) }}" data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
-                                    <i class="fas fa-terminal me-1"></i>{{ __('SSH 15m') }}
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill flex-grow-1 btn-px-web-term" data-open-url="{{ route('admin.panel-licenses.web-term.open', $mMatchedLic->id) }}" data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $mMatchedLic->id) }}" data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $mMatchedLic->id) }}" data-label="{{ $server->name }}" data-target="{{ $mTargetDisp }}">
+                                    <i class="fas fa-terminal me-1"></i>{{ __('Terminal Web') }}
                                 </button>
                                 @endif
                                 @if($server->hasCloudflareConfig())

@@ -231,13 +231,14 @@
                                             </li>
                                             <li>
                                                 <button type="button"
-                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-ssh-support"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-px-web-term"
+                                                        data-open-url="{{ route('admin.panel-licenses.web-term.open', $lic->id) }}"
                                                         data-grant-url="{{ route('admin.panel-licenses.ssh-support.grant', $lic->id) }}"
                                                         data-revoke-url="{{ route('admin.panel-licenses.ssh-support.revoke', $lic->id) }}"
                                                         data-label="{{ $lic->label }}"
                                                         data-target="{{ $targetDisplay }}">
-                                                    <i class="fas fa-terminal text-dark fa-fw"></i>
-                                                    <span>{{ __('Akses SSH Support (15m)') }}</span>
+                                                    <i class="fas fa-terminal text-success fa-fw"></i>
+                                                    <span>{{ __('Terminal SSH Web (Live)') }}</span>
                                                 </button>
                                             </li>
 

@@ -17,7 +17,76 @@
         word-break: break-word;
         border: 1px solid rgba(148, 163, 184, 0.22);
     }
+    .px-xterm-host {
+        background: #0b1220;
+        height: 62vh;
+        min-height: 360px;
+        width: 100%;
+        padding: 8px;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        overflow: hidden;
+    }
+    #pxWebTerminalModal .modal-dialog.modal-fullscreen .px-xterm-host {
+        height: calc(100vh - 140px);
+    }
+    .px-xterm-toolbar .btn {
+        font-size: 0.72rem;
+        padding: 0.2rem 0.55rem;
+    }
 </style>
+
+{{-- Modal 0: Interactive Web SSH Terminal (xterm.js + Real Linux PTY) --}}
+<div class="modal fade" id="pxWebTerminalModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-xl modal-dialog-centered" id="pxWebTermDialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg" style="background: #111827; color: #f1f5f9;">
+            <div class="modal-header border-bottom border-secondary border-opacity-25 py-2.5 px-3">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h6 class="modal-title fw-bold mb-0 text-white">
+                        <i class="fas fa-terminal text-success me-1"></i>
+                        <span id="pxWebTermTitle">{{ __('Terminal SSH Web') }}</span>
+                    </h6>
+                    <span id="pxWebTermStatus" class="badge bg-secondary rounded-pill px-2.5">{{ __('Menyiapkan...') }}</span>
+                    <span id="pxWebTermTarget" class="small font-monospace text-secondary d-none d-md-inline">-</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="pxWebTermCountdown" class="small font-monospace text-warning fw-semibold">15:00</span>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2.5 py-0.5" id="pxWebTermExtSshBtn" title="{{ __('Buka mode SSH Eksternal (.pem / PowerShell)') }}">
+                        <i class="fas fa-key me-1"></i><span class="d-none d-sm-inline">{{ __('SSH .pem') }}</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2 py-0.5" id="pxWebTermFullscreenBtn" title="{{ __('Layar Penuh') }}">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-2.5 py-0.5 fw-semibold" id="pxWebTermDisconnectBtn">
+                        <i class="fas fa-power-off me-1"></i><span class="d-none d-sm-inline">{{ __('Putuskan') }}</span>
+                    </button>
+                    <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body p-2.5">
+                <div class="px-xterm-toolbar d-flex flex-wrap align-items-center justify-content-between gap-1.5 mb-2">
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="btn btn-outline-success rounded-pill px-WebKey" data-key="menu&#10;"><i class="fas fa-bars me-1"></i>menu</button>
+                        <button type="button" class="btn btn-outline-warning rounded-pill px-WebKey" data-ctrl="c">Ctrl+C</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-ctrl="d">Ctrl+D</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-ctrl="l">Clear</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#9;">Tab</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;">Esc</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;[A">&uarr;</button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill text-light px-WebKey" data-key="&#27;[B">&darr;</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-1.5">
+                        <button type="button" class="btn btn-outline-info rounded-pill d-none" id="pxWebTermReconnectBtn">
+                            <i class="fas fa-rotate me-1"></i>{{ __('Sambung Ulang') }}
+                        </button>
+                    </div>
+                </div>
+                <div id="pxWebTermAlert" class="alert alert-danger border-0 rounded-3 small py-2 mb-2 d-none"></div>
+                <div id="pxWebTermHost" class="px-xterm-host"></div>
+            </div>
+        </div>
+    </div>
+</div>
 
 {{-- Modal 1: Live Remote Update PanelXray --}}
 <div class="modal fade" id="pxRemoteUpdateModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
@@ -484,8 +553,405 @@
         sshRevokeAllBtn.addEventListener('click', () => revokeSsh('all', sshRevokeAllBtn));
     }
 
+    // ================= 3. INTERACTIVE WEB SSH TERMINAL (XTERM.JS + PTY) =================
+    const wtModalEl = document.getElementById('pxWebTerminalModal');
+    const wtDialogEl = document.getElementById('pxWebTermDialog');
+    const wtTitle = document.getElementById('pxWebTermTitle');
+    const wtStatus = document.getElementById('pxWebTermStatus');
+    const wtTarget = document.getElementById('pxWebTermTarget');
+    const wtCountdown = document.getElementById('pxWebTermCountdown');
+    const wtAlert = document.getElementById('pxWebTermAlert');
+    const wtHost = document.getElementById('pxWebTermHost');
+    const wtFullscreenBtn = document.getElementById('pxWebTermFullscreenBtn');
+    const wtDisconnectBtn = document.getElementById('pxWebTermDisconnectBtn');
+    const wtReconnectBtn = document.getElementById('pxWebTermReconnectBtn');
+    const wtExtSshBtn = document.getElementById('pxWebTermExtSshBtn');
+
+    let wtAssetsPromise = null;
+    let wtTerm = null;
+    let wtFit = null;
+    let wtResizeObserver = null;
+    let wtOpenUrl = '';
+    let wtGrantUrl = '';
+    let wtRevokeUrl = '';
+    let wtLabel = '';
+    let wtTargetStr = '';
+    let wtIoUrl = '';
+    let wtCloseUrl = '';
+    let wtOffset = 0;
+    let wtExpiresTs = 0;
+    let wtAlive = false;
+    let wtInFlight = false;
+    let wtPendingChunks = [];
+    let wtFlushTimer = null;
+    let wtPollTimer = null;
+    let wtCountdownTimer = null;
+    let wtIdleCount = 0;
+    let wtLastCols = 0;
+    let wtLastRows = 0;
+    const textEncoder = new TextEncoder();
+
+    function loadScriptWithFallback(urls) {
+        return new Promise((resolve, reject) => {
+            let idx = 0;
+            function next() {
+                if (idx >= urls.length) return reject(new Error('Gagal memuat library xterm.js dari CDN.'));
+                const s = document.createElement('script');
+                s.src = urls[idx++];
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => { s.remove(); next(); };
+                document.head.appendChild(s);
+            }
+            next();
+        });
+    }
+
+    function ensureXtermLoaded() {
+        if (window.Terminal && window.FitAddon) return Promise.resolve();
+        if (wtAssetsPromise) return wtAssetsPromise;
+
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css';
+        document.head.appendChild(css);
+
+        wtAssetsPromise = loadScriptWithFallback([
+            'https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js',
+            'https://unpkg.com/@xterm/xterm@5.5.0/lib/xterm.min.js'
+        ]).then(() => loadScriptWithFallback([
+            'https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js',
+            'https://unpkg.com/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js'
+        ])).catch((err) => {
+            wtAssetsPromise = null;
+            throw err;
+        });
+
+        return wtAssetsPromise;
+    }
+
+    function bytesToBase64(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+    }
+
+    function base64ToBytes(b64) {
+        const bin = atob(b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+    }
+
+    function setWtStatus(cls, text) {
+        wtStatus.className = 'badge rounded-pill px-2.5 ' + cls;
+        wtStatus.textContent = text;
+    }
+
+    function stopWtTimers() {
+        if (wtFlushTimer) { clearTimeout(wtFlushTimer); wtFlushTimer = null; }
+        if (wtPollTimer) { clearTimeout(wtPollTimer); wtPollTimer = null; }
+        if (wtCountdownTimer) { clearInterval(wtCountdownTimer); wtCountdownTimer = null; }
+    }
+
+    function queueTerminalInput(str) {
+        if (!wtAlive || !wtIoUrl || !str) return;
+        wtPendingChunks.push(textEncoder.encode(str));
+        wtIdleCount = 0;
+        if (!wtFlushTimer && !wtInFlight) {
+            wtFlushTimer = setTimeout(() => {
+                wtFlushTimer = null;
+                runWtIoCycle();
+            }, 40);
+        }
+    }
+
+    function scheduleNextWtPoll() {
+        if (!wtAlive || !wtIoUrl) return;
+        if (wtPollTimer) clearTimeout(wtPollTimer);
+        if (wtPendingChunks.length > 0) {
+            wtPollTimer = setTimeout(runWtIoCycle, 30);
+            return;
+        }
+        const delay = wtIdleCount >= 6 ? 850 : (wtIdleCount >= 2 ? 500 : 320);
+        wtPollTimer = setTimeout(runWtIoCycle, delay);
+    }
+
+    async function runWtIoCycle() {
+        if (!wtAlive || !wtIoUrl || wtInFlight) return;
+        if (wtPollTimer) { clearTimeout(wtPollTimer); wtPollTimer = null; }
+        wtInFlight = true;
+
+        let inputB64 = '';
+        if (wtPendingChunks.length > 0) {
+            const totalLen = wtPendingChunks.reduce((acc, u) => acc + u.length, 0);
+            const merged = new Uint8Array(totalLen);
+            let pos = 0;
+            for (const u of wtPendingChunks) { merged.set(u, pos); pos += u.length; }
+            wtPendingChunks = [];
+            inputB64 = bytesToBase64(merged);
+        }
+
+        const payload = { offset: wtOffset, input_b64: inputB64 };
+        if (wtTerm && (wtTerm.cols !== wtLastCols || wtTerm.rows !== wtLastRows)) {
+            payload.cols = wtTerm.cols;
+            payload.rows = wtTerm.rows;
+        }
+
+        try {
+            const resp = await fetch(wtIoUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) {
+                throw new Error(data.message || ('Koneksi terminal terputus (HTTP ' + resp.status + ')'));
+            }
+
+            if (payload.cols && payload.rows) {
+                wtLastCols = payload.cols;
+                wtLastRows = payload.rows;
+            }
+            if (typeof data.next_offset === 'number') wtOffset = data.next_offset;
+            if (data.expires_ts) wtExpiresTs = parseInt(data.expires_ts, 10);
+
+            if (data.output_b64) {
+                wtIdleCount = 0;
+                const bytes = base64ToBytes(data.output_b64);
+                if (bytes.length > 0 && wtTerm) wtTerm.write(bytes);
+            } else if (!inputB64) {
+                wtIdleCount++;
+            }
+
+            if (!data.alive) {
+                wtAlive = false;
+                stopWtTimers();
+                setWtStatus('bg-warning text-dark', 'Shell Berakhir');
+                wtReconnectBtn.classList.remove('d-none');
+                if (wtTerm) wtTerm.writeln('\r\n\x1b[33m[Sesi shell telah berakhir (exit=' + (data.exit_code ?? 0) + '). Klik Sambung Ulang jika ingin membuka sesi baru.]\x1b[0m');
+                return;
+            }
+        } catch (err) {
+            wtAlive = false;
+            stopWtTimers();
+            setWtStatus('bg-danger', 'Terputus');
+            wtAlert.textContent = err.message || String(err);
+            wtAlert.classList.remove('d-none');
+            wtReconnectBtn.classList.remove('d-none');
+        } finally {
+            wtInFlight = false;
+            if (wtAlive) scheduleNextWtPoll();
+        }
+    }
+
+    async function closeWtSession(useKeepalive) {
+        const url = wtCloseUrl;
+        wtAlive = false;
+        wtIoUrl = '';
+        wtCloseUrl = '';
+        wtPendingChunks = [];
+        stopWtTimers();
+        if (!url) return;
+        try {
+            await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin',
+                keepalive: !!useKeepalive
+            });
+        } catch (_) {}
+    }
+
+    async function startWebTerminalConnection() {
+        await closeWtSession(false);
+        wtAlert.classList.add('d-none');
+        wtReconnectBtn.classList.add('d-none');
+        setWtStatus('bg-info text-dark', 'Menghubungkan...');
+
+        try {
+            await ensureXtermLoaded();
+        } catch (err) {
+            setWtStatus('bg-danger', 'Gagal Memuat Terminal');
+            wtAlert.textContent = err.message;
+            wtAlert.classList.remove('d-none');
+            return;
+        }
+
+        if (!wtTerm) {
+            wtHost.innerHTML = '';
+            wtTerm = new window.Terminal({
+                cursorBlink: true,
+                fontSize: 13.5,
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                theme: {
+                    background: '#0b1220',
+                    foreground: '#e2e8f0',
+                    cursor: '#38bdf8',
+                    selectionBackground: 'rgba(56, 189, 248, 0.32)'
+                },
+                scrollback: 3000,
+                convertEol: false
+            });
+            const FitCtor = window.FitAddon.FitAddon || window.FitAddon;
+            wtFit = new FitCtor();
+            wtTerm.loadAddon(wtFit);
+            wtTerm.open(wtHost);
+            wtTerm.onData((d) => queueTerminalInput(d));
+
+            if (window.ResizeObserver) {
+                wtResizeObserver = new ResizeObserver(() => {
+                    if (wtFit && wtModalEl.classList.contains('show')) {
+                        try { wtFit.fit(); } catch (_) {}
+                    }
+                });
+                wtResizeObserver.observe(wtHost);
+            }
+        } else {
+            wtTerm.reset();
+        }
+
+        try { wtFit.fit(); } catch (_) {}
+        const initCols = Math.max(40, Math.min(240, wtTerm.cols || 120));
+        const initRows = Math.max(12, Math.min(80, wtTerm.rows || 32));
+        wtTerm.writeln('\x1b[36m[belajaridn.id] Membuka PTY root terenkripsi (HMAC-SHA256) ke ' + wtTargetStr + '...\x1b[0m');
+
+        try {
+            const resp = await fetch(wtOpenUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ cols: initCols, rows: initRows, ttl_minutes: 15 })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok || !data.io_url) {
+                throw new Error(data.message || ('Gagal membuka Web Terminal (HTTP ' + resp.status + ')'));
+            }
+
+            wtIoUrl = data.io_url;
+            wtCloseUrl = data.close_url || '';
+            wtOffset = 0;
+            wtExpiresTs = parseInt(data.expires_ts || '0', 10);
+            wtLastCols = data.cols || initCols;
+            wtLastRows = data.rows || initRows;
+            wtIdleCount = 0;
+            wtAlive = true;
+
+            if (data.hostname) wtTarget.textContent = data.hostname + ' (' + wtTargetStr + ')';
+            setWtStatus('bg-success', 'Terhubung');
+            wtTerm.writeln('\x1b[32m[Terhubung ke ' + (data.hostname || wtTargetStr) + ' — ketik "menu" untuk PanelXray]\x1b[0m\r\n');
+            wtTerm.focus();
+
+            const tick = () => {
+                const rem = Math.max(0, wtExpiresTs - Math.floor(Date.now() / 1000));
+                wtCountdown.textContent = String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0');
+                if (rem <= 0 && wtAlive) {
+                    closeWtSession(false);
+                    setWtStatus('bg-warning text-dark', 'Kedaluwarsa');
+                    wtReconnectBtn.classList.remove('d-none');
+                }
+            };
+            tick();
+            wtCountdownTimer = setInterval(tick, 1000);
+            runWtIoCycle();
+        } catch (err) {
+            setWtStatus('bg-danger', 'Gagal Terhubung');
+            wtAlert.textContent = err.message || String(err);
+            wtAlert.classList.remove('d-none');
+            wtReconnectBtn.classList.remove('d-none');
+        }
+    }
+
+    if (wtModalEl) {
+        wtModalEl.addEventListener('shown.bs.modal', () => {
+            if (wtFit) { try { wtFit.fit(); } catch (_) {} }
+            if (wtTerm) wtTerm.focus();
+        });
+        wtModalEl.addEventListener('hidden.bs.modal', () => {
+            closeWtSession(false);
+        });
+    }
+    window.addEventListener('pagehide', () => closeWtSession(true));
+
+    if (wtFullscreenBtn) {
+        wtFullscreenBtn.addEventListener('click', () => {
+            const isFull = wtDialogEl.classList.toggle('modal-fullscreen');
+            wtDialogEl.classList.toggle('modal-xl', !isFull);
+            wtFullscreenBtn.innerHTML = isFull ? '<i class="fas fa-compress"></i>' : '<i class="fas fa-expand"></i>';
+            setTimeout(() => { if (wtFit) { try { wtFit.fit(); } catch (_) {} } if (wtTerm) wtTerm.focus(); }, 120);
+        });
+    }
+    if (wtDisconnectBtn) {
+        wtDisconnectBtn.addEventListener('click', async () => {
+            await closeWtSession(false);
+            setWtStatus('bg-secondary', 'Diputuskan');
+            wtReconnectBtn.classList.remove('d-none');
+            if (wtTerm) wtTerm.writeln('\r\n\x1b[33m[Koneksi diputuskan oleh Admin.]\x1b[0m');
+        });
+    }
+    if (wtReconnectBtn) {
+        wtReconnectBtn.addEventListener('click', () => startWebTerminalConnection());
+    }
+    if (wtExtSshBtn) {
+        wtExtSshBtn.addEventListener('click', () => {
+            bootstrap.Modal.getOrCreateInstance(wtModalEl).hide();
+            sshGrantUrl = wtGrantUrl;
+            sshRevokeUrl = wtRevokeUrl;
+            resetSshModalUI();
+            sshTitle.textContent = 'Akses SSH Support — ' + wtLabel;
+            sshTargetLabel.textContent = wtTargetStr;
+            bootstrap.Modal.getOrCreateInstance(sshModalEl).show();
+        });
+    }
+
+    document.querySelectorAll('.px-WebKey').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const ctrl = btn.getAttribute('data-ctrl');
+            if (ctrl) {
+                const code = ctrl.toLowerCase().charCodeAt(0) - 96;
+                if (code > 0 && code < 27) queueTerminalInput(String.fromCharCode(code));
+            } else {
+                const raw = btn.getAttribute('data-key');
+                if (raw) queueTerminalInput(raw);
+            }
+            if (wtTerm) wtTerm.focus();
+        });
+    });
+
     // ================= GLOBAL CLICK DELEGATION =================
     document.addEventListener('click', async function (ev) {
+        const wtBtn = ev.target.closest('.btn-px-web-term');
+        if (wtBtn && wtModalEl) {
+            ev.preventDefault();
+            wtOpenUrl = wtBtn.getAttribute('data-open-url') || '';
+            wtGrantUrl = wtBtn.getAttribute('data-grant-url') || '';
+            wtRevokeUrl = wtBtn.getAttribute('data-revoke-url') || '';
+            wtLabel = wtBtn.getAttribute('data-label') || 'VPS';
+            wtTargetStr = wtBtn.getAttribute('data-target') || '-';
+
+            wtTitle.textContent = 'Terminal SSH — ' + wtLabel;
+            wtTarget.textContent = wtTargetStr;
+            wtExtSshBtn.classList.toggle('d-none', !wtGrantUrl);
+            bootstrap.Modal.getOrCreateInstance(wtModalEl).show();
+            startWebTerminalConnection();
+            return;
+        }
+
         const updBtn = ev.target.closest('.btn-px-remote-update');
         if (updBtn && updModalEl) {
             ev.preventDefault();

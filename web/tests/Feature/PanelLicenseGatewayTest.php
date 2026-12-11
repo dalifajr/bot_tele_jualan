@@ -685,14 +685,14 @@ class PanelLicenseGatewayTest extends TestCase
             ->assertSee('Menu Aksi Lisensi')
             ->assertSee('Revoke &amp; Push Instan', false)
             ->assertSee('Update PanelXray (Live Log)')
-            ->assertSee('Akses SSH Support (15m)');
+            ->assertSee('Terminal SSH Web (Live)');
 
         $this->actingAs($this->admin)
             ->get(route('admin.vpn-accounts.index', ['tab' => 'servers']))
             ->assertOk()
             ->assertSee('Menu Aksi Server VPN')
             ->assertSee('Update PanelXray (Live Log)')
-            ->assertSee('Akses SSH Support (15m)');
+            ->assertSee('Terminal SSH Web (Live)');
 
         // 2. Remote Update + Live Log Streaming (HMAC verified)
         $verifyHmac = function ($request) use ($pushSecret): bool {
@@ -750,6 +750,42 @@ class PanelLicenseGatewayTest extends TestCase
                 }
                 return Http::response(['ok' => true, 'removed' => 1], 200);
             },
+            '*/_px/web-term/open' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                return Http::response([
+                    'ok' => true,
+                    'term_id' => 'term_0123456789abcdef',
+                    'hostname' => 'ip-172-31-27-36',
+                    'cols' => 120,
+                    'rows' => 32,
+                    'expires_ts' => time() + 900,
+                    'expires_at' => now()->utc()->addMinutes(15)->toIso8601String(),
+                ], 200);
+            },
+            '*/_px/web-term/io' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                $body = json_decode((string) $request->body(), true);
+                $in = base64_decode((string) ($body['input_b64'] ?? ''), true) ?: '';
+                return Http::response([
+                    'ok' => true,
+                    'term_id' => 'term_0123456789abcdef',
+                    'alive' => true,
+                    'exit_code' => null,
+                    'output_b64' => base64_encode("root@aws:~# {$in}"),
+                    'next_offset' => 12 + strlen($in),
+                    'expires_ts' => time() + 900,
+                ], 200);
+            },
+            '*/_px/web-term/close' => function ($request) use ($verifyHmac) {
+                if (!$verifyHmac($request)) {
+                    return Http::response(['ok' => false, 'error' => 'invalid_signature'], 401);
+                }
+                return Http::response(['ok' => true, 'term_id' => 'term_0123456789abcdef', 'closed' => true], 200);
+            },
         ]);
 
         $updRes = $this->actingAs($this->admin)
@@ -806,5 +842,47 @@ class PanelLicenseGatewayTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.panel-licenses.ssh-support.key', [$license->id, $sessionId]))
             ->assertStatus(404);
+
+        // 4. Interactive Web Terminal (open -> io -> invalid term_id 422 -> close)
+        $openRes = $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.open', $license->id), [
+                'cols' => 120,
+                'rows' => 32,
+                'ttl_minutes' => 15,
+            ]);
+        $openRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('term_id', 'term_0123456789abcdef')
+            ->assertJsonPath('hostname', 'ip-172-31-27-36');
+
+        $ioRes = $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.io', [$license->id, 'term_0123456789abcdef']), [
+                'offset' => 0,
+                'input_b64' => base64_encode("whoami\n"),
+                'cols' => 132,
+                'rows' => 36,
+            ]);
+        $ioRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('alive', true);
+        $this->assertSame("root@aws:~# whoami\n", base64_decode((string) $ioRes->json('output_b64')));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.io', [$license->id, 'bad-id']), ['offset' => 0])
+            ->assertStatus(422);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.panel-licenses.web-term.close', [$license->id, 'term_0123456789abcdef']))
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->assertDatabaseHas('panel_license_logs', [
+            'panel_license_id' => $license->id,
+            'event' => 'web_term_opened',
+        ]);
+        $this->assertDatabaseHas('panel_license_logs', [
+            'panel_license_id' => $license->id,
+            'event' => 'web_term_closed',
+        ]);
     }
 }
