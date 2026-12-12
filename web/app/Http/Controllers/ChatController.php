@@ -91,10 +91,14 @@ class ChatController extends Controller
         $user = Auth::user();
         
         // Mark received messages from this contact as read
-        ChatMessage::where('sender_id', $contactId)
+        $markedRead = ChatMessage::where('sender_id', $contactId)
             ->where('receiver_id', $user->id)
             ->where('is_read', false)
             ->update(['is_read' => true]);
+
+        if ($markedRead > 0) {
+            \Illuminate\Support\Facades\Cache::forget('nav:badges:u:' . $user->id . ':r:' . $user->role);
+        }
 
         $messages = ChatMessage::with([
                 'sender:id,full_name,username',
@@ -113,9 +117,23 @@ class ChatController extends Controller
             ->get();
 
         $contact = User::find($contactId);
+        $contactPayload = null;
+        if ($contact) {
+            $contactName = $contact->full_name ?? $contact->username;
+            $contactPayload = [
+                'id' => (int) $contact->id,
+                'name' => $contactName,
+                'role_label' => $contact->role === 'admin' ? 'Administrator' : ($contact->role === 'seller' ? 'Seller' : 'Customer'),
+                'avatar_url' => $contact->avatar ? \Illuminate\Support\Facades\Storage::url($contact->avatar) : null,
+                'initial' => strtoupper(substr((string) $contactName, 0, 1)),
+                'is_online' => $contact->isOnline(),
+                'last_active_label' => $contact->last_active_label,
+            ];
+        }
 
         return response()->json([
             'success' => true,
+            'contact' => $contactPayload,
             'contact_online' => $contact ? $contact->isOnline() : false,
             'contact_last_active' => $contact ? $contact->last_active_label : 'Offline',
             'messages' => $messages->map(fn (ChatMessage $msg) => $this->formatMessagePayload($msg, (int) $user->id))->values(),

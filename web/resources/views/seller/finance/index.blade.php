@@ -152,7 +152,7 @@
                 </span>
             </div>
 
-            <div class="card-body p-0">
+            <div class="card-body p-0" data-m3-island="seller-finance-withdrawals">
                 @if($withdrawals->count() > 0)
                     {{-- Desktop Table View --}}
                     <div class="table-responsive d-none d-md-block">
@@ -295,7 +295,7 @@
                 </span>
             </div>
 
-            <div class="card-body p-0">
+            <div class="card-body p-0" data-m3-island="seller-finance-held">
                 @if($heldFunds->count() > 0)
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">

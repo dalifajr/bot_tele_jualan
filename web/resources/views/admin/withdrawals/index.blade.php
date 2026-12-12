@@ -12,7 +12,7 @@
 </div>
 
 <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: var(--radius-lg, 20px);">
-    <div class="card-body p-0">
+    <div class="card-body p-0" data-m3-island="admin-withdrawals-table">
         @if($withdrawals->count() > 0)
         {{-- Desktop Table View --}}
         <div class="table-responsive d-none d-md-block">
@@ -158,6 +158,7 @@
 </div>
 
 @push('modals')
+<div data-m3-island="admin-withdrawals-modals">
 @foreach($withdrawals as $withdrawal)
 @if($withdrawal->status === 'pending')
 {{-- Approve Modal --}}
@@ -308,5 +309,6 @@
 </div>
 @endif
 @endforeach
+</div>
 @endpush
 @endsection

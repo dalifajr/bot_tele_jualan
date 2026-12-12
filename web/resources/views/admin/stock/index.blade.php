@@ -129,7 +129,7 @@
             </li>
         </ul>
     </div>
-    <div class="card-body p-0 border-top">
+    <div class="card-body p-0 border-top" data-m3-island="admin-stock-table">
         @if($stockUnits->count() > 0)
         @if(request('status') !== 'terjual')
         {{-- Bulk Action Bar --}}
@@ -622,6 +622,7 @@
     </div>
 </div>
 
+<div data-m3-island="admin-stock-modals">
 @foreach($stockUnits as $unit)
 {{-- Hidden Source Data for Detail Stock Modal --}}
 <div id="stockDetailSource{{ $unit->id }}" class="d-none stock-detail-source-item"
@@ -744,6 +745,7 @@
 </div>
 @endif
 @endforeach
+</div>
 
 @if(request('status') !== 'terjual')
 {{-- Bulk Move Modal --}}
@@ -1279,16 +1281,14 @@
             }
         });
 
-        // Bulk Action Logic (Viewport-aware & deduplicated across desktop table + mobile cards)
-        const selectAllCheckboxes = document.querySelectorAll('.select-all-stocks-toggle');
-        const stockCheckboxes = document.querySelectorAll('.stock-checkbox');
-        const bulkActionBar = document.getElementById('bulk-actions-bar');
-        const selectedCountSpan = document.getElementById('selected-count');
-        const bulkSelectedCountSpans = document.querySelectorAll('.bulk-selected-count');
+        // Bulk Action Logic (Delegated & viewport-aware so zero-reload pagination works seamlessly)
         const bulkMoveIdsInput = document.getElementById('bulk-move-ids');
         const bulkDeleteIdsInput = document.getElementById('bulk-delete-ids');
 
         function updateBulkActions() {
+            const bulkActionBar = document.getElementById('bulk-actions-bar');
+            const selectedCountSpan = document.getElementById('selected-count');
+            const bulkSelectedCountSpans = document.querySelectorAll('.bulk-selected-count');
             const uniqueSelected = new Map();
             document.querySelectorAll('.stock-checkbox:checked:not(:disabled)').forEach(cb => {
                 uniqueSelected.set(cb.value, cb.getAttribute('data-status'));
@@ -1336,41 +1336,45 @@
         function syncSelectAllState() {
             const allIds = new Set();
             const checkedIds = new Set();
-            stockCheckboxes.forEach(cb => {
+            document.querySelectorAll('.stock-checkbox').forEach(cb => {
                 if (!cb.disabled) {
                     allIds.add(cb.value);
                     if (cb.checked) checkedIds.add(cb.value);
                 }
             });
             const isAll = allIds.size > 0 && allIds.size === checkedIds.size;
-            selectAllCheckboxes.forEach(sa => { sa.checked = isAll; });
+            document.querySelectorAll('.select-all-stocks-toggle').forEach(sa => { sa.checked = isAll; });
         }
 
-        selectAllCheckboxes.forEach(sa => {
-            sa.addEventListener('change', function() {
-                const isChecked = this.checked;
-                selectAllCheckboxes.forEach(other => { other.checked = isChecked; });
-                stockCheckboxes.forEach(cb => {
-                    if (!cb.disabled) {
-                        cb.checked = isChecked;
-                    }
+        document.addEventListener('change', function(ev) {
+            const target = ev.target;
+            if (!target || !target.classList) return;
+
+            if (target.classList.contains('select-all-stocks-toggle')) {
+                const isChecked = target.checked;
+                document.querySelectorAll('.select-all-stocks-toggle').forEach(other => { other.checked = isChecked; });
+                document.querySelectorAll('.stock-checkbox').forEach(cb => {
+                    if (!cb.disabled) cb.checked = isChecked;
                 });
                 updateBulkActions();
-            });
-        });
+                return;
+            }
 
-        stockCheckboxes.forEach(cb => {
-            cb.addEventListener('change', function() {
-                const val = this.value;
-                const isChecked = this.checked;
-                stockCheckboxes.forEach(peer => {
-                    if (peer.value === val && !peer.disabled) {
-                        peer.checked = isChecked;
-                    }
+            if (target.classList.contains('stock-checkbox')) {
+                const val = target.value;
+                const isChecked = target.checked;
+                document.querySelectorAll('.stock-checkbox').forEach(peer => {
+                    if (peer.value === val && !peer.disabled) peer.checked = isChecked;
                 });
                 syncSelectAllState();
                 updateBulkActions();
-            });
+            }
+        });
+
+        document.addEventListener('m3:island-updated', function(ev) {
+            if (ev.detail && ev.detail.name === 'admin-stock-table') {
+                updateBulkActions();
+            }
         });
 
         // Countdown Logic

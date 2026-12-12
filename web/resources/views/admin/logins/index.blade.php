@@ -710,7 +710,7 @@
 
 <div class="tab-content" id="loginTabsContent">
     <div class="tab-pane fade show active" id="logs-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden" data-m3-island="admin-logins-logs-table">
             <div class="card-body p-0">
                 @if($loginLogs->count() > 0)
                 {{-- Desktop Table View --}}
@@ -901,7 +901,7 @@
     </div>
 
     <div class="tab-pane fade" id="tg-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden" data-m3-island="admin-logins-tokens-table">
             <div class="card-body p-0">
                 @if($loginTokens->count() > 0)
                 {{-- Desktop Table --}}

@@ -74,7 +74,7 @@
 <div class="tab-content" id="loginSubTabsContent">
     {{-- Sub-tab 1: Semua Percobaan Login Web --}}
     <div class="tab-pane fade {{ !$showTelegramSubTab ? 'show active' : '' }}" id="logs-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden" data-m3-island="admin-security-logs-table">
             <div class="card-body p-0">
                 @if($loginLogs->count() > 0)
                 {{-- Desktop Table --}}
@@ -266,7 +266,7 @@
 
     {{-- Sub-tab 2: Token Login Telegram --}}
     <div class="tab-pane fade {{ $showTelegramSubTab ? 'show active' : '' }}" id="tg-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden" data-m3-island="admin-security-tokens-table">
             <div class="card-body p-0">
                 @if($loginTokens->count() > 0)
                 {{-- Desktop Table --}}

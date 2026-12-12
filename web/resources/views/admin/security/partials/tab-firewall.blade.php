@@ -30,7 +30,7 @@
         </div>
     </div>
 
-    <div class="col-12 col-lg-8">
+    <div class="col-12 col-lg-8" data-m3-island="admin-security-firewall-table">
         <div class="card border-0 rounded-4 shadow-sm h-100">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -81,7 +81,7 @@
 </div>
 
 <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px;">
-    <div class="card-body p-0">
+    <div class="card-body p-0" data-m3-island="admin-users-table">
         @if($users->count() > 0)
         {{-- Desktop Table View --}}
         <div class="table-responsive d-none d-md-block">
@@ -333,6 +333,7 @@
 </div>
 
 @push('modals')
+<div data-m3-island="admin-users-modals">
 @foreach($users as $user)
 @if($user->id !== Auth::id())
 {{-- Edit Role Modal --}}
@@ -453,6 +454,7 @@
 </div>
 @endif
 @endforeach
+</div>
 
 {{-- Modal Injeksi / Potong Saldo User Langsung dari Kelola Pelanggan --}}
 <div class="modal fade" id="injectBalanceUserModal" tabindex="-1" aria-hidden="true">

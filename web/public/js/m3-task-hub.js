@@ -995,12 +995,32 @@
                 });
             }
 
+            // Clean up any non-active per-row modals previously hoisted to document.body to avoid duplicate IDs
+            freshEl.querySelectorAll('.modal[id]').forEach((freshModal) => {
+                const modalId = freshModal.getAttribute('id');
+                if (!modalId) return;
+                const existing = document.getElementById(modalId);
+                if (existing && !currentEl.contains(existing) && !existing.classList.contains('show')) {
+                    try {
+                        if (window.bootstrap && window.bootstrap.Modal) {
+                            const inst = window.bootstrap.Modal.getInstance(existing);
+                            if (inst) inst.dispose();
+                        }
+                    } catch (e) {}
+                    existing.remove();
+                }
+            });
+
             currentEl.innerHTML = freshEl.innerHTML;
             patchedIslands++;
             document.dispatchEvent(new CustomEvent('m3:island-updated', {
                 detail: { name: name, element: currentEl },
             }));
         });
+
+        if (patchedIslands > 0 && typeof window.initStockDetailNavigation === 'function' && document.querySelector('.stock-detail-source-item')) {
+            window.initStockDetailNavigation();
+        }
 
         // Patch notification feeds (Desktop & Mobile Hub) & bell badges seamlessly
         document.querySelectorAll('[data-m3-notif-feed]').forEach((feedEl) => {
@@ -1541,7 +1561,7 @@
             if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) {
                 return;
             }
-            const pageLink = target.closest('[data-m3-island] .pagination a.page-link, [data-m3-island] nav[role="navigation"] a[href*="page="]');
+            const pageLink = target.closest('[data-m3-island] .pagination a.page-link, [data-m3-island] nav[role="navigation"] a[href]');
             if (pageLink && !pageLink.classList.contains('no-soft-pagination')) {
                 const href = pageLink.getAttribute('href') || '';
                 if (!href || href === '#' || href.startsWith('javascript:')) return;

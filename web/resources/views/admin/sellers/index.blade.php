@@ -79,7 +79,7 @@
 </div>
 
 <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px;">
-    <div class="card-body p-0">
+    <div class="card-body p-0" data-m3-island="admin-sellers-table">
         @if($sellers->count() > 0)
         {{-- Desktop Table View --}}
         <div class="table-responsive d-none d-md-block">
@@ -399,6 +399,7 @@
 @endsection
 
 @push('modals')
+<div data-m3-island="admin-sellers-modals">
 @foreach($sellers as $user)
 @if($user->id !== Auth::id())
 {{-- Edit Role Modal --}}
@@ -551,6 +552,7 @@
 </div>
 @endif
 @endforeach
+</div>
 @endpush
 
 @push('scripts')

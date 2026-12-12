@@ -536,4 +536,77 @@ class BackgroundTaskHubTest extends TestCase
         $bgTask2->refresh();
         $this->assertSame(BackgroundTask::STATUS_FAILED, $bgTask2->status);
     }
+
+    public function test_chat_soft_contact_switching_markup_and_fetch_messages_contact_metadata(): void
+    {
+        $admin = $this->createUser('admin', 'chatadm');
+        $customer = $this->createUser('customer', 'chatcust');
+
+        ChatMessage::create([
+            'sender_id' => $customer->id,
+            'receiver_id' => $admin->id,
+            'message' => 'Halo admin, tes pindah kontak tanpa reload',
+            'is_read' => false,
+        ]);
+
+        // Opening /chat without ?contact_id still renders active thread container & contact soft-switch hooks
+        $listPage = $this->actingAs($admin)->get(route('chat.index'));
+        $listPage->assertOk();
+        $listPage->assertSee('id="chatContactsPane"', false);
+        $listPage->assertSee('id="chatThreadPane"', false);
+        $listPage->assertSee('id="chatActiveThread"', false);
+        $listPage->assertSee('id="chatEmptyState"', false);
+        $listPage->assertSee('chat-contact-link', false);
+        $listPage->assertSee('data-contact-id="' . $customer->id . '"', false);
+        $listPage->assertSee('window.switchChatContact', false);
+
+        // Fetch messages JSON returns rich contact metadata and marks unread messages as read
+        $msgRes = $this->actingAs($admin)->getJson('/chat/messages/' . $customer->id);
+        $msgRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('contact.id', $customer->id)
+            ->assertJsonPath('contact.name', $customer->full_name)
+            ->assertJsonPath('contact.role_label', 'Customer')
+            ->assertJsonCount(1, 'messages');
+
+        $this->assertSame(
+            0,
+            ChatMessage::where('sender_id', $customer->id)->where('receiver_id', $admin->id)->where('is_read', false)->count()
+        );
+    }
+
+    public function test_admin_and_seller_paginated_tables_render_soft_pagination_islands(): void
+    {
+        $admin = $this->createUser('admin', 'isladm');
+        $seller = $this->createUser('seller', 'islsel');
+
+        $this->actingAs($admin)->get(route('admin.stock.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="admin-stock-table"', false)
+            ->assertSee('data-m3-island="admin-stock-modals"', false);
+
+        $this->actingAs($admin)->get(route('admin.sellers.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="admin-sellers-table"', false)
+            ->assertSee('data-m3-island="admin-sellers-modals"', false);
+
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="admin-users-table"', false)
+            ->assertSee('data-m3-island="admin-users-modals"', false);
+
+        $this->actingAs($admin)->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="admin-products-list"', false)
+            ->assertSee('data-m3-island="admin-products-modals"', false);
+
+        $this->actingAs($admin)->get(route('admin.withdrawals.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="admin-withdrawals-table"', false);
+
+        $this->actingAs($seller)->get(route('seller.finance.index'))
+            ->assertOk()
+            ->assertSee('data-m3-island="seller-finance-withdrawals"', false)
+            ->assertSee('data-m3-island="seller-finance-held"', false);
+    }
 }

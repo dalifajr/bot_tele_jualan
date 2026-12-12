@@ -13,6 +13,7 @@ function initAll() {
     initModalSheetSwipeDismiss();
     initFluidCollapsibleCards();
     initFluidTabTransitions();
+    initFluidDropdownExit();
     initPageLoader();
     initCsrfToken();
     initTelegramWebApp();
@@ -885,6 +886,83 @@ function initFluidTabTransitions() {
     });
 }
 
+/* === FLUID M3 EXIT ANIMATION FOR ALL BOOTSTRAP DROPDOWNS (PROFILE, HAMBURGER MENUS, HUB POPOVER) === */
+function initFluidDropdownExit() {
+    const prefersReducedMotion = () =>
+        document.documentElement.getAttribute('data-motion') === 'reduced' ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const findMenu = (target) => {
+        if (!target || typeof target.closest !== 'function') return null;
+        const parent = target.parentElement;
+        if (parent) {
+            const direct = parent.querySelector(':scope > .dropdown-menu');
+            if (direct) return direct;
+        }
+        const wrapper = target.closest('.dropdown, .btn-group, .dropup, .dropend, .dropstart');
+        return wrapper ? wrapper.querySelector(':scope > .dropdown-menu') : null;
+    };
+
+    const cleanupClosing = (menu) => {
+        if (!menu) return;
+        if (menu.__m3DropCloseTimer) {
+            clearTimeout(menu.__m3DropCloseTimer);
+            menu.__m3DropCloseTimer = null;
+        }
+        if (menu.classList.contains('is-m3-closing')) {
+            menu.classList.remove('is-m3-closing');
+            if (menu.__m3DropSavedStyle !== undefined) {
+                menu.style.cssText = menu.__m3DropSavedStyle;
+                delete menu.__m3DropSavedStyle;
+            }
+        }
+        delete menu.__m3DropRect;
+    };
+
+    document.addEventListener('show.bs.dropdown', (e) => {
+        const menu = findMenu(e.target);
+        if (menu) cleanupClosing(menu);
+    });
+
+    document.addEventListener('hide.bs.dropdown', (e) => {
+        if (prefersReducedMotion()) return;
+        const menu = findMenu(e.target);
+        if (!menu || !menu.classList.contains('show')) return;
+        const rect = menu.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        menu.__m3DropRect = rect;
+    });
+
+    document.addEventListener('hidden.bs.dropdown', (e) => {
+        if (prefersReducedMotion()) return;
+        const menu = findMenu(e.target);
+        if (!menu || !menu.__m3DropRect || menu.classList.contains('show')) return;
+
+        const rect = menu.__m3DropRect;
+        delete menu.__m3DropRect;
+
+        if (menu.__m3DropCloseTimer) {
+            clearTimeout(menu.__m3DropCloseTimer);
+        }
+
+        // Preserve exact visual screen coordinates while playing M3 exit animation
+        menu.__m3DropSavedStyle = menu.style.cssText;
+        menu.style.position = 'fixed';
+        menu.style.top = Math.round(rect.top) + 'px';
+        menu.style.left = Math.round(rect.left) + 'px';
+        menu.style.right = 'auto';
+        menu.style.bottom = 'auto';
+        menu.style.width = Math.round(rect.width) + 'px';
+        menu.style.margin = '0';
+        menu.style.transform = 'none';
+        menu.classList.add('is-m3-closing');
+
+        const done = () => cleanupClosing(menu);
+        menu.addEventListener('animationend', done, { once: true });
+        menu.__m3DropCloseTimer = setTimeout(done, 190);
+    });
+}
+
 /* === PAGE LOADER (M3 SMART NON-BLOCKING TOP PROGRESS + DELAYED OVERLAY) === */
 function initPageLoader() {
     const pageLoader = document.getElementById('pageLoader');
@@ -919,7 +997,10 @@ function initPageLoader() {
     document.querySelectorAll('a[href]:not([target="_blank"]):not([href^="#"]):not([href^="javascript"]):not([download]):not([data-bs-toggle]):not([data-guest-modal]):not([data-confirm]):not(.no-loader)').forEach(link => {
         link.addEventListener('click', (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-            if (link.closest('[data-m3-island]') && (link.classList.contains('page-link') || link.closest('.pagination'))) {
+            if (link.classList.contains('chat-contact-link') || link.classList.contains('chat-back-list-btn')) {
+                return;
+            }
+            if (link.closest('[data-m3-island]') && (link.classList.contains('page-link') || link.closest('.pagination') || link.closest('nav[role="navigation"]'))) {
                 return;
             }
             const href = link.getAttribute('href') || '';

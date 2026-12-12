@@ -102,7 +102,7 @@
 </div>
 
 {{-- Transactions Table --}}
-<div class="card border-0 shadow-sm" style="border-radius: 16px;">
+<div class="card border-0 shadow-sm" style="border-radius: 16px;" data-m3-island="admin-escrow-table">
     <div class="card-body p-0">
         @if($transactions->isEmpty())
             <div class="text-center py-5 text-muted">

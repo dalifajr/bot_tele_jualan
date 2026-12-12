@@ -79,6 +79,7 @@
 </div>
 
 {{-- Product Catalog Card Grid --}}
+<div data-m3-island="admin-products-list">
 @if($products->count() > 0)
 <div class="row g-3 mb-4">
     @foreach($products as $product)
@@ -188,6 +189,7 @@
     </div>
 </div>
 @endif
+</div>
 
 @push('modals')
 {{-- Add Product Modal --}}
@@ -362,6 +364,7 @@
     </div>
 </div>
 
+<div data-m3-island="admin-products-modals">
 @foreach($products as $product)
 {{-- Edit Modal --}}
 <div class="modal fade" id="editProductModal{{ $product->id }}" tabindex="-1" aria-hidden="true">
@@ -690,6 +693,7 @@
     </div>
 </div>
 @endforeach
+</div>
 
 <script>
     document.getElementById('enableWarrantyAdd')?.addEventListener('change', function() {
@@ -699,18 +703,26 @@
         }
     });
 
-    document.querySelectorAll('.toggle-warranty-edit').forEach(function(toggle) {
-        toggle.addEventListener('change', function() {
-            var targetId = this.getAttribute('data-target');
+    document.addEventListener('change', function(e) {
+        var toggle = e.target;
+        if (!toggle || !toggle.classList) return;
+        if (toggle.classList.contains('toggle-warranty-edit')) {
+            var targetId = toggle.getAttribute('data-target');
             var container = document.getElementById(targetId);
             if (container) {
-                container.style.display = this.checked ? 'block' : 'none';
-                if (!this.checked) {
+                container.style.display = toggle.checked ? 'block' : 'none';
+                if (!toggle.checked) {
                     var input = container.querySelector('input[type="number"]');
                     if (input) input.value = '';
                 }
             }
-        });
+        } else if (toggle.classList.contains('toggle-vpn-edit') || toggle.classList.contains('toggle-vcc-edit')) {
+            var targetId2 = toggle.getAttribute('data-target');
+            var container2 = document.getElementById(targetId2);
+            if (container2) {
+                container2.style.display = toggle.checked ? 'block' : 'none';
+            }
+        }
     });
 
     // VPN Togglers
@@ -723,29 +735,9 @@
         }
     });
 
-    document.querySelectorAll('.toggle-vpn-edit').forEach(function(toggle) {
-        toggle.addEventListener('change', function() {
-            var targetId = this.getAttribute('data-target');
-            var container = document.getElementById(targetId);
-            if (container) {
-                container.style.display = this.checked ? 'block' : 'none';
-            }
-        });
-    });
-
     // VCC Togglers
     document.getElementById('isVccAdd')?.addEventListener('change', function() {
         document.getElementById('vccOptionsAddContainer').style.display = this.checked ? 'block' : 'none';
-    });
-
-    document.querySelectorAll('.toggle-vcc-edit').forEach(function(toggle) {
-        toggle.addEventListener('change', function() {
-            var targetId = this.getAttribute('data-target');
-            var container = document.getElementById(targetId);
-            if (container) {
-                container.style.display = this.checked ? 'block' : 'none';
-            }
-        });
     });
 
     window.toggleAllVccServices = function(className, state) {

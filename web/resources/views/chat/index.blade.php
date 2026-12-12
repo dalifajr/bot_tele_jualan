@@ -461,7 +461,7 @@
 <div class="card border-0 shadow-sm chat-viewport-card" id="chatViewportCard" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
     <div class="row g-0 h-100">
         {{-- Left Contacts List --}}
-        <div class="col-md-4 border-end d-flex flex-column h-100 chat-col-pane {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
+        <div id="chatContactsPane" class="col-md-4 border-end d-flex flex-column h-100 chat-col-pane {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
             <div class="p-3 border-bottom d-flex align-items-center justify-content-between chat-contacts-header">
                 <h5 class="fw-bold mb-0 text-body"><i class="fas fa-comments text-primary me-2"></i>{{ __('Obrolan Saya') }}</h5>
                 @if(in_array(Auth::user()->role, ['admin', 'seller']))
@@ -471,67 +471,86 @@
                 @endif
             </div>
             
-            <div class="overflow-y-auto flex-grow-1 p-3 d-flex flex-column gap-2" style="overscroll-behavior: contain;">
+            <div id="chatContactListScroll" class="overflow-y-auto flex-grow-1 p-3 d-flex flex-column gap-2" style="overscroll-behavior: contain;">
                 @forelse($contacts as $contact)
                     @php
                         $isActive = $selectedContact && $selectedContact->id === $contact->id;
+                        $cName = $contact->full_name ?? $contact->username;
+                        $cRoleLabel = $contact->role === 'admin' ? 'Administrator' : ($contact->role === 'seller' ? 'Seller' : 'Customer');
+                        $cAvatarUrl = $contact->avatar ? \Illuminate\Support\Facades\Storage::url($contact->avatar) : '';
+                        $cInitial = strtoupper(substr((string) $cName, 0, 1));
+                        $cOnline = $contact->isOnline();
                     @endphp
                     @if($contact->unread_count > 0 && !$isActive)
                         {{-- UNREAD STYLE (M3 Expressive Squircle Pill) --}}
-                        <a href="{{ route('chat.index', ['contact_id' => $contact->id]) }}" 
-                           class="d-flex align-items-center gap-3 p-3 text-decoration-none"
+                        <a href="{{ route('chat.index', ['contact_id' => $contact->id]) }}"
+                           class="d-flex align-items-center gap-3 p-3 text-decoration-none chat-contact-link no-loader is-unread-contact"
+                           data-contact-id="{{ $contact->id }}"
+                           data-contact-name="{{ $cName }}"
+                           data-contact-role="{{ $cRoleLabel }}"
+                           data-contact-avatar="{{ $cAvatarUrl }}"
+                           data-contact-initial="{{ $cInitial }}"
+                           data-contact-online="{{ $cOnline ? '1' : '0' }}"
+                           data-contact-last-active="{{ $contact->last_active_label }}"
                            style="border-radius: var(--radius-lg, 16px); background: var(--primary-container, #eaddff); color: var(--on-primary-container, #21005d); transition: background-color 0.15s ease;">
                             <div class="position-relative">
                                 <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px;">
-                                    @if($contact->avatar)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::url($contact->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+                                    @if($cAvatarUrl)
+                                        <img src="{{ $cAvatarUrl }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
-                                        {{ strtoupper(substr($contact->full_name ?? $contact->username, 0, 1)) }}
+                                        {{ $cInitial }}
                                     @endif
                                 </div>
-                                @if($contact->isOnline())
+                                @if($cOnline)
                                     <span class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle" style="width: 12px; height: 12px;" title="{{ __('Online') }}"></span>
                                 @endif
                             </div>
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-bold small" style="color: var(--on-primary-container);">{{ Str::limit($contact->full_name ?? $contact->username, 16) }}</span>
-                                    <span class="badge bg-danger ms-2" style="font-size: 0.65rem;">{{ __('BARU') }}</span>
+                                    <span class="fw-bold small chat-contact-title" style="color: var(--on-primary-container);">{{ Str::limit($cName, 16) }}</span>
+                                    <span class="badge bg-danger ms-2 chat-unread-pill" style="font-size: 0.65rem;">{{ __('BARU') }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <small class="fw-semibold text-truncate d-inline-block w-75" style="color: var(--on-primary-container); opacity: 0.88;">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
+                                    <small class="fw-semibold text-truncate d-inline-block w-75 chat-contact-preview" style="color: var(--on-primary-container); opacity: 0.88;">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
                                     @if($contact->last_message_time)
-                                        <span style="font-size: 0.7rem; color: var(--on-primary-container); opacity: 0.75;">{{ $contact->last_message_time->format('H:i') }}</span>
+                                        <span class="chat-contact-time" style="font-size: 0.7rem; color: var(--on-primary-container); opacity: 0.75;">{{ $contact->last_message_time->format('H:i') }}</span>
                                     @endif
                                 </div>
                             </div>
                         </a>
                     @else
                         {{-- NORMAL / ACTIVE STYLE (M3 Expressive Squircle Pill Highlight) --}}
-                        <a href="{{ route('chat.index', ['contact_id' => $contact->id]) }}" 
-                           class="d-flex align-items-center gap-3 p-3 text-decoration-none {{ $isActive ? 'active-chat-item' : 'text-body' }}"
+                        <a href="{{ route('chat.index', ['contact_id' => $contact->id]) }}"
+                           class="d-flex align-items-center gap-3 p-3 text-decoration-none chat-contact-link no-loader {{ $isActive ? 'active-chat-item' : 'text-body' }}"
+                           data-contact-id="{{ $contact->id }}"
+                           data-contact-name="{{ $cName }}"
+                           data-contact-role="{{ $cRoleLabel }}"
+                           data-contact-avatar="{{ $cAvatarUrl }}"
+                           data-contact-initial="{{ $cInitial }}"
+                           data-contact-online="{{ $cOnline ? '1' : '0' }}"
+                           data-contact-last-active="{{ $contact->last_active_label }}"
                            style="border-radius: var(--radius-lg, 16px); transition: background-color 0.15s ease;">
                             <div class="position-relative">
                                 <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px;">
-                                    @if($contact->avatar)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::url($contact->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+                                    @if($cAvatarUrl)
+                                        <img src="{{ $cAvatarUrl }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
-                                        {{ strtoupper(substr($contact->full_name ?? $contact->username, 0, 1)) }}
+                                        {{ $cInitial }}
                                     @endif
                                 </div>
-                                @if($contact->isOnline())
+                                @if($cOnline)
                                     <span class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle" style="width: 12px; height: 12px;" title="{{ __('Online') }}"></span>
                                 @endif
                             </div>
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-bold small text-body">{{ Str::limit($contact->full_name ?? $contact->username, 16) }}</span>
+                                    <span class="fw-bold small text-body chat-contact-title">{{ Str::limit($cName, 16) }}</span>
                                     @if($contact->last_message_time)
-                                        <span class="text-muted" style="font-size: 0.7rem;">{{ $contact->last_message_time->format('H:i') }}</span>
+                                        <span class="text-muted chat-contact-time" style="font-size: 0.7rem;">{{ $contact->last_message_time->format('H:i') }}</span>
                                     @endif
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <small class="text-secondary text-truncate d-inline-block w-100">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
+                                    <small class="text-secondary text-truncate d-inline-block w-100 chat-contact-preview">{{ $contact->last_message ?: __('Kirim pesan pertama Anda...') }}</small>
                                 </div>
                             </div>
                         </a>
@@ -546,32 +565,36 @@
         </div>
 
         {{-- Right Chat Box --}}
-        <div class="col-md-8 d-flex flex-column h-100 chat-col-pane chat-thread-surface {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
-            @if($selectedContact)
+        <div id="chatThreadPane" class="col-md-8 d-flex flex-column h-100 chat-col-pane chat-thread-surface {{ !$selectedContact ? 'd-none d-md-flex' : '' }}">
+            <div id="chatActiveThread" class="d-flex flex-column h-100 {{ $selectedContact ? '' : 'd-none' }}">
                 {{-- Chat Box Header --}}
                 <div class="p-3 border-bottom d-flex align-items-center gap-3 chat-box-header">
-                    <a href="{{ route('chat.index', ['view' => 'list']) }}" class="btn btn-light d-md-none rounded-circle d-flex align-items-center justify-content-center p-0" style="width: 40px; height: 40px; min-width: 40px;" aria-label="{{ __('Kembali') }}">
+                    <a href="{{ route('chat.index', ['view' => 'list']) }}" class="btn btn-light d-md-none rounded-circle d-flex align-items-center justify-content-center p-0 chat-back-list-btn no-loader" style="width: 40px; height: 40px; min-width: 40px;" aria-label="{{ __('Kembali') }}">
                         <i class="fas fa-arrow-left text-body"></i>
                     </a>
                     <div class="position-relative">
-                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
-                            @if($selectedContact->avatar)
+                        <div id="headerContactAvatar" class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
+                            @if($selectedContact && $selectedContact->avatar)
                                 <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedContact->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
-                            @else
+                            @elseif($selectedContact)
                                 {{ strtoupper(substr($selectedContact->full_name ?? $selectedContact->username, 0, 1)) }}
                             @endif
                         </div>
-                        <span id="headerOnlineDot" class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle {{ $selectedContact->isOnline() ? '' : 'd-none' }}" style="width: 11px; height: 11px;"></span>
+                        <span id="headerOnlineDot" class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle {{ ($selectedContact && $selectedContact->isOnline()) ? '' : 'd-none' }}" style="width: 11px; height: 11px;"></span>
                     </div>
                     <div class="min-w-0">
                         <h6 class="fw-bold mb-0 text-body text-truncate">
-                            {{ $selectedContact->full_name ?? $selectedContact->username }}
-                            <span class="text-muted fw-normal ms-1" style="font-size: 0.82rem;">
-                                {{ $selectedContact->role === 'admin' ? 'Administrator' : ($selectedContact->role === 'seller' ? 'Seller' : 'Customer') }}
+                            <span id="headerContactName">{{ $selectedContact ? ($selectedContact->full_name ?? $selectedContact->username) : '' }}</span>
+                            <span id="headerContactRole" class="text-muted fw-normal ms-1" style="font-size: 0.82rem;">
+                                @if($selectedContact)
+                                    {{ $selectedContact->role === 'admin' ? 'Administrator' : ($selectedContact->role === 'seller' ? 'Seller' : 'Customer') }}
+                                @endif
                             </span>
                         </h6>
-                        <small id="headerStatusText" class="small {{ $selectedContact->isOnline() ? 'text-success fw-bold' : 'text-muted' }}">
-                            {{ $selectedContact->isOnline() ? 'Online' : $selectedContact->last_active_label }}
+                        <small id="headerStatusText" class="small {{ ($selectedContact && $selectedContact->isOnline()) ? 'text-success fw-bold' : 'text-muted' }}">
+                            @if($selectedContact)
+                                {{ $selectedContact->isOnline() ? 'Online' : $selectedContact->last_active_label }}
+                            @endif
                         </small>
                     </div>
                 </div>
@@ -655,7 +678,7 @@
 
                     <form id="chatForm" class="d-flex gap-2 align-items-center no-loader">
                         @csrf
-                        <input type="hidden" name="receiver_id" id="receiver_id" value="{{ $selectedContact->id }}">
+                        <input type="hidden" name="receiver_id" id="receiver_id" value="{{ $selectedContact ? $selectedContact->id : '' }}">
                         <input type="hidden" name="product_id" id="mentionedProductId" value="{{ isset($mentionedProduct) && $mentionedProduct ? $mentionedProduct->id : '' }}">
                         <input type="hidden" name="reply_to_message_id" id="replyToMessageId" value="">
                         
@@ -671,13 +694,12 @@
                         </button>
                     </form>
                 </div>
-            @else
-                <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-muted">
-                    <i class="far fa-comments fs-1 mb-3 opacity-50"></i>
-                    <h6 class="fw-bold text-body">{{ __('Pilih Obrolan') }}</h6>
-                    <p class="small text-muted mb-0">{{ __('Pilih salah satu kontak di sebelah kiri untuk mulai mengobrol.') }}</p>
-                </div>
-            @endif
+            </div>
+            <div id="chatEmptyState" class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-muted {{ $selectedContact ? 'd-none' : '' }}">
+                <i class="far fa-comments fs-1 mb-3 opacity-50"></i>
+                <h6 class="fw-bold text-body">{{ __('Pilih Obrolan') }}</h6>
+                <p class="small text-muted mb-0">{{ __('Pilih salah satu kontak di sebelah kiri untuk mulai mengobrol.') }}</p>
+            </div>
         </div>
     </div>
 </div>
@@ -713,7 +735,6 @@
 @endpush
 
 @push('scripts')
-@if($selectedContact)
 @php
     $initialMentionedProductPayload = isset($mentionedProduct) && $mentionedProduct ? [
         'id' => $mentionedProduct->id,
@@ -728,6 +749,10 @@
     document.addEventListener('DOMContentLoaded', function() {
         const chatViewportCard = document.getElementById('chatViewportCard');
         const mobileBottomWrapper = document.getElementById('mobileBottomWrapper');
+        const chatContactsPane = document.getElementById('chatContactsPane');
+        const chatThreadPane = document.getElementById('chatThreadPane');
+        const chatActiveThread = document.getElementById('chatActiveThread');
+        const chatEmptyState = document.getElementById('chatEmptyState');
         const chatHistory = document.getElementById('chatHistory');
         const container = document.getElementById('messageBubbleContainer');
 
@@ -804,7 +829,9 @@
         const uploadProgressContainer = document.getElementById('uploadProgressContainer');
         const uploadProgressBar = document.getElementById('uploadProgressBar');
         const sendBtn = document.getElementById('sendBtn');
-        const receiverId = "{{ $selectedContact->id }}";
+        const receiverIdInput = document.getElementById('receiver_id');
+        let activeContactId = @json($selectedContact ? (string) $selectedContact->id : '');
+        let activeFetchSeq = 0;
 
         // Product mention & Reply composer elements
         const productMentionComposer = document.getElementById('productMentionComposer');
@@ -1186,31 +1213,212 @@
         container.addEventListener('touchend', finishSwipeReply, { passive: true });
         container.addEventListener('touchcancel', finishSwipeReply, { passive: true });
 
-        // Fetch messages via API
-        const loadMessages = (forceRender = false) => {
-            fetch(`/chat/messages/${receiverId}`)
+        const updateHeaderFromContact = (c) => {
+            if (!c) return;
+            const avatarEl = document.getElementById('headerContactAvatar');
+            const nameEl = document.getElementById('headerContactName');
+            const roleEl = document.getElementById('headerContactRole');
+            const dotEl = document.getElementById('headerOnlineDot');
+            const statusEl = document.getElementById('headerStatusText');
+
+            if (avatarEl) {
+                if (c.avatar_url) {
+                    avatarEl.innerHTML = `<img src="${escapeHtml(c.avatar_url)}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">`;
+                } else {
+                    avatarEl.textContent = c.initial || (c.name ? String(c.name).charAt(0).toUpperCase() : '?');
+                }
+            }
+            if (nameEl && c.name) nameEl.textContent = c.name;
+            if (roleEl && c.role_label !== undefined) roleEl.textContent = c.role_label;
+            if (dotEl && statusEl) {
+                if (c.is_online) {
+                    dotEl.classList.remove('d-none');
+                    statusEl.textContent = 'Online';
+                    statusEl.classList.add('text-success', 'fw-bold');
+                    statusEl.classList.remove('text-muted');
+                } else {
+                    dotEl.classList.add('d-none');
+                    statusEl.textContent = c.last_active_label || 'Offline';
+                    statusEl.classList.remove('text-success', 'fw-bold');
+                    statusEl.classList.add('text-muted');
+                }
+            }
+        };
+
+        const syncContactListHighlight = (targetId) => {
+            const idStr = String(targetId || '');
+            document.querySelectorAll('.chat-contact-link').forEach((link) => {
+                const isTarget = link.getAttribute('data-contact-id') === idStr;
+                if (isTarget) {
+                    link.classList.add('active-chat-item');
+                    link.classList.remove('text-body', 'is-unread-contact');
+                    link.style.background = '';
+                    link.style.color = '';
+                    const pill = link.querySelector('.chat-unread-pill');
+                    if (pill) pill.remove();
+                    const titleEl = link.querySelector('.chat-contact-title');
+                    if (titleEl) { titleEl.style.color = ''; titleEl.classList.add('text-body'); }
+                    const previewEl = link.querySelector('.chat-contact-preview');
+                    if (previewEl) { previewEl.style.color = ''; previewEl.style.opacity = ''; previewEl.classList.remove('fw-semibold'); previewEl.classList.add('text-secondary'); }
+                } else {
+                    link.classList.remove('active-chat-item');
+                    if (!link.classList.contains('is-unread-contact')) {
+                        link.classList.add('text-body');
+                    }
+                }
+            });
+        };
+
+        const showChatListMobile = (opts = {}) => {
+            const pushState = opts.pushState !== false;
+            activeContactId = '';
+            if (receiverIdInput) receiverIdInput.value = '';
+            if (chatContactsPane) {
+                chatContactsPane.classList.remove('d-none', 'd-md-flex');
+            }
+            if (chatThreadPane) {
+                chatThreadPane.classList.add('d-none', 'd-md-flex');
+            }
+            if (chatActiveThread) chatActiveThread.classList.add('d-none');
+            if (chatEmptyState) chatEmptyState.classList.remove('d-none');
+            syncContactListHighlight('');
+
+            if (pushState) {
+                try {
+                    window.history.pushState({ chatContactId: '' }, '', '/chat?view=list');
+                } catch (e) {}
+            }
+        };
+
+        const switchChatContact = (contactId, meta = null, opts = {}) => {
+            const nextId = String(contactId || '').trim();
+            if (!nextId) {
+                showChatListMobile(opts);
+                return;
+            }
+            const pushState = opts.pushState !== false;
+            const isChanged = activeContactId !== nextId;
+            activeContactId = nextId;
+            if (receiverIdInput) receiverIdInput.value = nextId;
+
+            if (chatContactsPane) {
+                chatContactsPane.classList.add('d-none', 'd-md-flex');
+            }
+            if (chatThreadPane) {
+                chatThreadPane.classList.remove('d-none', 'd-md-flex');
+            }
+            if (chatActiveThread) chatActiveThread.classList.remove('d-none');
+            if (chatEmptyState) chatEmptyState.classList.add('d-none');
+
+            syncContactListHighlight(nextId);
+
+            if (meta) {
+                updateHeaderFromContact(meta);
+            } else {
+                const existingLink = document.querySelector(`.chat-contact-link[data-contact-id="${CSS.escape(nextId)}"]`);
+                if (existingLink) {
+                    updateHeaderFromContact({
+                        id: nextId,
+                        name: existingLink.getAttribute('data-contact-name') || '',
+                        role_label: existingLink.getAttribute('data-contact-role') || '',
+                        avatar_url: existingLink.getAttribute('data-contact-avatar') || '',
+                        initial: existingLink.getAttribute('data-contact-initial') || '',
+                        is_online: existingLink.getAttribute('data-contact-online') === '1',
+                        last_active_label: existingLink.getAttribute('data-contact-last-active') || 'Offline',
+                    });
+                }
+            }
+
+            if (isChanged) {
+                clearReplyTarget();
+                clearAttachment();
+                if (activeMentionedProduct && opts.keepMentionedProduct !== true) {
+                    clearMentionedProduct();
+                }
+                lastRenderSignature = '';
+                lastMessageCount = 0;
+                messagesById = new Map();
+                container.innerHTML = `<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary" role="status"></div></div>`;
+            }
+
+            if (pushState) {
+                try {
+                    const targetUrl = '/chat?contact_id=' + encodeURIComponent(nextId);
+                    if (window.location.pathname + window.location.search !== targetUrl) {
+                        window.history.pushState({ chatContactId: nextId }, '', targetUrl);
+                    }
+                } catch (e) {}
+            }
+
+            loadMessages(true, true);
+        };
+
+        window.switchChatContact = switchChatContact;
+        window.showChatListMobile = showChatListMobile;
+
+        // Delegated zero-reload contact & mobile back button clicks
+        document.addEventListener('click', (e) => {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+
+            const backBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.chat-back-list-btn') : null;
+            if (backBtn) {
+                e.preventDefault();
+                showChatListMobile({ pushState: true });
+                return;
+            }
+
+            const contactLink = e.target && typeof e.target.closest === 'function' ? e.target.closest('.chat-contact-link') : null;
+            if (contactLink) {
+                const cid = contactLink.getAttribute('data-contact-id');
+                if (!cid) return;
+                e.preventDefault();
+                switchChatContact(cid, {
+                    id: cid,
+                    name: contactLink.getAttribute('data-contact-name') || '',
+                    role_label: contactLink.getAttribute('data-contact-role') || '',
+                    avatar_url: contactLink.getAttribute('data-contact-avatar') || '',
+                    initial: contactLink.getAttribute('data-contact-initial') || '',
+                    is_online: contactLink.getAttribute('data-contact-online') === '1',
+                    last_active_label: contactLink.getAttribute('data-contact-last-active') || 'Offline',
+                }, { pushState: true });
+            }
+        });
+
+        window.addEventListener('popstate', () => {
+            if (window.location.pathname !== '/chat') return;
+            const params = new URLSearchParams(window.location.search);
+            const cid = params.get('contact_id') || '';
+            if (cid) {
+                switchChatContact(cid, null, { pushState: false });
+            } else {
+                showChatListMobile({ pushState: false });
+            }
+        });
+
+        // Fetch messages via API (guarded with sequence counter against rapid contact switches)
+        const loadMessages = (forceRender = false, refreshLiveBadges = false) => {
+            if (!activeContactId) return;
+            const targetContactId = activeContactId;
+            const seq = ++activeFetchSeq;
+
+            fetch(`/chat/messages/${encodeURIComponent(targetContactId)}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
                 .then(res => res.json())
                 .then(data => {
+                    if (seq !== activeFetchSeq || targetContactId !== activeContactId) return;
                     if (data.success) {
                         const count = data.messages.length;
                         const wasNearBottom = (chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight) < 120;
                         renderMessages(data.messages, forceRender);
-                        
-                        // Update online status in header dynamically
-                        const headerOnlineDot = document.getElementById('headerOnlineDot');
-                        const headerStatusText = document.getElementById('headerStatusText');
-                        if (headerOnlineDot && headerStatusText) {
-                            if (data.contact_online) {
-                                headerOnlineDot.classList.remove('d-none');
-                                headerStatusText.textContent = 'Online';
-                                headerStatusText.classList.add('text-success', 'fw-bold');
-                                headerStatusText.classList.remove('text-muted');
-                            } else {
-                                headerOnlineDot.classList.add('d-none');
-                                headerStatusText.textContent = data.contact_last_active;
-                                headerStatusText.classList.remove('text-success', 'fw-bold');
-                                headerStatusText.classList.add('text-muted');
-                            }
+
+                        if (data.contact) {
+                            updateHeaderFromContact(data.contact);
+                        } else {
+                            updateHeaderFromContact({
+                                is_online: Boolean(data.contact_online),
+                                last_active_label: data.contact_last_active,
+                            });
                         }
 
                         // Scroll down on initial load or when new messages arrive
@@ -1218,20 +1426,31 @@
                             scrollToBottom();
                         }
                         lastMessageCount = count;
+
+                        if (refreshLiveBadges && window.M3TaskHub && typeof window.M3TaskHub.pollLivePulse === 'function') {
+                            window.M3TaskHub.pollLivePulse(true);
+                        }
                     }
                 })
                 .catch(err => console.error("Error loading chat messages:", err));
         };
 
-        // Initial Load
-        loadMessages(true);
+        // Initial Load (if a contact is selected)
+        if (activeContactId) {
+            loadMessages(true, false);
+        }
 
-        // AJAX Polling (every 3 seconds — skips DOM rebuild when unchanged)
-        setInterval(() => loadMessages(false), 3000);
+        // AJAX Polling (every 3 seconds — pauses when no active contact or hidden tab)
+        setInterval(() => {
+            if (activeContactId && !document.hidden) {
+                loadMessages(false, false);
+            }
+        }, 3000);
 
         // Submit form via AJAX
         chatForm.addEventListener('submit', function(e) {
             e.preventDefault();
+            if (!activeContactId) return;
             const messageText = messageInput.value.trim();
             const file = attachmentInput.files[0];
             const productIdVal = mentionedProductIdInput ? mentionedProductIdInput.value.trim() : '';
@@ -1240,7 +1459,7 @@
             if (!messageText && !file && !productIdVal) return;
 
             const formData = new FormData();
-            formData.append('receiver_id', receiverId);
+            formData.append('receiver_id', activeContactId);
             if (messageText) formData.append('message', messageText);
             if (file) formData.append('attachment', file);
             if (productIdVal) formData.append('product_id', productIdVal);
@@ -1354,7 +1573,6 @@
         }
     });
 </script>
-@endif
 
 @if(in_array(Auth::user()->role, ['admin', 'seller']))
 <script>
@@ -1406,8 +1624,15 @@
 
                         let html = '';
                         data.users.forEach(u => {
+                            const roleLbl = u.role === 'admin' ? 'Administrator' : (u.role === 'seller' ? 'Seller' : 'Customer');
+                            const initial = u.name ? String(u.name).charAt(0).toUpperCase() : '?';
                             html += `
-                                <a href="/chat?contact_id=${u.id}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 border-0 rounded-3 mb-1">
+                                <a href="/chat?contact_id=${u.id}"
+                                   class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 border-0 rounded-3 mb-1 chat-modal-user-pick no-loader"
+                                   data-contact-id="${u.id}"
+                                   data-contact-name="${escapeHtml(u.name)}"
+                                   data-contact-role="${escapeHtml(roleLbl)}"
+                                   data-contact-initial="${escapeHtml(initial)}">
                                     <div>
                                         <div class="fw-bold small text-body">${escapeHtml(u.name)}</div>
                                         <div class="text-muted small">@${escapeHtml(u.username)}</div>
@@ -1450,6 +1675,26 @@
         });
 
         const startChatModal = document.getElementById('startChatModal');
+        if (userSearchResults) {
+            userSearchResults.addEventListener('click', function (ev) {
+                const item = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.chat-modal-user-pick') : null;
+                if (!item || typeof window.switchChatContact !== 'function') return;
+                ev.preventDefault();
+                const cid = item.getAttribute('data-contact-id');
+                if (startChatModal && window.bootstrap && window.bootstrap.Modal) {
+                    const inst = window.bootstrap.Modal.getInstance(startChatModal);
+                    if (inst) inst.hide();
+                }
+                window.switchChatContact(cid, {
+                    id: cid,
+                    name: item.getAttribute('data-contact-name') || '',
+                    role_label: item.getAttribute('data-contact-role') || '',
+                    initial: item.getAttribute('data-contact-initial') || '',
+                    is_online: false,
+                    last_active_label: '',
+                }, { pushState: true });
+            });
+        }
         if (startChatModal) {
             startChatModal.addEventListener('shown.bs.modal', function () {
                 userSearchInput.focus();

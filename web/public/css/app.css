@@ -3167,6 +3167,14 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     will-change: opacity, scale, translate;
 }
 
+.dropdown-menu.is-m3-closing {
+    display: block !important;
+    pointer-events: none !important;
+    animation: m3MenuExit 150ms var(--md-sys-motion-easing-emphasized-accelerate) both !important;
+    will-change: opacity, scale, translate;
+    z-index: 1085;
+}
+
 /* Uses independent CSS `scale` & `translate` (never touches `transform`) so Popper.js translate3d(x,y,0) stays 100% intact */
 @keyframes m3MenuReveal {
     0% {
@@ -3178,6 +3186,19 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
         opacity: 1;
         scale: 1;
         translate: 0 0;
+    }
+}
+
+@keyframes m3MenuExit {
+    0% {
+        opacity: 1;
+        scale: 1;
+        translate: 0 0;
+    }
+    100% {
+        opacity: 0;
+        scale: 0.95;
+        translate: 0 -5px;
     }
 }
 
@@ -6089,7 +6110,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     html[data-motion="reduced"] ::view-transition-group(*),
     html[data-motion="reduced"] ::view-transition-old(*),
     html[data-motion="reduced"] ::view-transition-new(*),
-    html[data-motion="reduced"] .dropdown-menu.show {
+    html[data-motion="reduced"] .dropdown-menu.show,
+    html[data-motion="reduced"] .dropdown-menu.is-m3-closing {
         animation: none !important;
     }
 

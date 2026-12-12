@@ -187,7 +187,7 @@
     {{-- ============================================================== --}}
     {{-- TAB 1: DAFTAR PERMINTAAN TOP-UP & RIWAYAT INJEKSI (FULL-WIDTH) --}}
     {{-- ============================================================== --}}
-    <div class="tab-pane fade {{ $tab === 'topups' ? 'show active' : '' }}" id="pane-topups" role="tabpanel">
+    <div class="tab-pane fade {{ $tab === 'topups' ? 'show active' : '' }}" id="pane-topups" role="tabpanel" data-m3-island="admin-wallet-topups">
         <div class="card border-0 rounded-4 shadow-sm mb-4">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

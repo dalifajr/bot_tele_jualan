@@ -100,6 +100,7 @@
     </div>
 </div>
 
+<div data-m3-island="admin-vpn-legacy-accounts">
 @if($accounts->isEmpty())
     <div class="card">
         <div class="card-body text-center py-5">
@@ -341,6 +342,7 @@
         <div class="mt-3">{{ $accounts->links() }}</div>
     @endif
 @endif
+</div>
 
 @push('modals')
 {{-- Create Manual Modal --}}
