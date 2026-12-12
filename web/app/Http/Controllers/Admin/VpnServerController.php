@@ -308,6 +308,127 @@ class VpnServerController extends Controller
         ], $status);
     }
 
+    public function sshBanner($id, VpnService $vpnService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $res = $vpnService->getServerSshBanner($server);
+        $ok = !empty($res['success']);
+        $status = $ok ? 200 : (int) ($res['status'] ?? 502);
+        if ($status < 400 && !$ok) {
+            $status = 502;
+        }
+
+        return response()->json([
+            'success' => $ok,
+            'message' => $res['message'] ?? '',
+            'data' => $res['data'] ?? [],
+        ], $status);
+    }
+
+    public function updateSshBanner(Request $request, $id, VpnService $vpnService)
+    {
+        $server = VpnServer::findOrFail($id);
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'content' => ['nullable', 'string', 'max:8192'],
+            'apply_all' => ['nullable', 'boolean'],
+        ]);
+
+        $enabled = (bool) $validated['enabled'];
+        $content = (string) ($validated['content'] ?? '');
+        $applyAll = (bool) ($validated['apply_all'] ?? false);
+
+        if (str_contains($content, "\0")) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Banner SSH tidak boleh mengandung karakter NUL.'),
+            ], 422);
+        }
+
+        if (!$applyAll) {
+            $res = $vpnService->updateServerSshBanner($server, $content, $enabled);
+            $ok = !empty($res['success']);
+            $status = $ok ? 200 : (int) ($res['status'] ?? 502);
+            if ($status < 400 && !$ok) {
+                $status = 502;
+            }
+
+            if ($ok) {
+                DB::table('audit_logs')->insert([
+                    'action' => 'vpn_server_ssh_banner_updated',
+                    'actor_id' => Auth::id(),
+                    'entity_type' => 'vpn_server',
+                    'entity_id' => $server->id,
+                    'detail' => "code={$server->code}; enabled=" . ($enabled ? '1' : '0') . '; bytes=' . strlen($content) . '; apply_all=0',
+                    'created_at' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'success' => $ok,
+                'message' => $res['message'] ?? ($ok ? __('Banner SSH berhasil diperbarui.') : __('Gagal memperbarui Banner SSH.')),
+                'data' => $res['data'] ?? [],
+            ], $status);
+        }
+
+        $targets = VpnServer::where('is_active', true)
+            ->where('driver', VpnServer::DRIVER_VPNXRAY_API)
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->get();
+
+        if ($targets->isEmpty()) {
+            $targets = collect([$server]);
+        } elseif (!$targets->contains('id', $server->id)) {
+            $targets->prepend($server);
+        }
+
+        $results = [];
+        $okCount = 0;
+        $failCount = 0;
+
+        foreach ($targets as $target) {
+            $r = $vpnService->updateServerSshBanner($target, $content, $enabled);
+            $tOk = !empty($r['success']);
+            if ($tOk) {
+                $okCount++;
+                DB::table('audit_logs')->insert([
+                    'action' => 'vpn_server_ssh_banner_updated',
+                    'actor_id' => Auth::id(),
+                    'entity_type' => 'vpn_server',
+                    'entity_id' => $target->id,
+                    'detail' => "code={$target->code}; enabled=" . ($enabled ? '1' : '0') . '; bytes=' . strlen($content) . '; apply_all=1',
+                    'created_at' => now(),
+                ]);
+            } else {
+                $failCount++;
+            }
+
+            $results[] = [
+                'id' => $target->id,
+                'code' => $target->code,
+                'name' => $target->name,
+                'success' => $tOk,
+                'message' => (string) ($r['message'] ?? ($tOk ? 'OK' : 'Gagal')),
+            ];
+        }
+
+        $overallOk = $okCount > 0;
+
+        return response()->json([
+            'success' => $overallOk,
+            'message' => $failCount === 0
+                ? __('Banner SSH berhasil diterapkan ke seluruh :ok server VPN aktif.', ['ok' => $okCount])
+                : __('Banner SSH diterapkan ke :ok server (:fail server gagal).', ['ok' => $okCount, 'fail' => $failCount]),
+            'data' => [
+                'apply_all' => true,
+                'ok_count' => $okCount,
+                'fail_count' => $failCount,
+                'results' => $results,
+            ],
+        ], $overallOk ? 200 : 502);
+    }
+
     public function testCloudflare(Request $request, $id, CloudflareDnsService $cfService)
     {
         $server = VpnServer::findOrFail($id);

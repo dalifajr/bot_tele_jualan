@@ -840,6 +840,12 @@
                                                     <span>{{ __('Kontrol Pure API') }}</span>
                                                 </button>
                                             </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-ssh-banner-server" data-show-url="{{ route('admin.vpn-servers.ssh-banner.show', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.ssh-banner.update', $server->id) }}" data-name="{{ $server->name }}">
+                                                    <i class="fas fa-terminal text-primary fa-fw"></i>
+                                                    <span>{{ __('Banner SSH') }}</span>
+                                                </button>
+                                            </li>
                                             @endif
                                             <li>
                                                 <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-ping-server" data-url="{{ route('admin.vpn-servers.ping', $server->id) }}" data-name="{{ $server->name }}">
@@ -1027,6 +1033,9 @@
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-warning rounded-pill flex-grow-1 btn-pure-api-server" data-status-url="{{ route('admin.vpn-servers.pure-api.status', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.pure-api.update', $server->id) }}" data-recovery-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
                                     <i class="fas fa-shield-halved me-1"></i>{{ __('Pure API') }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 btn-ssh-banner-server" data-show-url="{{ route('admin.vpn-servers.ssh-banner.show', $server->id) }}" data-update-url="{{ route('admin.vpn-servers.ssh-banner.update', $server->id) }}" data-name="{{ $server->name }}">
+                                    <i class="fas fa-terminal me-1"></i>{{ __('Banner SSH') }}
                                 </button>
                                 @endif
                                 <button type="button" class="btn btn-sm btn-outline-info rounded-pill flex-grow-1 btn-diagnose-server" data-url="{{ route('admin.vpn-servers.diagnose', $server->id) }}" data-name="{{ $server->name }}">
@@ -2296,6 +2305,103 @@
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
                 <button type="button" class="btn btn-primary rounded-pill px-4 d-none" id="btnSavePureApi">
                     <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Remote SSH Banner Editor Modal (OpenSSH & Dropbear via REST API + HTML Styling Toolbar) --}}
+<div class="modal fade" id="vpnSshBannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable m3-sheet-modal">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <i class="fas fa-terminal text-primary"></i>
+                    <span id="vpnSshBannerTitle">{{ __('Banner SSH Server') }}</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <div id="vpnSshBannerLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="small text-muted">{{ __('Mengambil banner SSH dari VPS via REST API...') }}</div>
+                </div>
+                <div id="vpnSshBannerError" class="alert alert-danger border-0 small d-none" style="border-radius: 14px;"></div>
+                <div id="vpnSshBannerBody" class="d-none">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2.5 rounded-4 border mb-3" style="background: var(--surface-container-low);">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="sshBannerToggleEnabled" style="width: 2.6em; height: 1.35em; cursor: pointer;">
+                            </div>
+                            <div>
+                                <div class="fw-bold small text-body">{{ __('Aktifkan Banner SSH') }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ __('Sinkron otomatis ke OpenSSH & Dropbear (/etc/kyt.txt).') }}</div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <span id="sshBannerSshdBadge" class="badge bg-secondary-subtle text-body rounded-pill" style="font-size: 0.68rem;">OpenSSH: -</span>
+                            <span id="sshBannerDropbearBadge" class="badge bg-secondary-subtle text-body rounded-pill" style="font-size: 0.68rem;">Dropbear: -</span>
+                            <span id="sshBannerBytesBadge" class="badge bg-info-subtle text-info rounded-pill font-monospace" style="font-size: 0.68rem;">0 / 8192 B</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <span class="small fw-bold text-muted"><i class="fas fa-highlighter text-primary me-1"></i>{{ __('Blok teks lalu klik tombol styling (otomatis tag HTML):') }}</span>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;" id="btnBannerPresetHtml"><i class="fas fa-wand-magic-sparkles me-1"></i>{{ __('Preset HTML') }}</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;" id="btnBannerPresetPlain"><i class="fas fa-align-left me-1"></i>{{ __('Preset Polos') }}</button>
+                        </div>
+                    </div>
+
+                    {{-- HTML Styling Toolbar (Android Html.fromHtml compatible: HTTP Custom & HTTP Injector) --}}
+                    <div class="d-flex flex-wrap align-items-center gap-1 p-2 border rounded-top-4" style="background: var(--surface-container-lowest);">
+                        <button type="button" class="btn btn-sm btn-light border fw-bold px-2 ssh-bnr-tag-btn" data-open="<b>" data-close="</b>" data-placeholder="Teks Tebal" title="{{ __('Tebal (Bold)') }}">B</button>
+                        <button type="button" class="btn btn-sm btn-light border fst-italic px-2 ssh-bnr-tag-btn" data-open="<i>" data-close="</i>" data-placeholder="Teks Miring" title="{{ __('Miring (Italic)') }}">I</button>
+                        <button type="button" class="btn btn-sm btn-light border text-decoration-underline px-2 ssh-bnr-tag-btn" data-open="<u>" data-close="</u>" data-placeholder="Garis Bawah" title="{{ __('Garis Bawah (Underline)') }}">U</button>
+                        <button type="button" class="btn btn-sm btn-light border px-2 ssh-bnr-tag-btn" data-open="<big>" data-close="</big>" data-placeholder="Teks Besar" title="{{ __('Perbesar Teks (<big>)') }}">A+</button>
+                        <button type="button" class="btn btn-sm btn-light border px-2 ssh-bnr-tag-btn" data-open="<small>" data-close="</small>" data-placeholder="Teks Kecil" title="{{ __('Perkecil Teks (<small>)') }}">A-</button>
+                        <span class="vr mx-1"></span>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#22C55E" style="width: 24px; height: 24px; background: #22C55E;" title="{{ __('Hijau') }}"></button>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#FACC15" style="width: 24px; height: 24px; background: #FACC15;" title="{{ __('Kuning / Emas') }}"></button>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#38BDF8" style="width: 24px; height: 24px; background: #38BDF8;" title="{{ __('Biru Cyan') }}"></button>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#EF4444" style="width: 24px; height: 24px; background: #EF4444;" title="{{ __('Merah') }}"></button>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#C084FC" style="width: 24px; height: 24px; background: #C084FC;" title="{{ __('Ungu') }}"></button>
+                        <button type="button" class="btn btn-sm border p-0 rounded-circle ssh-bnr-color-btn" data-color="#FFFFFF" style="width: 24px; height: 24px; background: #FFFFFF;" title="{{ __('Putih') }}"></button>
+                        <input type="color" id="sshBannerColorPicker" class="form-control form-control-color form-control-sm p-0 border" style="width: 30px; height: 26px; cursor: pointer;" value="#22C55E" title="{{ __('Pilih Warna Kustom') }}">
+                        <button type="button" class="btn btn-sm btn-light border px-2" id="btnApplyBannerPickerColor" title="{{ __('Terapkan Warna dari Picker ke Teks yang Diblok') }}"><i class="fas fa-palette me-1"></i>{{ __('Warna') }}</button>
+                        <span class="vr mx-1"></span>
+                        <button type="button" class="btn btn-sm btn-light border px-2" id="btnBannerInsertBr" title="{{ __('Sisipkan Baris Baru (<br>)') }}">&lt;br&gt;</button>
+                        <button type="button" class="btn btn-sm btn-light border px-2" id="btnBannerInsertSep" title="{{ __('Sisipkan Garis Pemisah') }}">━━</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger px-2 ms-auto" id="btnBannerStripHtml" title="{{ __('Hapus Tag HTML dari Teks Terblok / Semua') }}"><i class="fas fa-eraser me-1"></i>{{ __('Hapus Tag') }}</button>
+                    </div>
+
+                    <textarea id="sshBannerTextarea" rows="7" maxlength="8192" class="form-control font-monospace border-top-0 rounded-top-0 rounded-bottom-4 mb-3" style="font-size: 0.83rem;" placeholder="{{ __('Tulis teks banner SSH, lalu blok teks dan tekan tombol styling di atas...') }}"></textarea>
+
+                    <div class="rounded-4 border overflow-hidden mb-3" style="background: #0f172a; color: #e2e8f0;">
+                        <div class="px-3 py-1.5 d-flex align-items-center justify-content-between border-bottom border-secondary" style="background: #020617; color: #94a3b8; font-size: 0.74rem;">
+                            <span><i class="fas fa-mobile-screen-button me-1"></i>{{ __('Live Preview (Tampilan Log HTTP Custom / HTTP Injector)') }}</span>
+                            <span class="font-monospace">Html.fromHtml</span>
+                        </div>
+                        <div id="sshBannerPreview" class="p-3 font-monospace small" style="white-space: pre-wrap; word-break: break-word; line-height: 1.45; min-height: 110px; max-height: 220px; overflow-y: auto;"></div>
+                    </div>
+
+                    <div class="p-2.5 rounded-4 border d-flex align-items-center justify-content-between gap-2" style="background: var(--surface-container-low);">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="checkbox" id="sshBannerApplyAll" style="cursor: pointer;">
+                            <label class="form-check-label small fw-semibold text-body" for="sshBannerApplyAll" style="cursor: pointer;">
+                                {{ __('Terapkan juga ke semua server VPN aktif lainnya (Bulk Sync)') }}
+                            </label>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">REST API</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-1">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4 d-none" id="btnSaveSshBanner">
+                    <i class="fas fa-save me-1"></i>{{ __('Simpan Banner SSH') }}
                 </button>
             </div>
         </div>
@@ -3654,6 +3760,297 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnModalRecoveryLink')?.addEventListener('click', function () {
         if (!activePureApiState.recoveryUrl) return;
         requestAdminRecoveryLink(activePureApiState.recoveryUrl, activePureApiState.serverName, this);
+    });
+
+    // =========================================================================
+    // 6C. REMOTE SSH BANNER EDITOR (HTML STYLING TOOLBAR + LIVE PREVIEW + BULK)
+    // =========================================================================
+    const sshBannerModalEl = document.getElementById('vpnSshBannerModal');
+    const sshBannerTa = document.getElementById('sshBannerTextarea');
+    const sshBannerPreview = document.getElementById('sshBannerPreview');
+    const sshBannerBytesBadge = document.getElementById('sshBannerBytesBadge');
+    const sshBannerColorPicker = document.getElementById('sshBannerColorPicker');
+    let activeSshBannerState = { updateUrl: '', serverName: '', maxBytes: 8192 };
+    let sshBannerSel = { start: 0, end: 0 };
+
+    function captureSshBannerSelection() {
+        if (!sshBannerTa) return;
+        sshBannerSel = {
+            start: sshBannerTa.selectionStart ?? sshBannerTa.value.length,
+            end: sshBannerTa.selectionEnd ?? sshBannerTa.value.length,
+        };
+    }
+
+    function sanitizeSshBannerPreviewHtml(raw) {
+        const doc = new DOMParser().parseFromString('<div>' + String(raw || '') + '</div>', 'text/html');
+        const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BIG', 'SMALL', 'BR', 'FONT', 'CENTER', 'P']);
+        function walk(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                return node.textContent
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return '';
+            const tag = node.tagName.toUpperCase();
+            let inner = '';
+            node.childNodes.forEach(ch => { inner += walk(ch); });
+            if (!allowed.has(tag)) return inner;
+            if (tag === 'BR') return '<br>';
+            if (tag === 'FONT') {
+                const col = (node.getAttribute('color') || '').trim();
+                const safeCol = /^(#[0-9a-fA-F]{3,6}|[a-zA-Z]{3,20})$/.test(col) ? col : '';
+                return safeCol ? `<span style="color:${safeCol}">${inner}</span>` : `<span>${inner}</span>`;
+            }
+            if (tag === 'CENTER') return `<div style="text-align:center">${inner}</div>`;
+            const low = tag.toLowerCase();
+            return `<${low}>${inner}</${low}>`;
+        }
+        return walk(doc.body.firstChild || doc.body);
+    }
+
+    function refreshSshBannerPreview() {
+        if (!sshBannerTa || !sshBannerPreview) return;
+        const val = sshBannerTa.value || '';
+        const bytes = new TextEncoder().encode(val).length;
+        const maxB = activeSshBannerState.maxBytes || 8192;
+        if (sshBannerBytesBadge) {
+            sshBannerBytesBadge.textContent = `${bytes} / ${maxB} B`;
+            sshBannerBytesBadge.className = 'badge rounded-pill font-monospace ' + (bytes > maxB ? 'bg-danger text-white' : 'bg-info-subtle text-info');
+        }
+        sshBannerPreview.innerHTML = val.trim()
+            ? sanitizeSshBannerPreviewHtml(val)
+            : '<span class="text-secondary">{{ __("(Banner kosong / nonaktif)") }}</span>';
+    }
+
+    function wrapSshBannerSelection(openTag, closeTag, placeholder) {
+        if (!sshBannerTa) return;
+        const start = (document.activeElement === sshBannerTa) ? (sshBannerTa.selectionStart ?? sshBannerSel.start) : sshBannerSel.start;
+        const end = (document.activeElement === sshBannerTa) ? (sshBannerTa.selectionEnd ?? sshBannerSel.end) : sshBannerSel.end;
+        const safeStart = Math.max(0, Math.min(start, sshBannerTa.value.length));
+        const safeEnd = Math.max(safeStart, Math.min(end, sshBannerTa.value.length));
+        const selected = sshBannerTa.value.slice(safeStart, safeEnd) || placeholder;
+        const replacement = openTag + selected + closeTag;
+        sshBannerTa.value = sshBannerTa.value.slice(0, safeStart) + replacement + sshBannerTa.value.slice(safeEnd);
+        sshBannerTa.focus();
+        const newStart = safeStart + openTag.length;
+        const newEnd = newStart + selected.length;
+        sshBannerTa.setSelectionRange(newStart, newEnd);
+        sshBannerSel = { start: newStart, end: newEnd };
+        refreshSshBannerPreview();
+    }
+
+    function wrapSshBannerColor(hex) {
+        const clean = /^#[0-9a-fA-F]{6}$/.test(String(hex || '').trim()) ? hex.trim().toUpperCase() : '#22C55E';
+        wrapSshBannerSelection(`<font color="${clean}">`, '</font>', 'Teks Berwarna');
+    }
+
+    function insertSshBannerSnippet(snippet) {
+        if (!sshBannerTa) return;
+        const start = (document.activeElement === sshBannerTa) ? (sshBannerTa.selectionStart ?? sshBannerSel.start) : sshBannerSel.start;
+        const end = (document.activeElement === sshBannerTa) ? (sshBannerTa.selectionEnd ?? sshBannerSel.end) : sshBannerSel.end;
+        const safeStart = Math.max(0, Math.min(start, sshBannerTa.value.length));
+        const safeEnd = Math.max(safeStart, Math.min(end, sshBannerTa.value.length));
+        sshBannerTa.value = sshBannerTa.value.slice(0, safeStart) + snippet + sshBannerTa.value.slice(safeEnd);
+        const pos = safeStart + snippet.length;
+        sshBannerTa.focus();
+        sshBannerTa.setSelectionRange(pos, pos);
+        sshBannerSel = { start: pos, end: pos };
+        refreshSshBannerPreview();
+    }
+
+    if (sshBannerTa) {
+        ['input', 'keyup', 'mouseup', 'select', 'blur'].forEach(ev => {
+            sshBannerTa.addEventListener(ev, () => {
+                captureSshBannerSelection();
+                if (ev === 'input') refreshSshBannerPreview();
+            });
+        });
+    }
+
+    document.querySelectorAll('.ssh-bnr-tag-btn').forEach(btn => {
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', function () {
+            wrapSshBannerSelection(this.dataset.open || '', this.dataset.close || '', this.dataset.placeholder || 'Teks');
+        });
+    });
+
+    document.querySelectorAll('.ssh-bnr-color-btn').forEach(btn => {
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', function () {
+            const col = this.dataset.color || '#22C55E';
+            if (sshBannerColorPicker) sshBannerColorPicker.value = col;
+            wrapSshBannerColor(col);
+        });
+    });
+
+    document.getElementById('btnApplyBannerPickerColor')?.addEventListener('mousedown', e => e.preventDefault());
+    document.getElementById('btnApplyBannerPickerColor')?.addEventListener('click', function () {
+        wrapSshBannerColor(sshBannerColorPicker ? sshBannerColorPicker.value : '#22C55E');
+    });
+
+    document.getElementById('btnBannerInsertBr')?.addEventListener('mousedown', e => e.preventDefault());
+    document.getElementById('btnBannerInsertBr')?.addEventListener('click', function () {
+        insertSshBannerSnippet('<br>\n');
+    });
+
+    document.getElementById('btnBannerInsertSep')?.addEventListener('mousedown', e => e.preventDefault());
+    document.getElementById('btnBannerInsertSep')?.addEventListener('click', function () {
+        insertSshBannerSnippet('<font color="#38BDF8">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</font><br>\n');
+    });
+
+    document.getElementById('btnBannerStripHtml')?.addEventListener('mousedown', e => e.preventDefault());
+    document.getElementById('btnBannerStripHtml')?.addEventListener('click', function () {
+        if (!sshBannerTa) return;
+        const start = Math.max(0, Math.min(sshBannerSel.start, sshBannerTa.value.length));
+        const end = Math.max(start, Math.min(sshBannerSel.end, sshBannerTa.value.length));
+        if (end > start) {
+            const cleaned = sshBannerTa.value.slice(start, end).replace(/<[^>]+>/g, '');
+            sshBannerTa.value = sshBannerTa.value.slice(0, start) + cleaned + sshBannerTa.value.slice(end);
+            sshBannerTa.focus();
+            sshBannerTa.setSelectionRange(start, start + cleaned.length);
+            sshBannerSel = { start, end: start + cleaned.length };
+        } else {
+            sshBannerTa.value = sshBannerTa.value.replace(/<[^>]+>/g, '');
+            sshBannerTa.focus();
+        }
+        refreshSshBannerPreview();
+    });
+
+    document.getElementById('btnBannerPresetHtml')?.addEventListener('click', function () {
+        if (!sshBannerTa) return;
+        sshBannerTa.value = '<br>\n<font color="#FACC15"><b>{{ addslashes(config("app.name", "BelajarIDN")) }} · Premium SSH Server</b></font><br>\n<font color="#38BDF8">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</font><br>\n<font color="#FFFFFF">No Torrent | No Hacking | No Spam | No DDoS</font><br>\n<font color="#EF4444"><b>Violators Will Be Permanently Banned!</b></font><br>\n<font color="#22C55E"><b>Enjoy Your Connection</b></font><br>\n';
+        document.getElementById('sshBannerToggleEnabled').checked = true;
+        refreshSshBannerPreview();
+    });
+
+    document.getElementById('btnBannerPresetPlain')?.addEventListener('click', function () {
+        if (!sshBannerTa) return;
+        sshBannerTa.value = '========================================\n  {{ addslashes(config("app.name", "BelajarIDN")) }} · Premium SSH Server\n========================================\n  No Torrent | No Hacking | No Spam\n  Violators Will Be Permanently Banned!\n  Enjoy Your Connection\n========================================\n';
+        document.getElementById('sshBannerToggleEnabled').checked = true;
+        refreshSshBannerPreview();
+    });
+
+    document.querySelectorAll('.btn-ssh-banner-server').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            if (!sshBannerModalEl) return;
+            const showUrl = this.dataset.showUrl || '';
+            activeSshBannerState = {
+                updateUrl: this.dataset.updateUrl || '',
+                serverName: this.dataset.name || 'Server VPN',
+                maxBytes: 8192,
+            };
+
+            const loadingEl = document.getElementById('vpnSshBannerLoading');
+            const errEl = document.getElementById('vpnSshBannerError');
+            const bodyEl = document.getElementById('vpnSshBannerBody');
+            const saveBtn = document.getElementById('btnSaveSshBanner');
+            const sshdBadge = document.getElementById('sshBannerSshdBadge');
+            const dbBadge = document.getElementById('sshBannerDropbearBadge');
+
+            document.getElementById('vpnSshBannerTitle').textContent = '{{ __("Banner SSH:") }} ' + activeSshBannerState.serverName;
+            loadingEl.classList.remove('d-none');
+            errEl.classList.add('d-none');
+            bodyEl.classList.add('d-none');
+            saveBtn.classList.add('d-none');
+            document.getElementById('sshBannerApplyAll').checked = false;
+
+            bootstrap.Modal.getOrCreateInstance(sshBannerModalEl).show();
+
+            try {
+                const res = await fetch(showUrl, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const json = await res.json();
+                loadingEl.classList.add('d-none');
+
+                if (!res.ok || !json.success) {
+                    errEl.textContent = json.message || '{{ __("Gagal memuat Banner SSH. Pastikan VPS sudah diperbarui ke rilis terbaru.") }}';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+
+                const d = json.data || {};
+                activeSshBannerState.maxBytes = Number(d.max_bytes || 8192);
+                document.getElementById('sshBannerToggleEnabled').checked = Boolean(d.enabled);
+                sshBannerTa.value = String(d.content || '');
+                sshBannerSel = { start: sshBannerTa.value.length, end: sshBannerTa.value.length };
+
+                sshdBadge.textContent = 'OpenSSH: ' + (d.sshd_configured ? 'OK' : 'Belum');
+                sshdBadge.className = 'badge rounded-pill ' + (d.sshd_configured ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis');
+                dbBadge.textContent = 'Dropbear: ' + (d.dropbear_configured ? 'OK' : 'Belum');
+                dbBadge.className = 'badge rounded-pill ' + (d.dropbear_configured ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis');
+
+                refreshSshBannerPreview();
+                bodyEl.classList.remove('d-none');
+                saveBtn.classList.remove('d-none');
+            } catch (e) {
+                loadingEl.classList.add('d-none');
+                errEl.textContent = '{{ __("Gagal menghubungi server VPN untuk membaca Banner SSH.") }}';
+                errEl.classList.remove('d-none');
+            }
+        });
+    });
+
+    document.getElementById('btnSaveSshBanner')?.addEventListener('click', async function () {
+        if (!activeSshBannerState.updateUrl) return;
+        const errEl = document.getElementById('vpnSshBannerError');
+        errEl.classList.add('d-none');
+
+        const enabled = document.getElementById('sshBannerToggleEnabled').checked;
+        const content = sshBannerTa ? sshBannerTa.value : '';
+        const applyAll = document.getElementById('sshBannerApplyAll').checked;
+        const bytes = new TextEncoder().encode(content).length;
+        if (bytes > (activeSshBannerState.maxBytes || 8192)) {
+            errEl.textContent = '{{ __("Ukuran banner melebihi batas maksimal 8192 byte.") }}';
+            errEl.classList.remove('d-none');
+            return;
+        }
+
+        const orig = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menyimpan...") }}';
+
+        try {
+            const res = await fetch(activeSshBannerState.updateUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ enabled, content, apply_all: applyAll }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                errEl.textContent = json.message || '{{ __("Gagal menyimpan Banner SSH.") }}';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(sshBannerModalEl).hide();
+            if (typeof Swal !== 'undefined') {
+                let extraHtml = '';
+                if (json.data?.apply_all && Array.isArray(json.data.results)) {
+                    extraHtml = '<div class="mt-2 text-start small">' + json.data.results.map(r =>
+                        `<div class="${r.success ? 'text-success' : 'text-danger'}"><i class="fas ${r.success ? 'fa-check-circle' : 'fa-times-circle'} me-1"></i><strong>${escHtml(r.name)}</strong>: ${escHtml(r.message)}</div>`
+                    ).join('') + '</div>';
+                }
+                Swal.fire({
+                    icon: (json.data?.fail_count || 0) > 0 ? 'warning' : 'success',
+                    title: applyAll ? '{{ __("Bulk Sync Banner SSH") }}' : activeSshBannerState.serverName,
+                    html: '<div class="small text-break">' + escHtml(json.message || '{{ __("Banner SSH diperbarui.") }}') + '</div>' + extraHtml,
+                    showCancelButton: false,
+                    showDenyButton: false,
+                    confirmButtonText: 'OK',
+                });
+            }
+        } catch (e) {
+            errEl.textContent = '{{ __("Terjadi kesalahan jaringan saat menyimpan Banner SSH.") }}';
+            errEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+            this.innerHTML = orig;
+        }
     });
 
     // =========================================================================

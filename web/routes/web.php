@@ -493,6 +493,8 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/diagnose', [\App\Http\Controllers\Admin\VpnServerController::class, 'diagnose'])->whereNumber('id')->name('diagnose');
             Route::get('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'pureApiStatus'])->whereNumber('id')->name('pure-api.status');
             Route::post('/{id}/pure-api', [\App\Http\Controllers\Admin\VpnServerController::class, 'updatePureApi'])->whereNumber('id')->name('pure-api.update');
+            Route::get('/{id}/ssh-banner', [\App\Http\Controllers\Admin\VpnServerController::class, 'sshBanner'])->whereNumber('id')->name('ssh-banner.show');
+            Route::post('/{id}/ssh-banner', [\App\Http\Controllers\Admin\VpnServerController::class, 'updateSshBanner'])->whereNumber('id')->name('ssh-banner.update');
             Route::post('/{id}/recovery-link', [\App\Http\Controllers\Admin\VpnServerController::class, 'createRecoveryLink'])->whereNumber('id')->name('recovery-link');
             Route::post('/{id}/test-cloudflare', [\App\Http\Controllers\Admin\VpnServerController::class, 'testCloudflare'])->whereNumber('id')->name('test-cloudflare');
             Route::post('/{id}/failover', [\App\Http\Controllers\Admin\VpnServerController::class, 'failover'])->whereNumber('id')->name('failover');

@@ -485,6 +485,19 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $this->request('GET', '/pure-api');
     }
 
+    public function getSshBanner(): array
+    {
+        return $this->request('GET', '/ssh-banner');
+    }
+
+    public function updateSshBanner(string $content, bool $enabled): array
+    {
+        return $this->request('POST', '/ssh-banner', [
+            'enabled' => $enabled,
+            'content' => $content,
+        ]);
+    }
+
     public function updatePureApiMode(bool $enabled, ?string $redirectUrl = null): array
     {
         $body = ['enabled' => $enabled];

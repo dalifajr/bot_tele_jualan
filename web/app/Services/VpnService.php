@@ -229,6 +229,32 @@ class VpnService
         return (new VpnXrayApiDriver($server))->updatePureApiMode($enabled, $redirectUrl);
     }
 
+    public function getServerSshBanner(VpnServer $server): array
+    {
+        if (!$server->isApiDriver()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'message' => __('Banner SSH jarak jauh hanya tersedia untuk server berdriver VPNXray REST API.'),
+            ];
+        }
+
+        return (new VpnXrayApiDriver($server))->getSshBanner();
+    }
+
+    public function updateServerSshBanner(VpnServer $server, string $content, bool $enabled): array
+    {
+        if (!$server->isApiDriver()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'message' => __('Banner SSH jarak jauh hanya tersedia untuk server berdriver VPNXray REST API.'),
+            ];
+        }
+
+        return (new VpnXrayApiDriver($server))->updateSshBanner($content, $enabled);
+    }
+
     public function createServerAdminRecoveryLink(VpnServer $server, int $ttlMinutes = 15): array
     {
         if (!$server->isApiDriver()) {
