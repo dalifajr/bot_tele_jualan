@@ -108,7 +108,7 @@
         default => __('Semua Waktu'),
     };
 @endphp
-<div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3">
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3" data-m3-island="my-vpn-stats">
     <div class="col">
         <div class="card h-100"><div class="card-body p-3">
             <div class="text-muted small fw-semibold">{{ __('Total Akun') }}</div>
@@ -225,6 +225,7 @@
     </div>
 </div>
 
+<div data-m3-island="my-vpn-accounts">
 @if($accounts->isEmpty())
     <div class="card">
         <div class="card-body text-center py-5">
@@ -626,6 +627,7 @@
         <div class="mt-3">{{ $accounts->links() }}</div>
     @endif
 @endif
+</div>
 
 @push('modals')
 {{-- M3 Action Sheet Modal for Customer VPN Account Actions --}}
@@ -1704,19 +1706,19 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    document.querySelectorAll('.btn-renew-my-vpn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.getElementById('customerRenewForm').action = this.dataset.action;
-            document.getElementById('custRenewUsername').value = this.dataset.username || '';
-            custRenewAccountId = parseInt(this.dataset.accountId || '0', 10) || null;
-            custRenewBaseExpiry = this.dataset.expiredIso ? new Date(this.dataset.expiredIso) : null;
-            custRenewBasePrice = parseInt(this.dataset.basePrice || '0', 10) || 0;
-            custRenewBaseDays = Math.max(1, parseInt(this.dataset.baseDays || '30', 10) || 30);
-            if (custRenewDays) custRenewDays.value = 30;
-            if (custRenewPayWallet) custRenewPayWallet.checked = true;
-            resetRenewCoupon(true);
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('customerRenewVpnModal')).show();
-        });
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-renew-my-vpn') : null;
+        if (!btn) return;
+        document.getElementById('customerRenewForm').action = btn.dataset.action;
+        document.getElementById('custRenewUsername').value = btn.dataset.username || '';
+        custRenewAccountId = parseInt(btn.dataset.accountId || '0', 10) || null;
+        custRenewBaseExpiry = btn.dataset.expiredIso ? new Date(btn.dataset.expiredIso) : null;
+        custRenewBasePrice = parseInt(btn.dataset.basePrice || '0', 10) || 0;
+        custRenewBaseDays = Math.max(1, parseInt(btn.dataset.baseDays || '30', 10) || 30);
+        if (custRenewDays) custRenewDays.value = 30;
+        if (custRenewPayWallet) custRenewPayWallet.checked = true;
+        resetRenewCoupon(true);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('customerRenewVpnModal')).show();
     });
 
     // Auto-open Renew modal when arriving from Telegram "Renew Sekarang" or Website Notification Hub (?renew=<id>)
@@ -2076,27 +2078,27 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(() => { this.innerHTML = orig; }, 1600);
     });
 
-    document.querySelectorAll('.btn-copy-vpn-sub').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const subUrl = this.dataset.subUrl || '';
+    document.addEventListener('click', function (ev) {
+        const copySubBtn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-copy-vpn-sub') : null;
+        if (copySubBtn) {
+            const subUrl = copySubBtn.dataset.subUrl || '';
             if (!subUrl) return;
             navigator.clipboard?.writeText(subUrl);
-            const span = this.querySelector('span');
+            const span = copySubBtn.querySelector('span');
             if (span) {
                 const origText = span.textContent;
                 span.textContent = '{{ __("Link Subscription Tersalin!") }}';
                 setTimeout(() => { span.textContent = origText; }, 1600);
             }
-        });
-    });
+            return;
+        }
 
-    // Direct Config button inside Desktop Dropdown menu
-    document.querySelectorAll('.btn-direct-my-vpn-config').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        const cfgBtn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-direct-my-vpn-config') : null;
+        if (cfgBtn) {
             let parsedPayload = null;
-            try { parsedPayload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
-            openMyVpnConfig(this.dataset.title || 'VPN Config', parsedPayload, this.dataset.text || '', this.dataset.configUrl || '', false, this.dataset.subUrl || '');
-        });
+            try { parsedPayload = JSON.parse(cfgBtn.dataset.payload || 'null'); } catch (e) {}
+            openMyVpnConfig(cfgBtn.dataset.title || 'VPN Config', parsedPayload, cfgBtn.dataset.text || '', cfgBtn.dataset.configUrl || '', false, cfgBtn.dataset.subUrl || '');
+        }
     });
 
     async function openMyVpnConfig(title, payload, fullText, configUrl, forceRefresh = false, subUrl = null) {
@@ -2164,25 +2166,26 @@ document.addEventListener('DOMContentLoaded', function () {
     const mySheetModalEl = document.getElementById('myVpnActionSheetModal');
     let myActiveSheet = null;
 
-    document.querySelectorAll('.btn-open-my-vpn-sheet').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            let parsedPayload = null;
-            try { parsedPayload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-my-vpn-sheet') : null;
+        if (!btn) return;
+        let parsedPayload = null;
+        try { parsedPayload = JSON.parse(btn.dataset.payload || 'null'); } catch (e) {}
 
-            myActiveSheet = {
-                username: this.dataset.username || '',
-                protocol: this.dataset.protocol || '',
-                server: this.dataset.server || '',
-                status: this.dataset.status || '',
-                statusLabel: this.dataset.statusLabel || '',
-                configUrl: this.dataset.configUrl || '',
-                subUrl: this.dataset.subUrl || '',
-                payload: parsedPayload,
-                text: this.dataset.text || '',
-                suspendUrl: this.dataset.suspendUrl || '',
-                unsuspendUrl: this.dataset.unsuspendUrl || '',
-                syncUrl: this.dataset.syncUrl || '',
-                deleteUrl: this.dataset.deleteUrl || '',
+        myActiveSheet = {
+            username: btn.dataset.username || '',
+            protocol: btn.dataset.protocol || '',
+            server: btn.dataset.server || '',
+            status: btn.dataset.status || '',
+            statusLabel: btn.dataset.statusLabel || '',
+            configUrl: btn.dataset.configUrl || '',
+            subUrl: btn.dataset.subUrl || '',
+            payload: parsedPayload,
+            text: btn.dataset.text || '',
+            suspendUrl: btn.dataset.suspendUrl || '',
+            unsuspendUrl: btn.dataset.unsuspendUrl || '',
+            syncUrl: btn.dataset.syncUrl || '',
+            deleteUrl: btn.dataset.deleteUrl || '',
             };
 
             document.getElementById('mySheetVpnUser').textContent = myActiveSheet.username;
@@ -2206,7 +2209,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             bootstrap.Modal.getOrCreateInstance(mySheetModalEl).show();
-        });
     });
 
     document.getElementById('mySheetBtnCopySub')?.addEventListener('click', function () {

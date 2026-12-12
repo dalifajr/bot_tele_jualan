@@ -6406,100 +6406,295 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     }
 }
 
-/* Task Hub Section inside Desktop Dropdown & Mobile Bottom Sheet */
-.m3-task-section {
-    border-bottom: 1px solid var(--outline-variant);
-    background: var(--surface-container-low);
-    padding: 10px 12px 6px;
+/* =================================================================================
+ * Unified Notification Hub Layout (Single Scroll Feed + Uniform .m3-notif-card)
+ * ================================================================================= */
+.m3-notif-popover {
+    width: 380px !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: var(--radius-xl, 24px) !important;
+    border: 1px solid var(--outline-variant) !important;
+    background: var(--surface-container-low) !important;
+    box-shadow: var(--elevate3, 0 10px 28px rgba(0, 0, 0, 0.14)) !important;
+    overflow: hidden;
 }
 
-.m3-task-section-header {
+.m3-notif-hub-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--outline-variant);
+    background: var(--surface-container-lowest);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 8px;
 }
 
-.m3-task-section-title {
+.m3-notif-hub-scroll {
+    max-height: min(460px, calc(100dvh - 150px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface-container-low);
+}
+
+.m3-notif-hub-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--outline-variant);
+    background: var(--surface-container-lowest);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.m3-notif-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+    margin-bottom: 6px;
+}
+
+.m3-notif-group-title {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--on-surface);
-    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--on-surface-variant);
 }
 
 .m3-task-count-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 20px;
-    height: 20px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 6px;
     border-radius: var(--radius-pill);
     background: var(--primary);
     color: var(--on-primary);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
 }
 
-.m3-task-item {
-    border-radius: var(--radius-md, 16px);
+.m3-task-section {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+}
+
+.m3-notif-list-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Unified M3 Card for Regular Notifications, Tasks & /notifications Page */
+.m3-notif-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
     background: var(--surface-container-lowest);
     border: 1px solid var(--outline-variant);
-    padding: 10px 12px;
-    margin-bottom: 8px;
-    transition: border-color 160ms ease, background-color 160ms ease;
+    color: var(--on-surface);
+    text-decoration: none;
+    position: relative;
+    transition: background-color 150ms var(--md-sys-motion-easing-standard),
+                border-color 150ms var(--md-sys-motion-easing-standard),
+                opacity 180ms ease,
+                transform 180ms ease;
 }
 
-.m3-task-item.is-running {
-    border-color: color-mix(in srgb, var(--primary) 42%, var(--outline-variant));
+.m3-notif-card:hover {
+    background: var(--surface-container);
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--outline-variant));
+    color: var(--on-surface);
 }
 
-.m3-task-item.is-completed {
-    border-color: color-mix(in srgb, var(--cm-sys-color-status-success) 38%, var(--outline-variant));
+.m3-notif-card.is-unread,
+.m3-notif-card.is-running {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--outline-variant));
 }
 
-.m3-task-item.is-failed {
-    border-color: color-mix(in srgb, var(--error) 45%, var(--outline-variant));
+.m3-notif-card.is-read {
+    background: var(--surface-container-low);
+    opacity: 0.86;
 }
 
-.m3-task-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+.m3-notif-card.is-read:hover {
+    opacity: 1;
+    background: var(--surface-container);
+}
+
+.m3-notif-card.is-failed {
+    border-color: color-mix(in srgb, var(--error) 46%, var(--outline-variant));
+}
+
+.m3-notif-card.is-removing {
+    opacity: 0;
+    transform: translateX(10px) scale(0.98);
+    pointer-events: none;
+}
+
+.m3-notif-card-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.m3-notif-card-link:hover {
+    color: inherit;
+}
+
+/* Unified Semantic Squircle Icon (36x36) */
+.m3-notif-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
+    transition: background-color 200ms ease, color 200ms ease;
 }
 
-.m3-task-icon.is-running {
+.m3-notif-icon.is-primary,
+.m3-notif-icon.is-running {
     background: var(--primary-container);
     color: var(--on-primary-container);
 }
 
-.m3-task-icon.is-completed {
+.m3-notif-icon.is-success,
+.m3-notif-icon.is-completed {
     background: var(--cm-sys-color-status-success-container);
     color: var(--cm-sys-color-status-success);
 }
 
-.m3-task-icon.is-failed {
+.m3-notif-icon.is-warning {
+    background: var(--cm-sys-color-status-warning-container);
+    color: var(--cm-sys-color-status-warning);
+}
+
+.m3-notif-icon.is-error,
+.m3-notif-icon.is-failed {
     background: var(--error-container);
     color: var(--error);
 }
 
+.m3-notif-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.m3-notif-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.m3-notif-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.32;
+    color: var(--on-surface);
+    word-break: break-word;
+}
+
+.m3-notif-card.is-read .m3-notif-title {
+    font-weight: 500;
+    color: var(--on-surface-variant);
+}
+
+.m3-notif-msg {
+    font-size: 0.76rem;
+    line-height: 1.38;
+    color: var(--on-surface-variant);
+    margin-top: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+
+.m3-notif-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 5px;
+    font-size: 0.69rem;
+    color: var(--on-surface-variant);
+    opacity: 0.85;
+}
+
+.m3-notif-unread-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--primary);
+    flex-shrink: 0;
+    margin-top: 5px;
+}
+
+.m3-notif-icon-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    font-size: 0.72rem;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.m3-notif-icon-btn:hover {
+    background: var(--surface-container-highest);
+    color: var(--on-surface);
+}
+
+.m3-notif-empty {
+    padding: 26px 16px;
+    text-align: center;
+    border-radius: 14px;
+    background: var(--surface-container-lowest);
+    border: 1px dashed var(--outline-variant);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
 .m3-task-progress-track {
     width: 100%;
-    height: 5px;
+    height: 4px;
     border-radius: var(--radius-pill);
     background: var(--surface-container-high);
     overflow: hidden;
     position: relative;
-    margin-top: 8px;
+    margin-top: 7px;
 }
 
 .m3-task-progress-bar {
@@ -6514,14 +6709,6 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     width: 42%;
     left: 0;
     animation: m3TaskLinearSweep 1.35s var(--md-sys-motion-easing-emphasized) infinite;
-}
-
-.m3-task-progress-bar.is-completed {
-    background: var(--cm-sys-color-status-success);
-}
-
-.m3-task-progress-bar.is-failed {
-    background: var(--error);
 }
 
 @keyframes m3TaskLinearSweep {
@@ -6539,14 +6726,14 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     gap: 5px;
     padding: 4px 10px;
     border-radius: var(--radius-pill);
-    font-size: 0.72rem;
+    font-size: 0.71rem;
     font-weight: 600;
     border: 1px solid var(--outline-variant);
     background: var(--surface-container-low);
     color: var(--on-surface);
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .m3-task-action-btn:hover {
@@ -6578,15 +6765,19 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 .m3-mobile-hub-modal .modal-content {
-    border-radius: 28px 28px 0 0 !important;
+    border-radius: 26px 26px 0 0 !important;
     border: 1px solid var(--outline-variant);
     border-bottom: none;
-    background: var(--surface-container-high);
-    max-height: 82dvh;
+    background: var(--surface-container-low);
+    max-height: 84dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     padding-bottom: env(safe-area-inset-bottom);
+}
+
+.m3-mobile-hub-modal .m3-notif-hub-scroll {
+    max-height: 64dvh;
 }
 
 .m3-mobile-hub-handle {
@@ -6594,11 +6785,12 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     height: 4px;
     border-radius: var(--radius-pill);
     background: var(--outline);
-    opacity: 0.45;
-    margin: 10px auto 4px;
+    opacity: 0.4;
+    margin: 9px auto 5px;
+    flex-shrink: 0;
 }
 
-/* Non-Blocking M3 Floating Toast Stack */
+/* Unified Non-Blocking M3 Floating Toast Stack (Supports In-Place Morphing) */
 .m3-task-toast-stack {
     position: fixed;
     top: calc(var(--total-header-height, 56px) + 12px);
@@ -6606,8 +6798,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     z-index: 1090;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: min(370px, calc(100vw - 24px));
+    gap: 8px;
+    width: min(376px, calc(100vw - 24px));
     pointer-events: none;
 }
 
@@ -6616,16 +6808,18 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 12px 14px;
-    border-radius: 18px;
-    background: var(--surface-container-highest);
+    padding: 11px 13px;
+    border-radius: 16px;
+    background: var(--surface-container-lowest);
     color: var(--on-surface);
     border: 1px solid var(--outline-variant);
-    box-shadow: var(--elevate3, 0 8px 24px rgba(0, 0, 0, 0.16));
+    box-shadow: var(--elevate3, 0 8px 24px rgba(0, 0, 0, 0.14));
     opacity: 0;
     transform: translateY(-10px) scale(0.97);
     transition: opacity 200ms var(--md-sys-motion-easing-standard),
-                transform 220ms var(--md-sys-motion-easing-emphasized-decelerate);
+                transform 220ms var(--md-sys-motion-easing-emphasized-decelerate),
+                border-color 220ms ease,
+                background-color 220ms ease;
 }
 
 .m3-task-toast.is-visible {
@@ -6638,31 +6832,56 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     transform: translateY(-6px) scale(0.96);
 }
 
-.m3-task-toast.is-running {
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-variant));
+.m3-task-toast.is-morphed {
+    animation: m3ToastMorphPop 260ms var(--md-sys-motion-easing-emphasized);
+}
+
+@keyframes m3ToastMorphPop {
+    0% {
+        transform: scale(0.985);
+    }
+    55% {
+        transform: scale(1.012);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.m3-task-toast.is-running,
+.m3-task-toast.is-info {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--outline-variant));
 }
 
 .m3-task-toast.is-success {
-    border-color: color-mix(in srgb, var(--cm-sys-color-status-success) 50%, var(--outline-variant));
+    border-color: color-mix(in srgb, var(--cm-sys-color-status-success) 48%, var(--outline-variant));
+}
+
+.m3-task-toast.is-warning {
+    border-color: color-mix(in srgb, var(--cm-sys-color-status-warning) 50%, var(--outline-variant));
 }
 
 .m3-task-toast.is-error {
-    border-color: color-mix(in srgb, var(--error) 55%, var(--outline-variant));
+    border-color: color-mix(in srgb, var(--error) 52%, var(--outline-variant));
 }
 
 .m3-task-toast-close {
     border: none;
     background: transparent;
     color: var(--on-surface-variant);
-    padding: 2px 4px;
-    line-height: 1;
-    border-radius: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease;
 }
 
 .m3-task-toast-close:hover {
-    background: var(--surface-container-low);
+    background: var(--surface-container-high);
     color: var(--on-surface);
 }
 
@@ -6677,7 +6896,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 @media (prefers-reduced-motion: reduce) {
     .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring,
     .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring-arc,
-    .m3-task-progress-bar.is-indeterminate {
+    .m3-task-progress-bar.is-indeterminate,
+    .m3-task-toast.is-morphed {
         animation: none !important;
     }
     .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring-arc {

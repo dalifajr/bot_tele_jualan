@@ -1,9 +1,9 @@
 /*
- * M3 Expressive Background Task Hub & Non-Blocking Toast Engine
- * =============================================================
- * Replaces blocking full-screen page loaders on long-running operations
- * with live Notification Hub task cards, M3 Circular Bell Progress Ring,
- * and non-blocking floating M3 toasts that survive page navigation.
+ * M3 Expressive Background Task Hub, Unified Toast Morphing & Zero-Reload DOM Patcher
+ * ===================================================================================
+ * - Single uniform M3 Toast engine with in-place morphing (no duplicate toasts when fast tasks finish)
+ * - Uniform .m3-notif-card rendering matching standard notifications (orders, chat, security, VPN)
+ * - Soft Island DOM refresh (X-M3-Partial-Refresh: 1 + DOMParser) replacing full window.location.reload()
  */
 (function () {
     'use strict';
@@ -12,16 +12,19 @@
         return;
     }
 
-    const STORAGE_KEY = 'm3_task_hub_seen_v1';
+    const STORAGE_KEY = 'm3_task_hub_seen_v2';
     const POLL_INTERVAL_MS = 2500;
     const MAX_TOASTS = 3;
+    const MAX_FINISHED_IN_HUB = 2;
 
     const cfg = window.M3TaskHubConfig || {};
     const state = {
         serverTasks: [],
         optimisticTasks: [],
+        activeToasts: new Map(), // toastKey -> { el, timer }
         pollTimer: null,
         isFetching: false,
+        isRefreshingPage: false,
         pulseTimer: null,
         externalHandlers: {},
         toastStackEl: null,
@@ -70,6 +73,16 @@
             .replace(/'/g, '&#039;');
     }
 
+    function isSamePagePath(url) {
+        if (!url) return true;
+        try {
+            const parsed = new URL(url, window.location.origin);
+            return parsed.origin === window.location.origin && parsed.pathname === window.location.pathname;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function ensureToastStack() {
         if (state.toastStackEl && document.body.contains(state.toastStackEl)) {
             return state.toastStackEl;
@@ -84,91 +97,164 @@
         return stack;
     }
 
-    function showToast(options) {
-        const opts = options || {};
-        const type = opts.type || 'info'; // running | success | error | info
-        const title = opts.title || 'Informasi';
-        const message = opts.message || '';
-        const duration = typeof opts.duration === 'number'
-            ? opts.duration
-            : (type === 'error' ? 5600 : (type === 'running' ? 3800 : 4400));
-
-        const stack = ensureToastStack();
-        while (stack.children.length >= MAX_TOASTS) {
-            stack.firstElementChild.remove();
+    function resolveToastVisuals(type) {
+        switch (type) {
+            case 'running':
+                return { iconClass: 'fas fa-circle-notch fa-spin', iconTone: 'is-running', toastTone: 'is-running' };
+            case 'success':
+                return { iconClass: 'fas fa-check', iconTone: 'is-success', toastTone: 'is-success' };
+            case 'warning':
+                return { iconClass: 'fas fa-triangle-exclamation', iconTone: 'is-warning', toastTone: 'is-warning' };
+            case 'error':
+                return { iconClass: 'fas fa-exclamation', iconTone: 'is-error', toastTone: 'is-error' };
+            default:
+                return { iconClass: 'fas fa-info', iconTone: 'is-primary', toastTone: 'is-info' };
         }
+    }
 
-        let iconClass = 'fas fa-info-circle';
-        let iconState = 'is-running';
-        let toastState = 'is-running';
-        if (type === 'running') {
-            iconClass = 'fas fa-circle-notch fa-spin';
-            iconState = 'is-running';
-            toastState = 'is-running';
-        } else if (type === 'success') {
-            iconClass = 'fas fa-check';
-            iconState = 'is-completed';
-            toastState = 'is-success';
-        } else if (type === 'error') {
-            iconClass = 'fas fa-exclamation';
-            iconState = 'is-failed';
-            toastState = 'is-error';
-        }
-
-        const toastEl = document.createElement('div');
-        toastEl.className = `m3-task-toast ${toastState}`;
-        toastEl.setAttribute('role', 'status');
-
+    function buildToastInnerHtml(opts, visuals) {
         let actionHtml = '';
         if (opts.actionLabel) {
-            if (opts.actionUrl) {
+            if (opts.actionUrl && !isSamePagePath(opts.actionUrl)) {
                 actionHtml = `<div class="mt-2"><a href="${escapeHtml(opts.actionUrl)}" class="m3-task-action-btn is-primary">${escapeHtml(opts.actionLabel)}</a></div>`;
             } else if (typeof opts.onAction === 'function') {
                 actionHtml = `<div class="mt-2"><button type="button" class="m3-task-action-btn is-primary" data-toast-action="1">${escapeHtml(opts.actionLabel)}</button></div>`;
             }
         }
 
-        toastEl.innerHTML = `
-            <div class="m3-task-icon ${iconState}">
-                <i class="${iconClass}"></i>
+        return `
+            <div class="m3-notif-icon ${visuals.iconTone}">
+                <i class="${visuals.iconClass}"></i>
             </div>
-            <div class="flex-grow-1 overflow-hidden">
-                <div class="fw-semibold" style="font-size: 0.84rem; line-height: 1.3; color: var(--on-surface);">${escapeHtml(title)}</div>
-                ${message ? `<div class="small mt-0.5" style="font-size: 0.76rem; line-height: 1.35; color: var(--on-surface-variant);">${escapeHtml(message)}</div>` : ''}
+            <div class="m3-notif-body">
+                <div class="m3-notif-title">${escapeHtml(opts.title || 'Informasi')}</div>
+                ${opts.message ? `<div class="m3-notif-msg">${escapeHtml(opts.message)}</div>` : ''}
                 ${actionHtml}
             </div>
             <button type="button" class="m3-task-toast-close" aria-label="Tutup">
-                <i class="fas fa-times" style="font-size: 0.78rem;"></i>
+                <i class="fas fa-times" style="font-size: 0.74rem;"></i>
             </button>
         `;
+    }
 
-        const dismissToast = () => {
-            if (!toastEl.parentElement) return;
-            toastEl.classList.remove('is-visible');
-            toastEl.classList.add('is-leaving');
-            setTimeout(() => toastEl.remove(), 220);
-        };
+    function dismissToastEntry(key, toastEl) {
+        if (key && state.activeToasts.has(key)) {
+            const entry = state.activeToasts.get(key);
+            if (entry && entry.timer) clearTimeout(entry.timer);
+            state.activeToasts.delete(key);
+        }
+        if (!toastEl || !toastEl.parentElement) return;
+        toastEl.classList.remove('is-visible');
+        toastEl.classList.add('is-leaving');
+        setTimeout(() => toastEl.remove(), 210);
+    }
 
+    function bindToastButtons(toastEl, key, opts) {
         const closeBtn = toastEl.querySelector('.m3-task-toast-close');
         if (closeBtn) {
-            closeBtn.addEventListener('click', dismissToast);
+            closeBtn.addEventListener('click', () => dismissToastEntry(key, toastEl));
         }
-
         const actionBtn = toastEl.querySelector('[data-toast-action="1"]');
         if (actionBtn && typeof opts.onAction === 'function') {
             actionBtn.addEventListener('click', () => {
-                dismissToast();
+                dismissToastEntry(key, toastEl);
                 opts.onAction();
             });
         }
+    }
+
+    function scheduleToastAutoDismiss(key, toastEl, duration) {
+        if (!duration || duration <= 0) return null;
+        return setTimeout(() => dismissToastEntry(key, toastEl), duration);
+    }
+
+    function rekeyToast(oldKey, newKey) {
+        if (!oldKey || !newKey || oldKey === newKey) return;
+        const entry = state.activeToasts.get(oldKey);
+        if (!entry) return;
+        state.activeToasts.delete(oldKey);
+        state.activeToasts.set(newKey, entry);
+        if (entry.el) {
+            entry.el.dataset.toastKey = newKey;
+        }
+    }
+
+    function updateToast(key, options) {
+        if (!key || !state.activeToasts.has(key)) return null;
+        const entry = state.activeToasts.get(key);
+        if (!entry || !entry.el || !document.body.contains(entry.el)) {
+            state.activeToasts.delete(key);
+            return null;
+        }
+
+        const opts = options || {};
+        const type = opts.type || 'info';
+        const visuals = resolveToastVisuals(type);
+        const duration = typeof opts.duration === 'number'
+            ? opts.duration
+            : (type === 'error' ? 5200 : (type === 'running' ? 4200 : 3200));
+
+        if (entry.timer) {
+            clearTimeout(entry.timer);
+            entry.timer = null;
+        }
+
+        const el = entry.el;
+        el.className = `m3-task-toast ${visuals.toastTone} is-visible`;
+        el.innerHTML = buildToastInnerHtml(opts, visuals);
+        bindToastButtons(el, key, opts);
+
+        // Subtle morph pulse so user notices the status transition in-place
+        void el.offsetWidth;
+        el.classList.add('is-morphed');
+        setTimeout(() => el.classList.remove('is-morphed'), 280);
+
+        entry.timer = scheduleToastAutoDismiss(key, el, duration);
+        entry.opts = opts;
+        return el;
+    }
+
+    function showToast(options) {
+        const opts = options || {};
+        const key = opts.key || '';
+
+        // In-place morphing: if a toast with the same task key is still visible, update it instead of stacking a 2nd toast!
+        if (key && state.activeToasts.has(key)) {
+            const morphed = updateToast(key, opts);
+            if (morphed) return morphed;
+        }
+
+        const type = opts.type || 'info';
+        const visuals = resolveToastVisuals(type);
+        const duration = typeof opts.duration === 'number'
+            ? opts.duration
+            : (type === 'error' ? 5200 : (type === 'running' ? 4200 : 3400));
+
+        const stack = ensureToastStack();
+        while (stack.children.length >= MAX_TOASTS) {
+            const oldest = stack.firstElementChild;
+            const oldestKey = oldest?.dataset?.toastKey || '';
+            dismissToastEntry(oldestKey, oldest);
+            if (oldest && oldest.parentElement) oldest.remove();
+        }
+
+        const toastEl = document.createElement('div');
+        toastEl.className = `m3-task-toast ${visuals.toastTone}`;
+        toastEl.setAttribute('role', 'status');
+        if (key) {
+            toastEl.dataset.toastKey = key;
+        }
+        toastEl.innerHTML = buildToastInnerHtml(opts, visuals);
+        bindToastButtons(toastEl, key, opts);
 
         stack.appendChild(toastEl);
         requestAnimationFrame(() => {
             toastEl.classList.add('is-visible');
         });
 
-        if (duration > 0) {
-            setTimeout(dismissToast, duration);
+        const timer = scheduleToastAutoDismiss(key, toastEl, duration);
+        if (key) {
+            state.activeToasts.set(key, { el: toastEl, timer: timer, opts: opts });
         }
 
         return toastEl;
@@ -193,8 +279,21 @@
     }
 
     function getAllTasks() {
-        // Optimistic tasks appear first until server sync catches up
         return [...state.optimisticTasks, ...state.serverTasks];
+    }
+
+    function getVisibleHubTasks() {
+        const all = getAllTasks();
+        const active = [];
+        const finished = [];
+        all.forEach((t) => {
+            if (t.status === 'running' || t.status === 'pending') {
+                active.push(t);
+            } else {
+                finished.push(t);
+            }
+        });
+        return [...active, ...finished.slice(0, MAX_FINISHED_IN_HUB)];
     }
 
     function getActiveCount() {
@@ -255,14 +354,10 @@
 
         const progressNum = Number(task.progress ?? 0);
         const isIndeterminate = isActive && (progressNum <= 0 || progressNum >= 100);
-        const progressWidth = isCompleted ? 100 : (isFailed ? 100 : Math.min(98, Math.max(6, progressNum)));
-        const progressText = isActive
-            ? (isIndeterminate ? 'Memproses...' : `${progressNum}%`)
-            : (isCompleted ? 'Selesai' : 'Gagal');
-
+        const progressWidth = Math.min(98, Math.max(6, progressNum));
         const metaText = isActive
-            ? `${progressText} · ${formatElapsed(task.elapsed_seconds)}`
-            : progressText;
+            ? `${isIndeterminate ? 'Memproses' : `${progressNum}%`} · ${formatElapsed(task.elapsed_seconds)}`
+            : (isCompleted ? 'Selesai' : 'Gagal');
 
         const actions = [];
         if (task.type === 'panel_remote_update') {
@@ -270,46 +365,46 @@
                 `<button type="button" class="m3-task-action-btn is-primary" data-m3-task-open="${escapeHtml(task.id)}">` +
                 `<i class="fas fa-terminal"></i><span>Buka Log</span></button>`
             );
-        } else if (task.action_url && (isCompleted || isFailed)) {
+        } else if (task.action_url && (isCompleted || isFailed) && !isSamePagePath(task.action_url)) {
             actions.push(
                 `<a href="${escapeHtml(task.action_url)}" class="m3-task-action-btn is-primary">` +
                 `<i class="fas fa-arrow-up-right-from-square"></i><span>${escapeHtml(task.action_label || 'Lihat')}</span></a>`
             );
         }
 
-        if (!isActive && !task._optimistic) {
-            actions.push(
-                `<button type="button" class="m3-task-action-btn" data-m3-task-dismiss="${escapeHtml(task.id)}">` +
-                `<i class="fas fa-times"></i><span>Tutup</span></button>`
-            );
-        }
+        const dismissBtnHtml = (!isActive && !task._optimistic)
+            ? `<button type="button" class="m3-notif-icon-btn" title="Hapus dari daftar" aria-label="Tutup" data-m3-task-dismiss="${escapeHtml(task.id)}"><i class="fas fa-times"></i></button>`
+            : '';
+
+        const progressBarHtml = isActive
+            ? `<div class="m3-task-progress-track"><div class="m3-task-progress-bar ${isIndeterminate ? 'is-indeterminate' : ''}" style="${isIndeterminate ? '' : `width: ${progressWidth}%;`}"></div></div>`
+            : '';
 
         return `
-            <div class="m3-task-item ${stateClass}" data-task-id="${escapeHtml(task.id)}">
-                <div class="d-flex align-items-start gap-2.5">
-                    <div class="m3-task-icon ${stateClass}">
-                        <i class="${iconClass}"></i>
+            <div class="m3-notif-card ${stateClass}" data-task-id="${escapeHtml(task.id)}">
+                <div class="m3-notif-icon ${stateClass}">
+                    <i class="${iconClass}"></i>
+                </div>
+                <div class="m3-notif-body">
+                    <div class="m3-notif-top">
+                        <div class="m3-notif-title">${escapeHtml(task.title)}</div>
+                        ${dismissBtnHtml}
                     </div>
-                    <div class="flex-grow-1 overflow-hidden">
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <div class="fw-semibold text-truncate" style="font-size: 0.82rem; color: var(--on-surface);">${escapeHtml(task.title)}</div>
-                            <span class="flex-shrink-0" style="font-size: 0.69rem; font-weight: 600; color: var(--on-surface-variant);">${escapeHtml(metaText)}</span>
-                        </div>
-                        ${task.message ? `<div class="small mt-0.5" style="font-size: 0.75rem; line-height: 1.35; color: var(--on-surface-variant);">${escapeHtml(task.message)}</div>` : ''}
-                        <div class="m3-task-progress-track">
-                            <div class="m3-task-progress-bar ${stateClass} ${isIndeterminate ? 'is-indeterminate' : ''}" style="${isIndeterminate ? '' : `width: ${progressWidth}%;`}"></div>
-                        </div>
-                        ${actions.length > 0 ? `<div class="d-flex flex-wrap align-items-center gap-1.5 mt-2">${actions.join('')}</div>` : ''}
+                    ${task.message ? `<div class="m3-notif-msg">${escapeHtml(task.message)}</div>` : ''}
+                    ${progressBarHtml}
+                    <div class="m3-notif-meta">
+                        <span><i class="far ${isActive ? 'fa-clock' : (isCompleted ? 'fa-check-circle' : 'fa-times-circle')} me-1"></i>${escapeHtml(metaText)}</span>
                     </div>
+                    ${actions.length > 0 ? `<div class="d-flex flex-wrap align-items-center gap-1.5 mt-2">${actions.join('')}</div>` : ''}
                 </div>
             </div>
         `;
     }
 
     function renderHubSections() {
-        const allTasks = getAllTasks();
+        const visibleTasks = getVisibleHubTasks();
         const activeCount = getActiveCount();
-        const hasFinished = allTasks.some((t) => !t._optimistic && (t.status === 'completed' || t.status === 'failed'));
+        const hasFinished = state.serverTasks.some((t) => t.status === 'completed' || t.status === 'failed');
 
         const containers = [
             document.getElementById('m3DesktopTasksSection'),
@@ -317,7 +412,7 @@
         ].filter(Boolean);
 
         containers.forEach((sectionEl) => {
-            if (allTasks.length === 0) {
+            if (visibleTasks.length === 0) {
                 sectionEl.classList.add('d-none');
                 sectionEl.innerHTML = '';
                 return;
@@ -329,20 +424,20 @@
                 ? `<span class="m3-task-count-pill">${activeCount}</span>`
                 : '';
             const clearHtml = hasFinished
-                ? `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.73rem; color: var(--primary);" data-m3-task-clear-completed="1">Bersihkan</button>`
+                ? `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.72rem; color: var(--primary);" data-m3-task-clear-completed="1">Bersihkan</button>`
                 : '';
 
             sectionEl.innerHTML = `
-                <div class="m3-task-section-header">
-                    <div class="m3-task-section-title">
+                <div class="m3-notif-group-header">
+                    <div class="m3-notif-group-title">
                         <i class="fas ${activeCount > 0 ? 'fa-spinner fa-spin text-primary' : 'fa-list-check text-primary'}"></i>
                         <span>${headerLabel}</span>
                         ${badgeHtml}
                     </div>
                     ${clearHtml}
                 </div>
-                <div class="m3-task-list">
-                    ${allTasks.map(renderTaskCardHtml).join('')}
+                <div class="m3-notif-list-stack">
+                    ${visibleTasks.map(renderTaskCardHtml).join('')}
                 </div>
             `;
         });
@@ -366,20 +461,29 @@
     function reconcileServerTasks(tasks) {
         const list = Array.isArray(tasks) ? tasks : [];
         let seenChanged = false;
+        let newlyCompletedOnSamePage = false;
 
         list.forEach((task) => {
             const prevStatus = state.seenStates[task.id];
             if (prevStatus && (prevStatus === 'running' || prevStatus === 'pending')) {
                 if (task.status === 'completed') {
+                    // Morph existing toast if still visible, or pop 1 clean completion toast if long-running toast already disappeared
                     showToast({
+                        key: task.id,
                         type: 'success',
                         title: task.title || 'Proses Selesai',
                         message: task.message || 'Tugas selesai diproses.',
-                        actionLabel: task.action_label || (task.action_url ? 'Lihat' : ''),
+                        actionLabel: (task.action_url && !isSamePagePath(task.action_url))
+                            ? (task.action_label || 'Lihat')
+                            : '',
                         actionUrl: task.action_url || '',
                     });
+                    if (!task.action_url || isSamePagePath(task.action_url)) {
+                        newlyCompletedOnSamePage = true;
+                    }
                 } else if (task.status === 'failed') {
                     showToast({
+                        key: task.id,
                         type: 'error',
                         title: task.title || 'Proses Gagal',
                         message: task.message || 'Terjadi kesalahan saat memproses tugas.',
@@ -399,6 +503,10 @@
         state.serverTasks = list;
         renderHubSections();
         schedulePollingIfNeeded();
+
+        if (newlyCompletedOnSamePage) {
+            refreshPageRegions();
+        }
     }
 
     async function syncNow() {
@@ -463,6 +571,105 @@
         }
     }
 
+    /**
+     * Zero-Reload Soft Island DOM Patching:
+     * Fetches the current page quietly with X-M3-Partial-Refresh: 1 and swaps ONLY [data-m3-island]
+     * regions + notification/wallet badges without refreshing the full page, preserving scroll & toasts.
+     */
+    async function refreshPageRegions(targetUrl) {
+        if (state.isRefreshingPage) return false;
+        const url = targetUrl || window.location.href;
+        state.isRefreshingPage = true;
+        try {
+            const res = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'text/html',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-M3-Partial-Refresh': '1',
+                },
+            });
+            if (!res.ok) return false;
+            const html = await res.text();
+            if (!html || html.indexOf('data-m3-island') === -1 && html.indexOf('data-m3-notif-feed') === -1) {
+                return false;
+            }
+
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            // 1. Patch every declared [data-m3-island] in place
+            document.querySelectorAll('[data-m3-island]').forEach((currentEl) => {
+                const name = currentEl.getAttribute('data-m3-island');
+                if (!name) return;
+                const freshEl = doc.querySelector(`[data-m3-island="${CSS.escape(name)}"]`);
+                if (!freshEl) return;
+
+                // Dispose any open Bootstrap Dropdown inside this island before replacing DOM
+                if (window.bootstrap && window.bootstrap.Dropdown) {
+                    currentEl.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
+                        try {
+                            const inst = window.bootstrap.Dropdown.getInstance(toggle);
+                            if (inst) {
+                                inst.hide();
+                                inst.dispose();
+                            }
+                        } catch (e) {}
+                    });
+                }
+
+                currentEl.innerHTML = freshEl.innerHTML;
+                document.dispatchEvent(new CustomEvent('m3:island-updated', {
+                    detail: { name: name, element: currentEl },
+                }));
+            });
+
+            // 2. Patch notification feeds (Desktop & Mobile Hub) & bell badges seamlessly
+            document.querySelectorAll('[data-m3-notif-feed]').forEach((feedEl) => {
+                const feedKey = feedEl.getAttribute('data-m3-notif-feed');
+                const freshFeed = doc.querySelector(`[data-m3-notif-feed="${CSS.escape(feedKey)}"]`);
+                if (freshFeed) {
+                    feedEl.innerHTML = freshFeed.innerHTML;
+                }
+            });
+
+            const freshBadges = doc.querySelectorAll('[data-notif-bell-badge]');
+            const hasFreshUnread = freshBadges.length > 0 && !freshBadges[0].classList.contains('d-none');
+            const freshBadgeText = freshBadges.length > 0 ? freshBadges[0].textContent.trim() : '';
+            document.querySelectorAll('[data-notif-bell-badge]').forEach((badgeEl) => {
+                if (hasFreshUnread && freshBadgeText) {
+                    badgeEl.classList.remove('d-none');
+                    badgeEl.removeAttribute('hidden');
+                    badgeEl.textContent = badgeEl.hasAttribute('data-notif-badge-label')
+                        ? `${freshBadgeText.replace(/\D+/g, '') || freshBadgeText} Baru`
+                        : freshBadgeText.replace(/\s*Baru\s*/i, '');
+                } else {
+                    badgeEl.classList.add('d-none');
+                    badgeEl.setAttribute('hidden', '');
+                }
+            });
+
+            document.querySelectorAll('[data-m3-mark-all-btn]').forEach((btn) => {
+                btn.classList.toggle('d-none', !hasFreshUnread);
+            });
+
+            // 3. Patch wallet balance indicators if present
+            document.querySelectorAll('[data-m3-wallet-balance]').forEach((el) => {
+                const key = el.getAttribute('data-m3-wallet-balance');
+                const freshWallet = doc.querySelector(`[data-m3-wallet-balance="${CSS.escape(key)}"]`);
+                if (freshWallet) {
+                    el.innerHTML = freshWallet.innerHTML;
+                }
+            });
+
+            return true;
+        } catch (e) {
+            return false;
+        } finally {
+            state.isRefreshingPage = false;
+        }
+    }
+
     function extractFirstError(json, fallback) {
         if (json && json.errors && typeof json.errors === 'object') {
             const keys = Object.keys(json.errors);
@@ -489,7 +696,7 @@
         const title = opts.title || form.dataset.bgTitle || 'Memproses tugas...';
         const pendingMsg = opts.message || form.dataset.bgMessage || 'Sedang menghubungi server. Anda tetap bebas berpindah halaman.';
         const removeSelector = opts.removeSelector || form.dataset.bgRemoveSelector || '';
-        const shouldReload = opts.reload !== undefined ? Boolean(opts.reload) : (form.dataset.bgReload !== 'false');
+        const shouldRefresh = opts.reload !== undefined ? Boolean(opts.reload) : (form.dataset.bgReload !== 'false');
         const autoRedirect = opts.autoRedirect !== undefined ? Boolean(opts.autoRedirect) : (form.dataset.bgAutoRedirect !== 'false');
         const startHref = window.location.href;
 
@@ -508,15 +715,23 @@
             }
         }
 
+        // Close containing dropdown menu if form was triggered from an action menu
+        const parentDropdown = form.closest('.dropdown');
+        if (parentDropdown && window.bootstrap && window.bootstrap.Dropdown) {
+            const toggle = parentDropdown.querySelector('[data-bs-toggle="dropdown"]');
+            const ddInst = toggle ? window.bootstrap.Dropdown.getInstance(toggle) : null;
+            if (ddInst) ddInst.hide();
+        }
+
         const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
         const prevDisabled = submitBtn ? submitBtn.disabled : false;
         if (submitBtn) {
             submitBtn.disabled = true;
         }
 
-        const optId = 'opt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const toastKey = 'opt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         const optimisticTask = {
-            id: optId,
+            id: toastKey,
             type: form.dataset.bgType || 'generic',
             title: title,
             status: 'running',
@@ -530,17 +745,18 @@
         schedulePollingIfNeeded();
 
         showToast({
+            key: toastKey,
             type: 'running',
             title: title,
             message: 'Berjalan di latar belakang. Pantau lewat ikon lonceng.',
             actionLabel: 'Pantau',
             onAction: openHub,
+            duration: 4200,
         });
 
-        // Kick off a background poll shortly after submitting so multi-step server tasks appear live
         const earlySyncTimer = setTimeout(() => {
             syncNow();
-        }, 1200);
+        }, 1400);
 
         try {
             const formData = new FormData(form);
@@ -557,7 +773,7 @@
             });
 
             clearTimeout(earlySyncTimer);
-            state.optimisticTasks = state.optimisticTasks.filter((t) => t.id !== optId);
+            state.optimisticTasks = state.optimisticTasks.filter((t) => t.id !== toastKey);
 
             let json = null;
             const contentType = res.headers.get('content-type') || '';
@@ -565,7 +781,10 @@
                 json = await res.json();
             }
 
+            let finalToastKey = toastKey;
             if (json && json.task && json.task.id) {
+                rekeyToast(toastKey, json.task.id);
+                finalToastKey = json.task.id;
                 state.seenStates[json.task.id] = json.task.status || (res.ok ? 'completed' : 'failed');
                 saveSeenStates();
             }
@@ -581,15 +800,22 @@
             if (res.ok && (!json || json.success !== false)) {
                 const doneMsg = (json && json.message) || 'Proses berhasil diselesaikan.';
                 const redirectUrl = (json && json.redirect_url) || '';
-                const actionLabel = (json && json.task && json.task.action_label) || (redirectUrl ? 'Lihat Detail' : '');
+                const needsPageNav = Boolean(redirectUrl && !isSamePagePath(redirectUrl));
+                const actionLabel = needsPageNav
+                    ? ((json && json.task && json.task.action_label) || 'Lihat Detail')
+                    : '';
 
                 triggerCompletePulse();
+
+                // Morph existing running toast in-place (or show 1 fresh toast if long-running toast already disappeared)
                 showToast({
+                    key: finalToastKey,
                     type: 'success',
                     title: title,
                     message: doneMsg,
                     actionLabel: actionLabel,
-                    actionUrl: redirectUrl,
+                    actionUrl: needsPageNav ? redirectUrl : '',
+                    duration: 3400,
                 });
 
                 await syncNow();
@@ -607,23 +833,24 @@
                     opts.onSuccess(json);
                 }
 
-                if (redirectUrl && autoRedirect && window.location.href === startHref) {
+                if (needsPageNav && autoRedirect && window.location.href === startHref) {
                     setTimeout(() => {
                         window.location.href = redirectUrl;
-                    }, 550);
-                } else if (shouldReload && !removeSelector && window.location.href === startHref) {
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 700);
+                    }, 600);
+                } else if (shouldRefresh && !removeSelector && window.location.href === startHref) {
+                    // Targeted soft island DOM update — NO full-page reload!
+                    await refreshPageRegions(redirectUrl && isSamePagePath(redirectUrl) ? redirectUrl : window.location.href);
                 }
                 return true;
             }
 
             const errMsg = extractFirstError(json, `Gagal memproses permintaan (HTTP ${res.status}).`);
             showToast({
+                key: finalToastKey,
                 type: 'error',
                 title: title,
                 message: errMsg,
+                duration: 5200,
             });
             await syncNow();
             if (typeof opts.onError === 'function') {
@@ -632,17 +859,18 @@
             return false;
         } catch (err) {
             clearTimeout(earlySyncTimer);
-            state.optimisticTasks = state.optimisticTasks.filter((t) => t.id !== optId);
+            state.optimisticTasks = state.optimisticTasks.filter((t) => t.id !== toastKey);
             renderHubSections();
             schedulePollingIfNeeded();
-            // If user navigated away, fetch aborts — server finishes in background silently
             if (err && err.name !== 'AbortError') {
                 showToast({
+                    key: toastKey,
                     type: 'error',
                     title: title,
                     message: 'Koneksi terputus saat menghubungi server. Cek ikon notifikasi untuk status terbaru.',
                     actionLabel: 'Cek Hub',
                     onAction: openHub,
+                    duration: 5200,
                 });
             }
             return false;
@@ -666,7 +894,6 @@
 
         const handler = state.externalHandlers[task.type];
         if (typeof handler === 'function') {
-            // Close mobile bottom sheet if open
             const mobileModal = document.getElementById('m3MobileNotifHubModal');
             if (mobileModal && window.bootstrap && window.bootstrap.Modal) {
                 const inst = window.bootstrap.Modal.getInstance(mobileModal);
@@ -682,7 +909,6 @@
     }
 
     function bindEvents() {
-        // Delegated submit for forms with data-bg-task="true" (without data-confirm)
         document.addEventListener('submit', function (e) {
             const form = e.target;
             if (!form || form.tagName !== 'FORM') return;
@@ -694,7 +920,6 @@
             submitForm(form);
         });
 
-        // Delegated click for Hub task actions (Open Log, Dismiss, Clear Completed)
         document.addEventListener('click', function (e) {
             const target = e.target && typeof e.target.closest === 'function' ? e.target : null;
             if (!target) return;
@@ -741,13 +966,21 @@
         __initialized: true,
         submitForm: submitForm,
         syncNow: syncNow,
+        refreshPageRegions: refreshPageRegions,
         showToast: showToast,
+        updateToast: updateToast,
+        rekeyToast: rekeyToast,
         openHub: openHub,
         dismissTask: dismissTask,
         dismissCompleted: dismissCompleted,
         registerExternalHandler: registerExternalHandler,
         getActiveCount: getActiveCount,
         triggerCompletePulse: triggerCompletePulse,
+    };
+
+    window.M3Toast = {
+        show: showToast,
+        update: updateToast,
     };
 
     if (document.readyState === 'loading') {

@@ -29,7 +29,10 @@ class CustomerVpnController extends Controller
         $user = Auth::user();
 
         // Auto-refresh traffic for customer's VPN accounts from active VPN servers with cooldown
-        $this->autoSyncUserTraffic($vpnService, $user->id);
+        // Skip external round-trip on M3 partial island refreshes so UI updates in <50ms from fresh DB state
+        if ($request->header('X-M3-Partial-Refresh') !== '1') {
+            $this->autoSyncUserTraffic($vpnService, $user->id);
+        }
 
         $query = VpnAccount::with(['vpnServer', 'order.items.product', 'suspendedBy'])
             ->where('user_id', $user->id)

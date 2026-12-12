@@ -174,6 +174,8 @@
                 </form>
             </div>
 
+            {{-- Mobile & Desktop License List Island --}}
+            <div data-m3-island="panel-licenses-list">
             {{-- Mobile Card List (< 768px — Zero Horizontal Scroll) --}}
             <div class="d-md-none p-2.5 d-flex flex-column gap-2.5" id="pxLicensesMobileList">
                 @forelse($licenses as $lic)
@@ -593,6 +595,7 @@
                     {{ $licenses->links() }}
                 </div>
             @endif
+            </div>
         </div>
     @elseif($tab === 'releases')
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">

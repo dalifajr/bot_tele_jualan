@@ -664,8 +664,28 @@
                 }
 
                 if (opts.toast) {
-                    // M3 Toast: Pure notification without backdrop or action buttons
-                    opts.backdrop = false; // Zero backdrop: eliminates any brief gray flash
+                    // Route all Swal toasts into the unified M3 Floating Toast renderer when available
+                    if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+                        const iconMap = {
+                            success: 'success',
+                            error: 'error',
+                            warning: 'warning',
+                            info: 'info',
+                            question: 'info',
+                        };
+                        const rawText = opts.text
+                            || (opts.html ? String(opts.html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '');
+                        window.M3TaskHub.showToast({
+                            type: iconMap[opts.icon] || 'info',
+                            title: opts.title || '{{ __('Informasi') }}',
+                            message: rawText,
+                            duration: typeof opts.timer === 'number' ? opts.timer : 3000,
+                        });
+                        return Promise.resolve({ isConfirmed: false, isDismissed: true, dismiss: 'timer' });
+                    }
+
+                    // Fallback M3 Toast for guest / pre-boot calls
+                    opts.backdrop = false;
                     opts.showConfirmButton = false;
                     opts.showCancelButton = false;
                     opts.showDenyButton = false;
@@ -1056,11 +1076,9 @@
                     <circle class="m3-notif-hub-ring-arc" cx="22" cy="22" r="19"></circle>
                 </svg>
                 <i class="fas fa-bell" style="font-size: 0.95rem;"></i>
-                @if($totalUnreadCount > 0)
-                <span class="m3-badge-count" data-notif-bell-badge>
+                <span class="m3-badge-count {{ $totalUnreadCount > 0 ? '' : 'd-none' }}" data-notif-bell-badge @if($totalUnreadCount <= 0) hidden @endif>
                     {{ $totalUnreadCount > 99 ? '99+' : $totalUnreadCount }}
                 </span>
-                @endif
             </button>
             @else
             <a href="{{ route('login') }}"
@@ -1088,85 +1106,64 @@
                     <circle class="m3-notif-hub-ring-arc" cx="22" cy="22" r="19"></circle>
                 </svg>
                 <i class="fas fa-bell" style="font-size: 0.95rem;" data-pex="xrpax4o-1"></i>
-                @if($totalUnreadCount > 0)
-                <span class="m3-badge-count" data-notif-bell-badge data-pex="xrpax4o-2">
+                <span class="m3-badge-count {{ $totalUnreadCount > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-pex="xrpax4o-2" @if($totalUnreadCount <= 0) hidden @endif>
                     {{ $totalUnreadCount > 99 ? '99+' : $totalUnreadCount }}
                 </span>
-                @endif
             </button>
-            <div class="dropdown-menu dropdown-menu-end mt-2 p-0 m3-notif-popover" style="width: 360px; z-index: 1050; border-radius: var(--radius-xl, 24px); border: 1px solid var(--outline-variant); background: var(--surface-container-high); box-shadow: var(--elevate3, 0 8px 24px rgba(0, 0, 0, 0.12)); overflow: hidden;">
-                {{-- M3 Popover Header --}}
-                <div class="px-3.5 py-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
+            <div class="dropdown-menu dropdown-menu-end mt-2 p-0 m3-notif-popover" style="z-index: 1050;">
+                {{-- Sticky M3 Popover Header --}}
+                <div class="m3-notif-hub-header">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="fas fa-bell text-primary" style="font-size: 0.95rem;"></i>
-                        <span class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.95rem; color: var(--on-surface);">{{ __('Notifikasi') }}</span>
+                        <i class="fas fa-bell text-primary" style="font-size: 0.92rem;"></i>
+                        <span class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.92rem; color: var(--on-surface);">{{ __('Notifikasi') }}</span>
                     </div>
-                    @if($totalUnreadCount > 0)
-                    <span class="badge rounded-pill fw-semibold" data-notif-bell-badge style="background: var(--primary); color: #ffffff; font-size: 0.72rem; padding: 4px 10px;">
+                    <span class="badge rounded-pill fw-semibold {{ $totalUnreadCount > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-notif-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 10px;" @if($totalUnreadCount <= 0) hidden @endif>
                         {{ $totalUnreadCount }} {{ __('Baru') }}
                     </span>
-                    @endif
                 </div>
 
-                {{-- M3 Live Background Tasks Section --}}
-                <div id="m3DesktopTasksSection" class="m3-task-section d-none"></div>
-                
-                {{-- Notification List --}}
-                <div class="notification-list p-1" style="max-height: 380px; overflow-y: auto;">
-                    @forelse($unreadNotifications as $notification)
-                    @php
-                        $dropNotifUrl = \App\Http\Controllers\NotificationController::resolveUrl($notification, Auth::user());
-                        $dropNotifIcon = (string) ($notification->data['icon'] ?? 'fas fa-bell');
-                        if (!preg_match('/\b(fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands)\b/', $dropNotifIcon) && str_contains($dropNotifIcon, 'fa-')) {
-                            $dropNotifIcon = 'fas ' . $dropNotifIcon;
-                        }
-                        $dropLocalTime = \App\Support\SystemTimezone::toSystem($notification->created_at);
-                    @endphp
-                    <div class="mb-1">
-                        <a class="dropdown-item py-2.5 px-3 d-flex align-items-start gap-2.5 rounded-3" href="{{ $dropNotifUrl }}" style="white-space: normal; transition: background 0.15s ease;" onclick="markSingleNotificationAsRead('{{ $notification->id }}')">
-                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5" style="width: 36px; height: 36px; background: var(--primary-container); color: var(--primary); font-size: 0.9rem;">
-                                <i class="{{ $dropNotifIcon }}"></i>
-                            </div>
-                            <div class="flex-grow-1 overflow-hidden">
-                                <div class="fw-semibold mb-0.5" style="font-size: 0.85rem; color: var(--on-surface);">{{ __($notification->data['title'] ?? 'Notifikasi') }}</div>
-                                <div class="text-secondary small" style="font-size: 0.8rem; line-height: 1.35;">{{ __($notification->data['message'] ?? '') }}</div>
-                                
-                                @if(($notification->data['type'] ?? '') === 'login_gagal' && isset($notification->data['ip_address']))
-                                <div class="mt-2" onclick="event.stopPropagation(); event.preventDefault();">
-                                    <form action="{{ route('profile.logins.block-ip') }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <input type="hidden" name="ip_address" value="{{ $notification->data['ip_address'] }}">
-                                        <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 py-1" style="font-size: 0.72rem; font-weight: 600;">
-                                            <i class="fas fa-ban me-1"></i>{{ __('Bukan Saya (Blokir)') }}
-                                        </button>
-                                    </form>
-                                </div>
-                                @endif
+                {{-- Single Unified Scrollable Body (Live Tasks + Unread Notifications) --}}
+                <div class="m3-notif-hub-scroll">
+                    <div id="m3DesktopTasksSection" class="m3-task-section d-none"></div>
 
-                                <div class="text-secondary mt-1.5 opacity-75" style="font-size: 0.7rem;" title="{{ $dropLocalTime?->format('d M Y, H:i') }} {{ \App\Support\SystemTimezone::abbr() }}"><i class="far fa-clock me-1"></i>{{ $dropLocalTime?->diffForHumans() }}</div>
+                    <div class="notification-list" data-m3-notif-feed="desktop">
+                        @if($unreadNotifications->isNotEmpty())
+                        <div class="m3-notif-group-header">
+                            <div class="m3-notif-group-title">
+                                <i class="fas fa-inbox text-primary"></i>
+                                <span>{{ __('Notifikasi Terbaru') }}</span>
                             </div>
-                        </a>
-                    </div>
-                    @empty
-                    <div class="py-4 px-3 text-center d-flex flex-column align-items-center justify-content-center">
-                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 48px; height: 48px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 1.25rem;">
-                            <i class="fas fa-check"></i>
                         </div>
-                        <div class="fw-semibold text-body" style="font-size: 0.9rem;">{{ __('Semua bersih!') }}</div>
-                        <small class="text-secondary" style="font-size: 0.8rem;">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
+                        <div class="m3-notif-list-stack">
+                            @foreach($unreadNotifications as $notification)
+                                @include('partials.m3-notif-card', ['notification' => $notification, 'context' => 'hub'])
+                            @endforeach
+                        </div>
+                        @else
+                        <div class="m3-notif-empty">
+                            <div class="m3-notif-icon is-success mb-2">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                            <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
+                        </div>
+                        @endif
                     </div>
-                    @endforelse
                 </div>
-                
-                {{-- M3 Popover Footer --}}
-                <div class="d-flex justify-content-between align-items-center px-3.5 py-2.5 border-top" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
-                    <button type="button" class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold d-inline-flex align-items-center gap-1.5" onclick="markAllNotificationsRead()" style="font-size: 0.8125rem;">
+
+                {{-- Sticky M3 Popover Footer --}}
+                <div class="m3-notif-hub-footer">
+                    <button type="button"
+                            class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold d-inline-flex align-items-center gap-1.5 {{ $totalUnreadCount > 0 ? '' : 'd-none' }}"
+                            data-m3-mark-all-btn
+                            onclick="markAllNotificationsRead()"
+                            style="font-size: 0.8rem;">
                         <i class="fas fa-check-double"></i>
                         <span>{{ __('Tandai Dibaca') }}</span>
                     </button>
-                    <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none" style="font-size: 0.8125rem;">
+                    <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none ms-auto" style="font-size: 0.8rem;">
                         <span>{{ __('Lihat Semua') }}</span>
-                        <i class="fas fa-arrow-right" style="font-size: 0.7rem;"></i>
+                        <i class="fas fa-arrow-right" style="font-size: 0.68rem;"></i>
                     </a>
                 </div>
             </div>
@@ -2016,11 +2013,50 @@
 
 {{-- Modals Container --}}
 <script>
-    function hideAllNotifBellBadges() {
+    function getCurrentUnreadNotifCount() {
+        const badge = document.querySelector('.m3-badge-count[data-notif-bell-badge]:not(.d-none)');
+        if (!badge) return 0;
+        const parsed = parseInt((badge.textContent || '').replace(/\D+/g, ''), 10);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function updateNotifBellBadgeCounts(count) {
+        const safeCount = Math.max(0, Number(count) || 0);
         document.querySelectorAll('[data-notif-bell-badge]').forEach(el => {
-            el.classList.add('d-none');
-            el.setAttribute('hidden', '');
+            if (safeCount > 0) {
+                el.classList.remove('d-none');
+                el.removeAttribute('hidden');
+                el.textContent = el.hasAttribute('data-notif-badge-label')
+                    ? `${safeCount} {{ __('Baru') }}`
+                    : (safeCount > 99 ? '99+' : String(safeCount));
+            } else {
+                el.classList.add('d-none');
+                el.setAttribute('hidden', '');
+            }
         });
+        document.querySelectorAll('[data-m3-mark-all-btn]').forEach(btn => {
+            btn.classList.toggle('d-none', safeCount <= 0);
+        });
+        const markAllPageBtn = document.getElementById('btnMarkAllNotifsPage');
+        if (markAllPageBtn) {
+            markAllPageBtn.classList.toggle('d-none', safeCount <= 0);
+        }
+    }
+
+    function hideAllNotifBellBadges() {
+        updateNotifBellBadgeCounts(0);
+    }
+
+    function getEmptyNotifHubHtml() {
+        return `
+            <div class="m3-notif-empty">
+                <div class="m3-notif-icon is-success mb-2">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
+            </div>
+        `;
     }
 
     function markAllNotificationsRead() {
@@ -2039,32 +2075,25 @@
                     sessionStorage.setItem('m3_notifs_cleared_at', String(Date.now()));
                 } catch (e) {}
 
-                // Update /notifications page list immediately without jarring full-page reload
-                document.querySelectorAll('[data-notif-item]').forEach(item => {
-                    item.classList.remove('bg-white');
-                    item.classList.add('bg-light', 'text-muted');
-                    item.style.borderLeftColor = 'transparent';
-                    item.querySelectorAll('[data-notif-unread-pill]').forEach(p => p.remove());
+                // Update /notifications page list immediately without page reload
+                document.querySelectorAll('[data-notif-item][data-notif-context="page"]').forEach(item => {
+                    item.classList.remove('is-unread');
+                    item.classList.add('is-read');
+                    item.querySelectorAll('[data-notif-unread-pill], [data-notif-mark-btn]').forEach(p => p.remove());
                 });
-                const markAllBtn = document.getElementById('btnMarkAllNotifsPage');
-                if (markAllBtn) {
-                    markAllBtn.classList.add('d-none');
-                }
 
-                // Clear navbar dropdown unread list state cleanly
-                const dropdownList = document.querySelector('.m3-notif-popover .notification-list');
-                if (dropdownList) {
-                    dropdownList.innerHTML = '<div class="text-center py-4 px-3 text-muted small"><i class="far fa-bell-slash d-block fs-4 mb-2 opacity-50"></i>{{ __("Semua notifikasi telah dibaca.") }}</div>';
-                }
+                // Clear BOTH Desktop Popover and Mobile Bottom Sheet feeds uniformly
+                document.querySelectorAll('[data-m3-notif-feed]').forEach(feed => {
+                    feed.innerHTML = getEmptyNotifHubHtml();
+                });
 
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: '{{ __('Semua notifikasi telah ditandai dibaca.') }}',
-                        toast: true,
-                        position: 'top-end',
-                        showConfirmButton: false,
-                        timer: 2600
+                if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+                    window.M3TaskHub.showToast({
+                        key: 'notif_mark_all',
+                        type: 'success',
+                        title: '{{ __('Notifikasi Dibersihkan') }}',
+                        message: '{{ __('Semua notifikasi telah ditandai dibaca.') }}',
+                        duration: 2800,
                     });
                 }
             }
@@ -2092,7 +2121,81 @@
                 'Accept': 'application/json'
             }
         }).catch(() => {});
-        // Let the default navigation happen with keepalive enabled
+    }
+
+    function markSingleNotificationInPlace(event, id) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const nextCount = Math.max(0, getCurrentUnreadNotifCount() - 1);
+        updateNotifBellBadgeCounts(nextCount);
+
+        // Animate & remove from Desktop + Mobile Hub unread feeds without reload
+        document.querySelectorAll(`[data-notif-item][data-notif-id="${CSS.escape(String(id))}"][data-notif-context="hub"]`).forEach(card => {
+            const feed = card.closest('[data-m3-notif-feed]');
+            card.classList.add('is-removing');
+            setTimeout(() => {
+                card.remove();
+                if (feed && feed.querySelectorAll('[data-notif-item]').length === 0) {
+                    feed.innerHTML = getEmptyNotifHubHtml();
+                }
+            }, 190);
+        });
+
+        // On /notifications page, switch card state from unread -> read in-place
+        document.querySelectorAll(`[data-notif-item][data-notif-id="${CSS.escape(String(id))}"][data-notif-context="page"]`).forEach(card => {
+            card.classList.remove('is-unread');
+            card.classList.add('is-read');
+            card.querySelectorAll('[data-notif-unread-pill], [data-notif-mark-btn]').forEach(p => p.remove());
+        });
+
+        fetch('/notifications/mark-read/' + encodeURIComponent(id), {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            }
+        }).catch(() => {});
+    }
+
+    function blockLoginIpInPlace(event, ipAddress) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const btn = event && event.currentTarget ? event.currentTarget : null;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin me-1"></i>{{ __('Memblokir...') }}';
+        }
+        const formData = new FormData();
+        formData.append('ip_address', ipAddress);
+        fetch('{{ route("profile.logins.block-ip") }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData
+        })
+        .then(res => {
+            if (btn) {
+                btn.className = 'btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5 fw-semibold';
+                btn.innerHTML = '<i class="fas fa-shield-halved me-1"></i>{{ __('IP Diblokir') }}';
+            }
+            if (window.M3TaskHub) {
+                window.M3TaskHub.showToast({
+                    type: res.ok ? 'success' : 'error',
+                    title: '{{ __('Keamanan Akun') }}',
+                    message: res.ok ? '{{ __('IP mencurigakan berhasil diblokir.') }}' : '{{ __('Gagal memblokir IP.') }}',
+                });
+            }
+        })
+        .catch(() => {
+            if (btn) btn.disabled = false;
+        });
     }
 
     function markBroadcastRead(jobId, redirectUrl) {
@@ -2374,61 +2477,56 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="m3-mobile-hub-handle" aria-hidden="true"></div>
-            <div class="px-3.5 py-2.5 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
+            <div class="m3-notif-hub-header">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-bell text-primary" style="font-size: 0.95rem;"></i>
-                    <span id="m3MobileNotifHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.95rem; color: var(--on-surface);">{{ __('Notifikasi & Proses') }}</span>
+                    <i class="fas fa-bell text-primary" style="font-size: 0.92rem;"></i>
+                    <span id="m3MobileNotifHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.92rem; color: var(--on-surface);">{{ __('Notifikasi & Proses') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    @if(($totalUnreadCount ?? 0) > 0)
-                    <span class="badge rounded-pill fw-semibold" data-notif-bell-badge style="background: var(--primary); color: #ffffff; font-size: 0.7rem; padding: 4px 9px;">
-                        {{ $totalUnreadCount }} {{ __('Baru') }}
+                    <span class="badge rounded-pill fw-semibold {{ ($totalUnreadCount ?? 0) > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-notif-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 9px;" @if(($totalUnreadCount ?? 0) <= 0) hidden @endif>
+                        {{ $totalUnreadCount ?? 0 }} {{ __('Baru') }}
                     </span>
-                    @endif
                     <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
                 </div>
             </div>
-            <div class="overflow-y-auto" style="max-height: 62dvh;">
+            <div class="m3-notif-hub-scroll">
                 <div id="m3MobileTasksSection" class="m3-task-section d-none"></div>
-                <div class="notification-list p-1.5">
-                    @forelse(($unreadNotifications ?? collect()) as $mNotification)
-                    @php
-                        $mNotifUrl = \App\Http\Controllers\NotificationController::resolveUrl($mNotification, Auth::user());
-                        $mNotifIcon = (string) ($mNotification->data['icon'] ?? 'fas fa-bell');
-                        if (!preg_match('/\b(fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands)\b/', $mNotifIcon) && str_contains($mNotifIcon, 'fa-')) {
-                            $mNotifIcon = 'fas ' . $mNotifIcon;
-                        }
-                        $mLocalTime = \App\Support\SystemTimezone::toSystem($mNotification->created_at);
-                    @endphp
-                    <a class="dropdown-item py-2.5 px-3 d-flex align-items-start gap-2.5 rounded-3 mb-1" href="{{ $mNotifUrl }}" style="white-space: normal;" onclick="markSingleNotificationAsRead('{{ $mNotification->id }}')">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5" style="width: 36px; height: 36px; background: var(--primary-container); color: var(--primary); font-size: 0.88rem;">
-                            <i class="{{ $mNotifIcon }}"></i>
+                <div class="notification-list" data-m3-notif-feed="mobile">
+                    @if(($unreadNotifications ?? collect())->isNotEmpty())
+                    <div class="m3-notif-group-header">
+                        <div class="m3-notif-group-title">
+                            <i class="fas fa-inbox text-primary"></i>
+                            <span>{{ __('Notifikasi Terbaru') }}</span>
                         </div>
-                        <div class="flex-grow-1 overflow-hidden">
-                            <div class="fw-semibold mb-0.5" style="font-size: 0.84rem; color: var(--on-surface);">{{ __($mNotification->data['title'] ?? 'Notifikasi') }}</div>
-                            <div class="text-secondary small" style="font-size: 0.78rem; line-height: 1.35;">{{ __($mNotification->data['message'] ?? '') }}</div>
-                            <div class="text-secondary mt-1 opacity-75" style="font-size: 0.7rem;"><i class="far fa-clock me-1"></i>{{ $mLocalTime?->diffForHumans() }}</div>
-                        </div>
-                    </a>
-                    @empty
-                    <div class="py-4 px-3 text-center d-flex flex-column align-items-center justify-content-center">
-                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 1.15rem;">
+                    </div>
+                    <div class="m3-notif-list-stack">
+                        @foreach($unreadNotifications as $mNotification)
+                            @include('partials.m3-notif-card', ['notification' => $mNotification, 'context' => 'hub'])
+                        @endforeach
+                    </div>
+                    @else
+                    <div class="m3-notif-empty">
+                        <div class="m3-notif-icon is-success mb-2">
                             <i class="fas fa-check"></i>
                         </div>
-                        <div class="fw-semibold text-body" style="font-size: 0.88rem;">{{ __('Semua bersih!') }}</div>
-                        <small class="text-secondary" style="font-size: 0.78rem;">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
+                        <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                        <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
                     </div>
-                    @endforelse
+                    @endif
                 </div>
             </div>
-            <div class="d-flex justify-content-between align-items-center px-3.5 py-2.5 border-top" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
-                <button type="button" class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold d-inline-flex align-items-center gap-1.5" onclick="markAllNotificationsRead()" style="font-size: 0.8125rem;">
+            <div class="m3-notif-hub-footer">
+                <button type="button"
+                        class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold d-inline-flex align-items-center gap-1.5 {{ ($totalUnreadCount ?? 0) > 0 ? '' : 'd-none' }}"
+                        data-m3-mark-all-btn
+                        onclick="markAllNotificationsRead()"
+                        style="font-size: 0.8rem;">
                     <i class="fas fa-check-double"></i>
                     <span>{{ __('Tandai Dibaca') }}</span>
                 </button>
-                <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none" style="font-size: 0.8125rem;">
+                <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none ms-auto" style="font-size: 0.8rem;">
                     <span>{{ __('Lihat Semua') }}</span>
-                    <i class="fas fa-arrow-right" style="font-size: 0.7rem;"></i>
+                    <i class="fas fa-arrow-right" style="font-size: 0.68rem;"></i>
                 </a>
             </div>
         </div>

@@ -172,7 +172,7 @@
                 default => __('Semua Waktu'),
             };
         @endphp
-        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3" data-m3-island="admin-vpn-stats">
             <div class="col">
                 <div class="card h-100"><div class="card-body p-3">
                     <div class="text-muted small fw-semibold">{{ __('Total Akun') }}</div>
@@ -277,6 +277,7 @@
             </div>
         </div>
 
+        <div data-m3-island="admin-vpn-accounts">
         @if($accounts->isEmpty())
             <div class="card">
                 <div class="card-body text-center py-5">
@@ -459,7 +460,7 @@
                                                 </li>
                                                 @if($acc->user)
                                                 <li>
-                                                    <form action="{{ route('admin.vpn-accounts.notify-expiring', $acc->id) }}" method="POST" class="m-0">
+                                                    <form action="{{ route('admin.vpn-accounts.notify-expiring', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_notify" data-bg-title="{{ __('Kirim Pengingat :user', ['user' => $acc->username]) }}" data-bg-reload="false">
                                                         @csrf
                                                         <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-warning-emphasis">
                                                             <i class="fas fa-bell text-warning fa-fw"></i>
@@ -666,6 +667,7 @@
                 <div class="mt-3">{{ $accounts->links() }}</div>
             @endif
         @endif
+        </div>
     </div>
 
     {{-- ===================================================================== --}}
@@ -673,7 +675,7 @@
     {{-- ===================================================================== --}}
     <div class="tab-pane fade {{ $isServerTab ? 'show active' : '' }}" id="pane-vpn-servers" role="tabpanel" aria-labelledby="tab-vpn-servers-btn">
         {{-- KPI Cards --}}
-        <div class="row g-2 g-md-3 mb-3">
+        <div class="row g-2 g-md-3 mb-3" data-m3-island="admin-vpn-server-stats">
             <div class="col-6 col-md-3">
                 <div class="card h-100"><div class="card-body p-3">
                     <div class="text-muted small fw-semibold">{{ __('Total Server') }}</div>
@@ -709,6 +711,7 @@
             </div>
         </div>
 
+        <div data-m3-island="admin-vpn-servers">
         @if($servers->isEmpty())
             <div class="card">
                 <div class="card-body text-center py-5">
@@ -1107,6 +1110,7 @@
                 @endforeach
             </div>
         @endif
+        </div>
     </div>
 </div>
 
@@ -1164,7 +1168,7 @@
                         <i class="fas fa-chevron-right text-muted small"></i>
                     </button>
 
-                    <form id="sheetFormNotify" method="POST" class="d-none m-0">
+                    <form id="sheetFormNotify" method="POST" class="d-none m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_notify" data-bg-title="{{ __('Kirim Pengingat Expired') }}" data-bg-reload="false">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-warning-subtle text-warning-emphasis">
@@ -1362,7 +1366,7 @@
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form method="POST" id="adminVpnTransferOwnerForm">
+            <form method="POST" id="adminVpnTransferOwnerForm" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_transfer" data-bg-title="{{ __('Memindahkan Pemilik Akun VPN') }}">
                 @csrf
                 <input type="hidden" name="target_user_id" id="transferTargetUserId" value="">
                 <div class="modal-body pt-2">
@@ -1686,7 +1690,7 @@
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form id="adminEditVpnInfoForm" method="POST">
+            <form id="adminEditVpnInfoForm" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_update_info" data-bg-title="{{ __('Memperbarui Info Akun VPN') }}">
                 @csrf
                 <input type="hidden" name="expiry_mode" id="editVpnExpiryMode" value="keep">
                 <div class="modal-body pt-2">
@@ -2892,21 +2896,25 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Direct buttons inside Desktop Dropdown menu
-    document.querySelectorAll('.btn-direct-vpn-config').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            let parsedPayload = null;
-            try { parsedPayload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
-            openVpnConfigModal(this.dataset.title || 'VPN Config', parsedPayload, this.dataset.text || '', this.dataset.configUrl || '', false);
-        });
-    });
+    // Delegated row click handlers (survive zero-reload partial DOM island refreshes)
+    document.addEventListener('click', function (ev) {
+        const target = ev.target && typeof ev.target.closest === 'function' ? ev.target : null;
+        if (!target) return;
 
-    document.querySelectorAll('.btn-direct-vpn-suspend').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.getElementById('adminSuspendForm').action = this.dataset.action || '';
-            document.getElementById('suspendModalUsername').value = this.dataset.username || '';
+        const cfgBtn = target.closest('.btn-direct-vpn-config');
+        if (cfgBtn) {
+            let parsedPayload = null;
+            try { parsedPayload = JSON.parse(cfgBtn.dataset.payload || 'null'); } catch (e) {}
+            openVpnConfigModal(cfgBtn.dataset.title || 'VPN Config', parsedPayload, cfgBtn.dataset.text || '', cfgBtn.dataset.configUrl || '', false);
+            return;
+        }
+
+        const suspBtn = target.closest('.btn-direct-vpn-suspend');
+        if (suspBtn) {
+            document.getElementById('adminSuspendForm').action = suspBtn.dataset.action || '';
+            document.getElementById('suspendModalUsername').value = suspBtn.dataset.username || '';
             bootstrap.Modal.getOrCreateInstance(document.getElementById('adminSuspendVpnModal')).show();
-        });
+        }
     });
 
     // =========================================================================
@@ -2915,64 +2923,64 @@ document.addEventListener('DOMContentLoaded', function () {
     const sheetModalEl = document.getElementById('adminVpnActionSheetModal');
     let activeSheetData = null;
 
-    document.querySelectorAll('.btn-open-admin-vpn-sheet').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            let parsedPayload = null;
-            try { parsedPayload = JSON.parse(this.dataset.payload || 'null'); } catch (e) {}
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-admin-vpn-sheet') : null;
+        if (!btn) return;
+        let parsedPayload = null;
+        try { parsedPayload = JSON.parse(btn.dataset.payload || 'null'); } catch (e) {}
 
-            activeSheetData = {
-                username: this.dataset.username || '',
-                protocol: this.dataset.protocol || '',
-                server: this.dataset.server || '',
-                status: this.dataset.status || '',
-                statusLabel: this.dataset.statusLabel || '',
-                configUrl: this.dataset.configUrl || '',
-                devicesUrl: this.dataset.devicesUrl || '',
-                transferUrl: this.dataset.transferUrl || '',
-                ownerId: this.dataset.ownerId || '',
-                ownerName: this.dataset.ownerName || '-',
-                ownerUsername: this.dataset.ownerUsername || '',
-                notifyUrl: this.dataset.notifyUrl || '',
-                payload: parsedPayload,
-                text: this.dataset.text || '',
-                suspendUrl: this.dataset.suspendUrl || '',
-                unsuspendUrl: this.dataset.unsuspendUrl || '',
-                syncUrl: this.dataset.syncUrl || '',
-                retryUrl: this.dataset.retryUrl || '',
-                deleteUrl: this.dataset.deleteUrl || '',
-            };
+        activeSheetData = {
+            username: btn.dataset.username || '',
+            protocol: btn.dataset.protocol || '',
+            server: btn.dataset.server || '',
+            status: btn.dataset.status || '',
+            statusLabel: btn.dataset.statusLabel || '',
+            configUrl: btn.dataset.configUrl || '',
+            devicesUrl: btn.dataset.devicesUrl || '',
+            transferUrl: btn.dataset.transferUrl || '',
+            ownerId: btn.dataset.ownerId || '',
+            ownerName: btn.dataset.ownerName || '-',
+            ownerUsername: btn.dataset.ownerUsername || '',
+            notifyUrl: btn.dataset.notifyUrl || '',
+            payload: parsedPayload,
+            text: btn.dataset.text || '',
+            suspendUrl: btn.dataset.suspendUrl || '',
+            unsuspendUrl: btn.dataset.unsuspendUrl || '',
+            syncUrl: btn.dataset.syncUrl || '',
+            retryUrl: btn.dataset.retryUrl || '',
+            deleteUrl: btn.dataset.deleteUrl || '',
+        };
 
-            document.getElementById('sheetAdminVpnUser').textContent = activeSheetData.username;
-            document.getElementById('sheetAdminVpnProto').textContent = activeSheetData.protocol;
-            document.getElementById('sheetAdminVpnMeta').textContent = activeSheetData.server + ' • ' + activeSheetData.statusLabel;
+        document.getElementById('sheetAdminVpnUser').textContent = activeSheetData.username;
+        document.getElementById('sheetAdminVpnProto').textContent = activeSheetData.protocol;
+        document.getElementById('sheetAdminVpnMeta').textContent = activeSheetData.server + ' • ' + activeSheetData.statusLabel;
 
-            const isFailed = activeSheetData.status === 'failed' || activeSheetData.status === 'provisioning';
-            const isSuspended = activeSheetData.status === 'suspended';
+        const isFailed = activeSheetData.status === 'failed' || activeSheetData.status === 'provisioning';
+        const isSuspended = activeSheetData.status === 'suspended';
 
-            document.getElementById('sheetBtnDevices')?.classList.toggle('d-none', isFailed || !activeSheetData.devicesUrl);
-            const fNotify = document.getElementById('sheetFormNotify');
-            if (fNotify) {
-                fNotify.classList.toggle('d-none', isFailed || !activeSheetData.notifyUrl);
-                fNotify.action = activeSheetData.notifyUrl;
-            }
+        document.getElementById('sheetBtnDevices')?.classList.toggle('d-none', isFailed || !activeSheetData.devicesUrl);
+        const fNotify = document.getElementById('sheetFormNotify');
+        if (fNotify) {
+            fNotify.classList.toggle('d-none', isFailed || !activeSheetData.notifyUrl);
+            fNotify.action = activeSheetData.notifyUrl;
+        }
 
-            document.getElementById('sheetBtnSuspend').classList.toggle('d-none', isFailed || isSuspended);
-            const fUnsusp = document.getElementById('sheetFormUnsuspend');
-            fUnsusp.classList.toggle('d-none', isFailed || !isSuspended);
-            fUnsusp.action = activeSheetData.unsuspendUrl;
+        document.getElementById('sheetBtnSuspend').classList.toggle('d-none', isFailed || isSuspended);
+        const fUnsusp = document.getElementById('sheetFormUnsuspend');
+        fUnsusp.classList.toggle('d-none', isFailed || !isSuspended);
+        fUnsusp.action = activeSheetData.unsuspendUrl;
 
-            const fSync = document.getElementById('sheetFormSync');
-            fSync.classList.toggle('d-none', isFailed);
-            fSync.action = activeSheetData.syncUrl;
+        const fSync = document.getElementById('sheetFormSync');
+        fSync.classList.toggle('d-none', isFailed);
+        fSync.action = activeSheetData.syncUrl;
 
-            const fRetry = document.getElementById('sheetFormRetry');
-            fRetry.classList.toggle('d-none', !isFailed);
-            fRetry.action = activeSheetData.retryUrl;
+        const fRetry = document.getElementById('sheetFormRetry');
+        fRetry.classList.toggle('d-none', !isFailed);
+        fRetry.action = activeSheetData.retryUrl;
 
-            document.getElementById('sheetFormDelete').action = activeSheetData.deleteUrl;
+        document.getElementById('sheetFormDelete').action = activeSheetData.deleteUrl;
 
-            bootstrap.Modal.getOrCreateInstance(sheetModalEl).show();
-        });
+        bootstrap.Modal.getOrCreateInstance(sheetModalEl).show();
     });
 
     document.getElementById('sheetBtnViewConfig')?.addEventListener('click', function () {
@@ -3114,53 +3122,52 @@ document.addEventListener('DOMContentLoaded', function () {
     editVpnDaysInput?.addEventListener('input', updateEditVpnPreview);
     editVpnDateInput?.addEventListener('change', updateEditVpnPreview);
 
-    document.querySelectorAll('.btn-open-edit-vpn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (!editVpnForm) return;
-            const proto = (this.dataset.protocol || '').toLowerCase();
-            const isSsh = proto === 'ssh';
-            const isSuspended = (this.dataset.status || '') === 'suspended';
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-edit-vpn') : null;
+        if (!btn || !editVpnForm) return;
+        const proto = (btn.dataset.protocol || '').toLowerCase();
+        const isSsh = proto === 'ssh';
+        const isSuspended = (btn.dataset.status || '') === 'suspended';
 
-            editVpnForm.action = this.dataset.action || '';
-            document.getElementById('editVpnUsernameDisplay').textContent = this.dataset.username || '-';
-            document.getElementById('editVpnProtoBadge').textContent = proto.toUpperCase() || '-';
-            document.getElementById('editVpnModalSub').textContent = '{{ __("Sesuaikan masa aktif, limit perangkat, kuota, dan pengaturan akun.") }}';
-            editVpnBaseExpiredLabel = this.dataset.expiredLabel || '-';
-            document.getElementById('editVpnCurrentExpLabel').textContent = editVpnBaseExpiredLabel;
-            editVpnBaseExpiryDate = this.dataset.expiredIso ? new Date(this.dataset.expiredIso) : null;
+        editVpnForm.action = btn.dataset.action || '';
+        document.getElementById('editVpnUsernameDisplay').textContent = btn.dataset.username || '-';
+        document.getElementById('editVpnProtoBadge').textContent = proto.toUpperCase() || '-';
+        document.getElementById('editVpnModalSub').textContent = '{{ __("Sesuaikan masa aktif, limit perangkat, kuota, dan pengaturan akun.") }}';
+        editVpnBaseExpiredLabel = btn.dataset.expiredLabel || '-';
+        document.getElementById('editVpnCurrentExpLabel').textContent = editVpnBaseExpiredLabel;
+        editVpnBaseExpiryDate = btn.dataset.expiredIso ? new Date(btn.dataset.expiredIso) : null;
 
-            if (editVpnDateInput) {
-                editVpnDateInput.value = this.dataset.expiredYmd || '';
-            }
-            const quotaWrap = document.getElementById('editVpnQuotaWrap');
-            const ipCol = document.getElementById('editVpnIpCol');
-            const quotaInput = document.getElementById('editVpnQuotaInput');
-            if (quotaWrap) quotaWrap.classList.toggle('d-none', isSsh);
-            if (ipCol) ipCol.className = isSsh ? 'col-12' : 'col-6';
-            if (quotaInput) quotaInput.value = this.dataset.quota || 0;
+        if (editVpnDateInput) {
+            editVpnDateInput.value = btn.dataset.expiredYmd || '';
+        }
+        const quotaWrap = document.getElementById('editVpnQuotaWrap');
+        const ipCol = document.getElementById('editVpnIpCol');
+        const quotaInput = document.getElementById('editVpnQuotaInput');
+        if (quotaWrap) quotaWrap.classList.toggle('d-none', isSsh);
+        if (ipCol) ipCol.className = isSsh ? 'col-12' : 'col-6';
+        if (quotaInput) quotaInput.value = btn.dataset.quota || 0;
 
-            const ipInput = document.getElementById('editVpnIpInput');
-            if (ipInput) ipInput.value = this.dataset.ip || 1;
+        const ipInput = document.getElementById('editVpnIpInput');
+        if (ipInput) ipInput.value = btn.dataset.ip || 1;
 
-            const sshWrap = document.getElementById('editVpnSshPassWrap');
-            const sshInput = document.getElementById('editVpnSshPassInput');
-            if (sshWrap) sshWrap.classList.toggle('d-none', !isSsh);
-            if (sshInput) sshInput.value = '';
+        const sshWrap = document.getElementById('editVpnSshPassWrap');
+        const sshInput = document.getElementById('editVpnSshPassInput');
+        if (sshWrap) sshWrap.classList.toggle('d-none', !isSsh);
+        if (sshInput) sshInput.value = '';
 
-            const priceInput = document.getElementById('editVpnPriceInput');
-            if (priceInput) {
-                const pv = parseInt(this.dataset.purchasePrice || '0', 10) || 0;
-                priceInput.value = pv > 0 ? pv : '';
-            }
+        const priceInput = document.getElementById('editVpnPriceInput');
+        if (priceInput) {
+            const pv = parseInt(btn.dataset.purchasePrice || '0', 10) || 0;
+            priceInput.value = pv > 0 ? pv : '';
+        }
 
-            if (editVpnReactivateWrap && editVpnReactivateCheck) {
-                editVpnReactivateWrap.classList.toggle('d-none', !isSuspended);
-                editVpnReactivateCheck.checked = false;
-            }
+        if (editVpnReactivateWrap && editVpnReactivateCheck) {
+            editVpnReactivateWrap.classList.toggle('d-none', !isSuspended);
+            editVpnReactivateCheck.checked = false;
+        }
 
-            setEditVpnMode('keep');
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('adminEditVpnInfoModal')).show();
-        });
+        setEditVpnMode('keep');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('adminEditVpnInfoModal')).show();
     });
 
     // =========================================================================
@@ -3414,65 +3421,63 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    document.querySelectorAll('.btn-ping-server').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            const url = this.dataset.url;
-            const name = this.dataset.name || 'Server VPN';
-            const orig = this.innerHTML;
-            this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            try {
-                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    document.addEventListener('click', async function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-ping-server') : null;
+        if (!btn) return;
+        const url = btn.dataset.url;
+        const name = btn.dataset.name || 'Server VPN';
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            const msg = data.message || (data.ok ? '{{ __("Server VPN merespons normal.") }}' : '{{ __("Tidak ada respons detail dari server.") }}');
+            if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+                window.M3TaskHub.showToast({
+                    type: data.ok ? 'success' : 'error',
+                    title: data.ok ? (name + ' Online') : (name + ' Offline'),
+                    message: msg,
                 });
-                const data = await res.json();
-                const msg = data.message || (data.ok ? '{{ __("Server VPN merespons normal.") }}' : '{{ __("Tidak ada respons detail dari server.") }}');
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: data.ok ? 'success' : 'error',
-                        title: data.ok ? (name + ' Online') : (name + ' Offline'),
-                        html: '<div class="small text-break">' + escHtml(msg) + '</div>',
-                        showCancelButton: false,
-                        showDenyButton: false,
-                        confirmButtonText: 'OK'
-                    }).then(() => window.location.reload());
-                } else {
-                    alert(msg);
-                    window.location.reload();
-                }
-            } catch (e) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        html: '<div class="small">{{ __("Gagal menguji koneksi ke server VPN.") }}</div>',
-                        showCancelButton: false,
-                        showDenyButton: false,
-                        confirmButtonText: 'OK'
-                    });
-                }
-            } finally {
-                this.disabled = false;
-                this.innerHTML = orig;
+                window.M3TaskHub.refreshPageRegions();
+            } else if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: data.ok ? 'success' : 'error',
+                    title: data.ok ? (name + ' Online') : (name + ' Offline'),
+                    html: '<div class="small text-break">' + escHtml(msg) + '</div>',
+                    showCancelButton: false,
+                    showDenyButton: false,
+                    confirmButtonText: 'OK'
+                });
             }
-        });
+        } catch (e) {
+            if (window.M3TaskHub) {
+                window.M3TaskHub.showToast({ type: 'error', title: name, message: '{{ __("Gagal menguji koneksi ke server VPN.") }}' });
+            }
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
     });
 
     let lastDiagReportText = '';
-    document.querySelectorAll('.btn-diagnose-server').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            const url = this.dataset.url;
-            const name = this.dataset.name || 'Server VPN';
-            const modalEl = document.getElementById('vpnDiagnoseModal');
-            const loadingEl = document.getElementById('vpnDiagLoading');
-            const contentEl = document.getElementById('vpnDiagContent');
-            const headlineEl = document.getElementById('vpnDiagHeadline');
-            const stepsEl = document.getElementById('vpnDiagSteps');
-            const recsWrap = document.getElementById('vpnDiagRecsWrap');
-            const recsEl = document.getElementById('vpnDiagRecs');
-            const copyBtn = document.getElementById('btnCopyVpnDiag');
+    document.addEventListener('click', async function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-diagnose-server') : null;
+        if (!btn) return;
+        const url = btn.dataset.url;
+        const name = btn.dataset.name || 'Server VPN';
+        const modalEl = document.getElementById('vpnDiagnoseModal');
+        const loadingEl = document.getElementById('vpnDiagLoading');
+        const contentEl = document.getElementById('vpnDiagContent');
+        const headlineEl = document.getElementById('vpnDiagHeadline');
+        const stepsEl = document.getElementById('vpnDiagSteps');
+        const recsWrap = document.getElementById('vpnDiagRecsWrap');
+        const recsEl = document.getElementById('vpnDiagRecs');
+        const copyBtn = document.getElementById('btnCopyVpnDiag');
 
             document.getElementById('vpnDiagTitle').textContent = '{{ __("Diagnostik:") }} ' + name;
             loadingEl.classList.remove('d-none');
@@ -3531,7 +3536,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 stepsEl.innerHTML = '';
                 recsWrap.classList.add('d-none');
             }
-        });
     });
 
     document.getElementById('btnCopyVpnDiag')?.addEventListener('click', function () {
@@ -3638,26 +3642,26 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    document.querySelectorAll('.btn-recovery-link-server').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            requestAdminRecoveryLink(this.dataset.url, this.dataset.name || 'Server VPN', this);
-        });
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-recovery-link-server') : null;
+        if (!btn) return;
+        requestAdminRecoveryLink(btn.dataset.url, btn.dataset.name || 'Server VPN', btn);
     });
 
     let activePureApiState = { updateUrl: '', recoveryUrl: '', serverName: '' };
     const pureApiModalEl = document.getElementById('vpnPureApiModal');
 
-    document.querySelectorAll('.btn-pure-api-server').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            if (!pureApiModalEl) return;
-            const statusUrl = this.dataset.statusUrl || '';
-            activePureApiState = {
-                updateUrl: this.dataset.updateUrl || '',
-                recoveryUrl: this.dataset.recoveryUrl || '',
-                serverName: this.dataset.name || 'Server VPN'
-            };
+    document.addEventListener('click', async function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-pure-api-server') : null;
+        if (!btn || !pureApiModalEl) return;
+        const statusUrl = btn.dataset.statusUrl || '';
+        activePureApiState = {
+            updateUrl: btn.dataset.updateUrl || '',
+            recoveryUrl: btn.dataset.recoveryUrl || '',
+            serverName: btn.dataset.name || 'Server VPN'
+        };
 
-            const loadingEl = document.getElementById('vpnPureApiLoading');
+        const loadingEl = document.getElementById('vpnPureApiLoading');
             const errEl = document.getElementById('vpnPureApiError');
             const contentEl = document.getElementById('vpnPureApiContent');
             const saveBtn = document.getElementById('btnSavePureApi');
@@ -3698,7 +3702,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 errEl.textContent = '{{ __("Gagal menghubungi server VPN untuk membaca status Pure API.") }}';
                 errEl.classList.remove('d-none');
             }
-        });
     });
 
     document.getElementById('btnSavePureApi')?.addEventListener('click', async function () {
@@ -3931,17 +3934,17 @@ document.addEventListener('DOMContentLoaded', function () {
         refreshSshBannerPreview();
     });
 
-    document.querySelectorAll('.btn-ssh-banner-server').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            if (!sshBannerModalEl) return;
-            const showUrl = this.dataset.showUrl || '';
-            activeSshBannerState = {
-                updateUrl: this.dataset.updateUrl || '',
-                serverName: this.dataset.name || 'Server VPN',
-                maxBytes: 8192,
-            };
+    document.addEventListener('click', async function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-ssh-banner-server') : null;
+        if (!btn || !sshBannerModalEl) return;
+        const showUrl = btn.dataset.showUrl || '';
+        activeSshBannerState = {
+            updateUrl: btn.dataset.updateUrl || '',
+            serverName: btn.dataset.name || 'Server VPN',
+            maxBytes: 8192,
+        };
 
-            const loadingEl = document.getElementById('vpnSshBannerLoading');
+        const loadingEl = document.getElementById('vpnSshBannerLoading');
             const errEl = document.getElementById('vpnSshBannerError');
             const bodyEl = document.getElementById('vpnSshBannerBody');
             const saveBtn = document.getElementById('btnSaveSshBanner');
@@ -3989,7 +3992,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 errEl.textContent = '{{ __("Gagal menghubungi server VPN untuk membaca Banner SSH.") }}';
                 errEl.classList.remove('d-none');
             }
-        });
     });
 
     document.getElementById('btnSaveSshBanner')?.addEventListener('click', async function () {
@@ -4203,13 +4205,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    document.querySelectorAll('.btn-open-vpn-devices').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.getElementById('devLogModalTitle').textContent = '{{ __("Log Device:") }} ' + (this.dataset.username || '');
-            document.getElementById('devLogModalSub').textContent = this.dataset.protocol || '';
-            bootstrap.Modal.getOrCreateInstance(devLogModalEl).show();
-            loadVpnDeviceLogs(this.dataset.url || '', 60);
-        });
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-vpn-devices') : null;
+        if (!btn) return;
+        document.getElementById('devLogModalTitle').textContent = '{{ __("Log Device:") }} ' + (btn.dataset.username || '');
+        document.getElementById('devLogModalSub').textContent = btn.dataset.protocol || '';
+        bootstrap.Modal.getOrCreateInstance(devLogModalEl).show();
+        loadVpnDeviceLogs(btn.dataset.url || '', 60);
     });
 
     document.getElementById('sheetBtnDevices')?.addEventListener('click', function () {
@@ -4312,17 +4314,17 @@ document.addEventListener('DOMContentLoaded', function () {
         bootstrap.Modal.getOrCreateInstance(transferModalEl).show();
     }
 
-    document.querySelectorAll('.btn-open-vpn-transfer').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            openTransferOwnerModal({
-                action: this.dataset.action,
-                username: this.dataset.username,
-                protocol: this.dataset.protocol,
-                server: this.dataset.server,
-                ownerId: this.dataset.ownerId,
-                ownerName: this.dataset.ownerName,
-                ownerUsername: this.dataset.ownerUsername,
-            });
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-vpn-transfer') : null;
+        if (!btn) return;
+        openTransferOwnerModal({
+            action: btn.dataset.action,
+            username: btn.dataset.username,
+            protocol: btn.dataset.protocol,
+            server: btn.dataset.server,
+            ownerId: btn.dataset.ownerId,
+            ownerName: btn.dataset.ownerName,
+            ownerUsername: btn.dataset.ownerUsername,
         });
     });
 
@@ -4391,38 +4393,44 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================================
     const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token());
 
-    document.querySelectorAll('.btn-test-cf-server').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            const url = this.dataset.url || '';
-            const name = this.dataset.name || 'Server';
-            if (!url) return;
-            const origHtml = this.innerHTML;
-            this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfTokenMeta,
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                });
-                const data = await res.json();
-                const ok = !!(data.ok || data.success);
-                const msg = data.message || (ok ? 'Cloudflare terhubung.' : 'Gagal memverifikasi Cloudflare.');
-                if (typeof window.showToast === 'function') {
-                    window.showToast((ok ? '✅ ' : '❌ ') + name + ': ' + msg, ok ? 'success' : 'danger');
-                } else {
-                    alert(name + ': ' + msg);
-                }
-            } catch (e) {
-                alert(name + ': {{ __("Gagal menghubungi endpoint uji Cloudflare.") }}');
-            } finally {
-                this.disabled = false;
-                this.innerHTML = origHtml;
+    document.addEventListener('click', async function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-test-cf-server') : null;
+        if (!btn) return;
+        const url = btn.dataset.url || '';
+        const name = btn.dataset.name || 'Server';
+        if (!url) return;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfTokenMeta,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const data = await res.json();
+            const ok = !!(data.ok || data.success);
+            const msg = data.message || (ok ? 'Cloudflare terhubung.' : 'Gagal memverifikasi Cloudflare.');
+            if (window.M3TaskHub) {
+                window.M3TaskHub.showToast({ type: ok ? 'success' : 'error', title: name, message: msg });
+            } else if (typeof window.showToast === 'function') {
+                window.showToast((ok ? '✅ ' : '❌ ') + name + ': ' + msg, ok ? 'success' : 'danger');
+            } else {
+                alert(name + ': ' + msg);
             }
-        });
+        } catch (e) {
+            if (window.M3TaskHub) {
+                window.M3TaskHub.showToast({ type: 'error', title: name, message: '{{ __("Gagal menghubungi endpoint uji Cloudflare.") }}' });
+            } else {
+                alert(name + ': {{ __("Gagal menghubungi endpoint uji Cloudflare.") }}');
+            }
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
     });
 
     const migrateModalEl = document.getElementById('vpnMigrateAccountsModal');
@@ -4432,42 +4440,41 @@ document.addEventListener('DOMContentLoaded', function () {
     const migrateSwitchDnsWrap = document.getElementById('migrateSwitchDnsWrap');
     const migrateSwitchDnsChk = document.getElementById('migrateSwitchDns');
 
-    document.querySelectorAll('.btn-open-migrate-server').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (!migrateModalEl || !migrateForm || !migrateTargetSelect) return;
-            const srcId = String(this.dataset.serverId || '');
-            const srcName = this.dataset.serverName || '-';
-            const srcCode = this.dataset.serverCode || '';
-            const accCount = this.dataset.accountsCount || '0';
-            const hasCf = this.dataset.hasCf === '1';
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-migrate-server') : null;
+        if (!btn || !migrateModalEl || !migrateForm || !migrateTargetSelect) return;
+        const srcId = String(btn.dataset.serverId || '');
+        const srcName = btn.dataset.serverName || '-';
+        const srcCode = btn.dataset.serverCode || '';
+        const accCount = btn.dataset.accountsCount || '0';
+        const hasCf = btn.dataset.hasCf === '1';
 
-            migrateForm.action = this.dataset.action || '';
-            if (migrateSourceLabel) {
-                migrateSourceLabel.textContent = srcName + ' (' + srcCode + ') — ' + accCount + ' {{ __("akun") }}';
-            }
+        migrateForm.action = btn.dataset.action || '';
+        if (migrateSourceLabel) {
+            migrateSourceLabel.textContent = srcName + ' (' + srcCode + ') — ' + accCount + ' {{ __("akun") }}';
+        }
 
-            let firstVisible = null;
-            Array.from(migrateTargetSelect.options).forEach(function (opt) {
-                const isSame = String(opt.value) === srcId;
-                opt.hidden = isSame;
-                opt.disabled = isSame;
-                if (!isSame && firstVisible === null) {
-                    firstVisible = opt.value;
-                }
-            });
-            if (firstVisible !== null) {
-                migrateTargetSelect.value = firstVisible;
+        let firstVisible = null;
+        Array.from(migrateTargetSelect.options).forEach(function (opt) {
+            const isSame = String(opt.value) === srcId;
+            opt.hidden = isSame;
+            opt.disabled = isSame;
+            if (!isSame && firstVisible === null) {
+                firstVisible = opt.value;
             }
-
-            if (migrateSwitchDnsWrap) {
-                migrateSwitchDnsWrap.classList.toggle('d-none', !hasCf);
-            }
-            if (migrateSwitchDnsChk) {
-                migrateSwitchDnsChk.checked = hasCf;
-            }
-
-            bootstrap.Modal.getOrCreateInstance(migrateModalEl).show();
         });
+        if (firstVisible !== null) {
+            migrateTargetSelect.value = firstVisible;
+        }
+
+        if (migrateSwitchDnsWrap) {
+            migrateSwitchDnsWrap.classList.toggle('d-none', !hasCf);
+        }
+        if (migrateSwitchDnsChk) {
+            migrateSwitchDnsChk.checked = hasCf;
+        }
+
+        bootstrap.Modal.getOrCreateInstance(migrateModalEl).show();
     });
 });
 </script>

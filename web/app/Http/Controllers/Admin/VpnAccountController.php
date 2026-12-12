@@ -30,7 +30,10 @@ class VpnAccountController extends Controller
         $activeTab = $request->query('tab') === 'servers' ? 'servers' : 'accounts';
 
         // Auto-refresh traffic & sync accounts from active VPN servers with cooldown
-        $this->autoSyncActiveServers($vpnService);
+        // Skip external round-trip on M3 partial island refreshes so UI updates in <50ms from fresh DB state
+        if ($request->header('X-M3-Partial-Refresh') !== '1') {
+            $this->autoSyncActiveServers($vpnService);
+        }
 
         $query = VpnAccount::with(['user', 'order', 'vpnServer', 'suspendedBy'])
             ->orderByDesc('created_at');
@@ -442,10 +445,10 @@ class VpnAccountController extends Controller
         $expiryMode = (string) $validated['expiry_mode'];
         $days = (int) ($validated['days'] ?? 0);
         if (in_array($expiryMode, ['add', 'reduce'], true) && $days < 1) {
-            return back()->with('error', __('Jumlah hari harus minimal 1 hari untuk mode tambah/kurangi masa aktif.'));
+            return $this->bgError($request, __('Jumlah hari harus minimal 1 hari untuk mode tambah/kurangi masa aktif.'));
         }
         if ($expiryMode === 'set_date' && empty($validated['expired_at'])) {
-            return back()->with('error', __('Tanggal expired wajib diisi untuk mode atur tanggal pasti.'));
+            return $this->bgError($request, __('Tanggal expired wajib diisi untuk mode atur tanggal pasti.'));
         }
 
         $wasSuspended = $account->status === 'suspended';
@@ -462,7 +465,18 @@ class VpnAccountController extends Controller
             'reactivate' => $reactivate,
         ];
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_update_info',
+            __('Memperbarui VPN :user', ['user' => $account->username]),
+            __('Menyinkronkan perubahan info akun ke server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->updateAccountInfo($account, $payload);
+        $ok = !empty($res['success']);
 
         $this->logAudit(
             'admin_vpn_update_info',
@@ -471,10 +485,10 @@ class VpnAccountController extends Controller
             . "; ip_limit=" . ($payload['ip_limit'] ?? '-')
             . "; quota_gb=" . ($payload['quota_gb'] ?? '-')
             . "; reactivate=" . ($reactivate ? '1' : '0')
-            . "; success=" . (!empty($res['success']) ? '1' : '0')
+            . "; success=" . ($ok ? '1' : '0')
         );
 
-        if (!empty($res['success']) && $wasSuspended && $reactivate && $account->user) {
+        if ($ok && $wasSuspended && $reactivate && $account->user) {
             try {
                 $account->refresh();
                 $account->user->notify(new \App\Notifications\VpnStatusNotification($account, 'unsuspended'));
@@ -484,12 +498,17 @@ class VpnAccountController extends Controller
             }
         }
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Informasi akun VPN :user berhasil diperbarui.', ['user' => $account->username])
-                : ($res['message'] ?? __('Gagal memperbarui informasi akun VPN.'))
-        );
+        $msg = $ok
+            ? __('Informasi akun VPN :user berhasil diperbarui.', ['user' => $account->username])
+            : ($res['message'] ?? __('Gagal memperbarui informasi akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     public function renew(Request $request, $id, VpnService $vpnService)
@@ -1027,11 +1046,11 @@ class VpnAccountController extends Controller
     /**
      * Manually send an expiring reminder (Telegram inline Renew button + Website Notification Hub) to account owner.
      */
-    public function notifyExpiring($id)
+    public function notifyExpiring(Request $request, $id)
     {
         $account = VpnAccount::with(['user', 'vpnServer'])->findOrFail($id);
         if (!$account->user) {
-            return back()->with('error', __('Akun VPN ini tidak memiliki pemilik terdaftar.'));
+            return $this->bgError($request, __('Akun VPN ini tidak memiliki pemilik terdaftar.'));
         }
 
         $hoursLeft = $account->expired_at ? now()->diffInMinutes($account->expired_at, false) / 60 : 48;
@@ -1047,12 +1066,11 @@ class VpnAccountController extends Controller
 
         $this->logAudit('admin_vpn_notify_expiring', $account, "stage={$stage}; telegram=" . ($tgSent ? '1' : '0'));
 
-        return back()->with(
-            'success',
-            $tgSent
-                ? __('Pengingat masa aktif berhasil dikirim ke Telegram & Notification Hub milik :user.', ['user' => $account->user->full_name ?: $account->user->username])
-                : __('Pengingat berhasil dikirim ke Notification Hub website (akun belum terhubung Telegram).')
-        );
+        $msg = $tgSent
+            ? __('Pengingat masa aktif berhasil dikirim ke Telegram & Notification Hub milik :user.', ['user' => $account->user->full_name ?: $account->user->username])
+            : __('Pengingat berhasil dikirim ke Notification Hub website (akun belum terhubung Telegram).');
+
+        return $this->bgSuccess($request, $msg);
     }
 
     /**
@@ -1072,7 +1090,7 @@ class VpnAccountController extends Controller
         $oldUser = $account->user;
 
         if ((int) $account->user_id === (int) $targetUser->id) {
-            return back()->with('error', __('Akun VPN :vpn sudah dimiliki oleh :user.', [
+            return $this->bgError($request, __('Akun VPN :vpn sudah dimiliki oleh :user.', [
                 'vpn' => $account->username,
                 'user' => $targetUser->full_name ?: $targetUser->username,
             ]));
@@ -1104,11 +1122,13 @@ class VpnAccountController extends Controller
                 . ($note !== '' ? "; note={$note}" : '')
         );
 
-        return back()->with('success', __('Kepemilikan akun VPN :vpn berhasil dipindahkan dari :old ke :new. Kini tampil di menu Akun VPN Saya milik :new.', [
+        $msg = __('Kepemilikan akun VPN :vpn berhasil dipindahkan dari :old ke :new. Kini tampil di menu Akun VPN Saya milik :new.', [
             'vpn' => $account->username,
             'old' => $oldUserLabel,
             'new' => $newUserLabel,
-        ]));
+        ]);
+
+        return $this->bgSuccess($request, $msg);
     }
 
     private function resolveBillingProductId(?Product $selectedProduct, string $protocol): int

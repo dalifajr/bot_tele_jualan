@@ -324,8 +324,8 @@
                     <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3 d-none" id="pxRemoteUpdateBgBtn" data-bs-dismiss="modal">
                         <i class="fas fa-bell me-1"></i>{{ __('Latar Belakang') }}
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 d-none" id="pxRemoteUpdateReloadBtn" onclick="window.location.reload()">
-                        <i class="fas fa-rotate me-1"></i>{{ __('Muat Ulang Halaman') }}
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 d-none" id="pxRemoteUpdateReloadBtn" onclick="if (window.M3TaskHub && typeof window.M3TaskHub.refreshPageRegions === 'function') { window.M3TaskHub.refreshPageRegions(); bootstrap.Modal.getInstance(document.getElementById('pxRemoteUpdateModal'))?.hide(); } else { window.location.reload(); }">
+                        <i class="fas fa-rotate me-1"></i>{{ __('Segarkan Data') }}
                     </button>
                     <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
                 </div>
@@ -556,7 +556,12 @@
                 setUpdateBadge('bg-success text-white', 'Selesai (OK)');
                 updReloadBtn.classList.remove('d-none');
                 if (updBgBtn) updBgBtn.classList.add('d-none');
-                if (window.M3TaskHub) window.M3TaskHub.syncNow();
+                if (window.M3TaskHub) {
+                    window.M3TaskHub.syncNow();
+                    if (typeof window.M3TaskHub.refreshPageRegions === 'function') {
+                        window.M3TaskHub.refreshPageRegions();
+                    }
+                }
                 return;
             }
             if (data.state === 'failed') {

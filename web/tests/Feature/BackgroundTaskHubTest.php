@@ -57,10 +57,83 @@ class BackgroundTaskHubTest extends TestCase
         $res = $this->actingAs($user)->get(route('vpn.my-accounts'));
         $res->assertOk();
         $res->assertSee('m3-notif-hub-ring', false);
+        $res->assertSee('m3-notif-hub-scroll', false);
         $res->assertSee('m3DesktopTasksSection', false);
         $res->assertSee('m3MobileNotifHubModal', false);
         $res->assertSee('m3MobileTasksSection', false);
+        $res->assertSee('data-m3-notif-feed="desktop"', false);
+        $res->assertSee('data-m3-notif-feed="mobile"', false);
+        $res->assertSee('data-m3-island="my-vpn-accounts"', false);
         $res->assertSee('js/m3-task-hub.js', false);
+
+        // /notifications page uses unified M3 card layout & island
+        $notifPage = $this->actingAs($user)->get(route('notifications.index'));
+        $notifPage->assertOk();
+        $notifPage->assertSee('data-m3-island="notifications-page-list"', false);
+    }
+
+    public function test_admin_vpn_partial_refresh_and_secondary_non_blocking_actions(): void
+    {
+        $admin = $this->createUser('admin', 'admops');
+        $ownerA = $this->createUser('customer', 'ownA');
+        $ownerB = $this->createUser('customer', 'ownB');
+        $server = $this->createVpnServer();
+
+        $account = VpnAccount::create([
+            'user_id' => $ownerA->id,
+            'vpn_server_id' => $server->id,
+            'protocol' => 'vmess',
+            'username' => 'admbg01',
+            'quota_gb' => 50,
+            'ip_limit' => 2,
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+
+        // 1. Partial refresh fast-path renders islands cleanly
+        $partial = $this->actingAs($admin)
+            ->withHeaders(['X-M3-Partial-Refresh' => '1', 'X-Requested-With' => 'XMLHttpRequest'])
+            ->get(route('admin.vpn-accounts.index', ['tab' => 'accounts']));
+        $partial->assertOk();
+        $partial->assertSee('data-m3-island="admin-vpn-stats"', false);
+        $partial->assertSee('data-m3-island="admin-vpn-accounts"', false);
+        $partial->assertSee('data-m3-island="admin-vpn-servers"', false);
+
+        // 2. Non-blocking updateInfo, transferOwner, and notifyExpiring
+        $vpnMock = Mockery::mock(VpnService::class)->makePartial();
+        $vpnMock->shouldReceive('updateAccountInfo')->once()->andReturn(['success' => true, 'message' => 'Updated']);
+        $this->app->instance(VpnService::class, $vpnMock);
+
+        $headers = ['X-M3-Background-Task' => '1', 'Accept' => 'application/json'];
+
+        $this->actingAs($admin)
+            ->withHeaders($headers)
+            ->post(route('admin.vpn-accounts.update-info', $account->id), [
+                'expiry_mode' => 'keep',
+                'ip_limit' => 3,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('task.type', 'admin_vpn_update_info')
+            ->assertJsonPath('task.status', 'completed');
+
+        $this->actingAs($admin)
+            ->withHeaders($headers)
+            ->post(route('admin.vpn-accounts.transfer-owner', $account->id), [
+                'target_user_id' => $ownerB->id,
+                'notify_new_owner' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $account->refresh();
+        $this->assertSame($ownerB->id, (int) $account->user_id);
+
+        $this->actingAs($admin)
+            ->withHeaders($headers)
+            ->post(route('admin.vpn-accounts.notify-expiring', $account->id))
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 
     public function test_tasks_api_isolation_dismiss_and_stale_timeout(): void
