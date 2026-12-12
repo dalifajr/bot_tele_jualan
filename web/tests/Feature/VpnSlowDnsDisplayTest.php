@@ -132,6 +132,49 @@ class VpnSlowDnsDisplayTest extends TestCase
         $response->assertSee('53, 5300', false);
         $response->assertSee('HTTP Injector', false);
         $response->assertSee('DoH', false);
+        $response->assertDontSee('NS HC (HTTP Custom v8)', false);
+    }
+
+    public function test_order_show_renders_dual_ns_hc_row_when_ns_hc_domain_present(): void
+    {
+        $pubKey = '6ad74a28dda46795fbbd614a575e31b331234d0b23c6e99f45afc9e359df5e70';
+        [$user, $order] = $this->createSshOrderWithPayload([
+            'domain' => 'aws.dzulfikrialifajri.biz.id',
+            'ssh_info' => [
+                'host' => 'aws.dzulfikrialifajri.biz.id',
+                'username' => 'sshuser03',
+                'password' => 'pass1234',
+                'ports' => [
+                    'openssh' => 22,
+                    'ws_tls' => 443,
+                    'ws_ntls' => 80,
+                    'dropbear' => '109, 143',
+                    'udp_custom' => '1-65535',
+                    'slowdns' => '53, 5300',
+                ],
+                'slowdns' => [
+                    'active' => true,
+                    'ns_domain' => 'ns.dzulfikrialifajri.biz.id',
+                    'ns_hc_domain' => 'ns-hc.dzulfikrialifajri.biz.id',
+                    'public_key' => $pubKey,
+                    'ports' => '53, 5300',
+                ],
+                'ws_payload' => 'GET / HTTP/1.1[crlf]Host: aws.dzulfikrialifajri.biz.id[crlf]Upgrade: websocket[crlf][crlf]',
+            ],
+        ], '03');
+
+        $response = $this->actingAs($user)->get(route('orders.show', $order));
+
+        $response->assertStatus(200);
+        $response->assertSee('Konfigurasi SlowDNS (DNSTT + HC v8)', false);
+        $response->assertSee('DNSTT + HC', false);
+        $response->assertSee('NS Domain (HTTP Injector / DNSTT)', false);
+        $response->assertSee('ns.dzulfikrialifajri.biz.id', false);
+        $response->assertSee('NS HC (HTTP Custom v8)', false);
+        $response->assertSee('ns-hc.dzulfikrialifajri.biz.id', false);
+        $response->assertSee('Public Key (Bersama)', false);
+        $response->assertSee($pubKey, false);
+        $response->assertSee('HTTP Custom v8 (Mode SlowDNS', false);
     }
 
     public function test_order_show_hides_slowdns_card_when_ssh_payload_has_no_slowdns(): void

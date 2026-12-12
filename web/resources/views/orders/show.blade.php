@@ -394,9 +394,11 @@
                                         $sshHcTls = $sshPass !== '' ? "{$sshHost}:443@{$sshUser}:{$sshPass}" : "{$sshHost}:443@{$sshUser}";
                                         $slowDns = is_array($sshInfo['slowdns'] ?? null) ? $sshInfo['slowdns'] : [];
                                         $slowDnsNs = trim((string) ($slowDns['ns_domain'] ?? ''));
+                                        $slowDnsNsHc = trim((string) ($slowDns['ns_hc_domain'] ?? ''));
                                         $slowDnsPub = trim((string) ($slowDns['public_key'] ?? ''));
                                         $slowDnsPorts = trim((string) ($slowDns['ports'] ?? ($sshPorts['slowdns'] ?? '53, 5300'))) ?: '53, 5300';
                                         $hasSlowDns = $slowDnsNs !== '' && $slowDnsPub !== '';
+                                        $hasSlowDnsHc = $hasSlowDns && $slowDnsNsHc !== '';
                                         $sshPortItems = [
                                             'OpenSSH' => ($sshPorts['openssh'] ?? 22),
                                             'WS TLS' => ($sshPorts['ws_tls'] ?? 443),
@@ -452,26 +454,44 @@
                                     </div>
                                     @if($hasSlowDns)
                                     <div class="rounded-4 border overflow-hidden mb-3" style="background: var(--surface-container-low);">
-                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
-                                            <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>{{ __('Konfigurasi SlowDNS (DNSTT)') }}</span>
-                                            <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP {{ $slowDnsPorts }}</span>
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
+                                            <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>{{ $hasSlowDnsHc ? __('Konfigurasi SlowDNS (DNSTT + HC v8)') : __('Konfigurasi SlowDNS (DNSTT)') }}</span>
+                                            <div class="d-flex align-items-center gap-1">
+                                                @if($hasSlowDnsHc)
+                                                <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">DNSTT + HC</span>
+                                                @endif
+                                                <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP {{ $slowDnsPorts }}</span>
+                                            </div>
                                         </div>
                                         <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
                                             <div class="min-w-0">
-                                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('NS Domain (SlowDNS)') }}</div>
+                                                <div class="text-muted" style="font-size: 0.7rem;">{{ $hasSlowDnsHc ? __('NS Domain (HTTP Injector / DNSTT)') : __('NS Domain (SlowDNS)') }}</div>
                                                 <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsNs }}</div>
                                             </div>
                                             <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsNs)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
                                         </div>
+                                        @if($hasSlowDnsHc)
                                         <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
                                             <div class="min-w-0">
-                                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('Public Key (SlowDNS)') }}</div>
+                                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('NS HC (HTTP Custom v8)') }}</div>
+                                                <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsNsHc }}</div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsNsHc)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                        @endif
+                                        <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom">
+                                            <div class="min-w-0">
+                                                <div class="text-muted" style="font-size: 0.7rem;">{{ $hasSlowDnsHc ? __('Public Key (Bersama)') : __('Public Key (SlowDNS)') }}</div>
                                                 <div class="font-monospace fw-semibold text-body small text-break">{{ $slowDnsPub }}</div>
                                             </div>
                                             <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($slowDnsPub)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';"><i class="fas fa-copy"></i></button>
                                         </div>
                                         <div class="py-2 px-3 text-muted" style="font-size: 0.72rem; line-height: 1.45; background: var(--surface-container-lowest);">
-                                            <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __('Panduan Klien:') }}</strong> {{ __('Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan metode SSH WS (443/80), V2Ray, atau UDP Custom.') }}
+                                            @if($hasSlowDnsHc)
+                                                <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __('Panduan Klien:') }}</strong> {{ __('Gunakan NS Domain untuk HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH), atau gunakan NS HC untuk HTTP Custom v8 (Mode SlowDNS Automatic/TXT, Resolver DoH / DNS Operator) dengan Public Key yang sama.') }}
+                                            @else
+                                                <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __('Panduan Klien:') }}</strong> {{ __('Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan metode SSH WS (443/80), V2Ray, atau UDP Custom.') }}
+                                            @endif
                                         </div>
                                     </div>
                                     @endif

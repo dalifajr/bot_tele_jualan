@@ -2503,6 +2503,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const slowDnsObj = (sshInfo.slowdns && typeof sshInfo.slowdns === 'object') ? sshInfo.slowdns : {};
         const slowDnsNs = String(slowDnsObj.ns_domain || matchLine('SlowDNS\\s+NS') || '').trim();
+        const slowDnsNsHc = String(slowDnsObj.ns_hc_domain || matchLine('SlowDNS\\s+NS\\s+HC') || '').trim();
         const slowDnsPub = String(slowDnsObj.public_key || matchLine('SlowDNS\\s+PubKey') || '').trim();
         const slowDnsPorts = String(slowDnsObj.ports || portsObj.slowdns || matchLine('SlowDNS\\s+Port') || '53, 5300').trim();
         const hasSlowDns = Boolean(slowDnsNs && slowDnsPub);
@@ -2525,7 +2526,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ipLimit: (payload && payload.ip_limit) ? (payload.ip_limit + ' IP') : (matchLine('IP\\s+Limit') || ''),
             expiredAt: (payload && payload.expired_at) || matchLine('Expired') || '',
             ports,
-            slowDns: hasSlowDns ? { nsDomain: slowDnsNs, publicKey: slowDnsPub, ports: slowDnsPorts } : null,
+            slowDns: hasSlowDns ? { nsDomain: slowDnsNs, nsHcDomain: slowDnsNsHc, publicKey: slowDnsPub, ports: slowDnsPorts } : null,
             wsPayload,
         };
     }
@@ -2578,14 +2579,20 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             ${d.slowDns ? `
             <div class="rounded-4 border overflow-hidden mb-3" style="background: var(--surface-container-low);">
-                <div class="d-flex align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
-                    <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>{{ __("Konfigurasi SlowDNS (DNSTT)") }}</span>
-                    <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP ${escHtml(d.slowDns.ports)}</span>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 border-bottom" style="background: var(--surface-container-lowest);">
+                    <span class="small fw-bold text-primary"><i class="fas fa-satellite-dish me-1"></i>${d.slowDns.nsHcDomain ? '{{ __("Konfigurasi SlowDNS (DNSTT + HC v8)") }}' : '{{ __("Konfigurasi SlowDNS (DNSTT)") }}'}</span>
+                    <div class="d-flex align-items-center gap-1">
+                        ${d.slowDns.nsHcDomain ? '<span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">DNSTT + HC</span>' : ''}
+                        <span class="badge bg-info-subtle text-info rounded-pill px-2 py-0.5 font-monospace" style="font-size: 0.7rem;">UDP ${escHtml(d.slowDns.ports)}</span>
+                    </div>
                 </div>
-                ${credRow('{{ __("SlowDNS (NS Domain)") }}', d.slowDns.nsDomain)}
-                ${credRow('{{ __("SlowDNS Public Key") }}', d.slowDns.publicKey)}
+                ${credRow(d.slowDns.nsHcDomain ? '{{ __("NS Domain (HTTP Injector / DNSTT)") }}' : '{{ __("SlowDNS (NS Domain)") }}', d.slowDns.nsDomain)}
+                ${d.slowDns.nsHcDomain ? credRow('{{ __("NS HC (HTTP Custom v8)") }}', d.slowDns.nsHcDomain) : ''}
+                ${credRow(d.slowDns.nsHcDomain ? '{{ __("Public Key (Bersama)") }}' : '{{ __("SlowDNS Public Key") }}', d.slowDns.publicKey)}
                 <div class="py-2 px-3 text-muted" style="font-size: 0.72rem; line-height: 1.45; background: var(--surface-container-lowest);">
-                    <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __("Panduan Klien:") }}</strong> {{ __("Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan SSH WS (443/80), V2Ray, atau UDP Custom.") }}
+                    <i class="fas fa-circle-info text-primary me-1"></i><strong>{{ __("Panduan Klien:") }}</strong> ${d.slowDns.nsHcDomain
+                        ? '{{ __("Gunakan NS Domain untuk HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH), atau gunakan NS HC untuk HTTP Custom v8 (Mode SlowDNS Automatic/TXT, Resolver DoH / DNS Operator) dengan Public Key yang sama.") }}'
+                        : '{{ __("Gunakan HTTP Injector, Dark Tunnel, atau NPV Tunnel (Mode DNSTT → SSH, Resolver Google/Cloudflare DoH atau DNS Operator). Untuk HTTP Custom v8, gunakan SSH WS (443/80), V2Ray, atau UDP Custom.") }}'}
                 </div>
             </div>` : ''}
             ${d.wsPayload ? `
