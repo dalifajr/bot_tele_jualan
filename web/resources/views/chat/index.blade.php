@@ -240,12 +240,12 @@
     }
 
     @media (max-width: 767.98px) {
+        /* Smartphone already supports swipe-to-reply, so hide inline reply button for a cleaner chat canvas */
         .chat-reply-trigger {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            opacity: 0.92;
-            background: var(--surface-container, rgba(127, 127, 127, 0.12));
+            display: none !important;
+        }
+        .chat-bubble {
+            max-width: 84%;
         }
     }
 

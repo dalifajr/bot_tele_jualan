@@ -3,12 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\BackgroundTask;
+use App\Models\BroadcastJob;
+use App\Models\ChatMessage;
+use App\Models\ComplaintCase;
+use App\Models\Order;
 use App\Models\PanelLicense;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\VpnAccount;
 use App\Models\VpnServer;
+use App\Notifications\NewChatMessageNotification;
 use App\Services\BackgroundTaskService;
+use App\Services\BroadcastDeliveryService;
 use App\Services\PanelLicense\PanelLicenseService;
 use App\Services\VpnService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -378,5 +384,156 @@ class BackgroundTaskHubTest extends TestCase
         $task->refresh();
         $this->assertSame(BackgroundTask::STATUS_COMPLETED, $task->status);
         $this->assertSame(100, (int) $task->progress);
+    }
+
+    public function test_live_notification_pulse_returns_fresh_badges_and_isolates_users(): void
+    {
+        $admin = $this->createUser('admin', 'pulseadm');
+        $customer = $this->createUser('customer', 'pulsecust');
+        $other = $this->createUser('customer', 'pulseother');
+
+        // Create unread chat message to admin + Laravel notification
+        ChatMessage::create([
+            'sender_id' => $customer->id,
+            'receiver_id' => $admin->id,
+            'message' => 'Halo admin, cek pesanan saya',
+            'is_read' => false,
+        ]);
+        $admin->notify(new NewChatMessageNotification('Halo admin, cek pesanan saya', $customer->full_name, $customer->id));
+
+        Order::create([
+            'order_ref' => 'ORD-PULSE-001',
+            'customer_id' => $customer->id,
+            'subtotal' => 10000,
+            'discount_amount' => 0,
+            'unique_code' => 123,
+            'total_amount' => 10123,
+            'status' => 'pending_payment',
+        ]);
+
+        // Admin receives exact live pulse counts + formatted notification
+        $adminRes = $this->actingAs($admin)->getJson(route('notifications.live-pulse'));
+        $adminRes->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('badges.unreadChatsCount', 1)
+            ->assertJsonPath('badges.adminOrdersCount', 1)
+            ->assertJsonPath('notifications.0.type', 'pesan_baru')
+            ->assertJsonPath('notifications.0.contact_id', $customer->id);
+        $this->assertNotEmpty($adminRes->json('latest_id'));
+
+        // Customer 'other' receives ZERO unread notifications and ZERO admin badge leakage
+        $otherRes = $this->actingAs($other)->getJson(route('notifications.live-pulse'));
+        $otherRes->assertOk()
+            ->assertJsonPath('unread_count', 0)
+            ->assertJsonPath('badges.unreadChatsCount', 0)
+            ->assertJsonPath('badges.adminOrdersCount', 0)
+            ->assertJsonPath('badges.adminComplaintsCount', 0)
+            ->assertJsonCount(0, 'notifications');
+    }
+
+    public function test_layout_renders_live_badge_anchors_pulse_config_and_flash_meta(): void
+    {
+        $admin = $this->createUser('admin', 'anchors');
+
+        $res = $this->actingAs($admin)
+            ->withSession(['success' => 'Data berhasil disimpan tanpa reload!'])
+            ->get(route('notifications.index'));
+
+        $res->assertOk();
+        $res->assertSee('data-m3-nav-badge="unreadChatsCount"', false);
+        $res->assertSee('data-m3-nav-badge="adminOrdersCount"', false);
+        $res->assertSee('data-m3-nav-badge="adminComplaintsCount"', false);
+        $res->assertSee('data-m3-nav-badge="pendingPayoutsCount"', false);
+        $res->assertSee('livePulseUrl', false);
+        $res->assertSee('initialNotifIds', false);
+        $res->assertSee('name="m3-flash-success"', false);
+        $res->assertSee('Data berhasil disimpan tanpa reload!', false);
+    }
+
+    public function test_broadcast_progress_tracks_in_background_task_hub_on_deliver_and_cancel(): void
+    {
+        config(['telegram.bot_token' => 'test-bot-token-123']);
+
+        $admin = $this->createUser('admin', 'bcadm');
+        $cust1 = $this->createUser('customer', 'bccust1');
+        $cust1->forceFill(['telegram_id' => '1110001'])->save();
+        $cust2 = $this->createUser('customer', 'bccust2');
+        $cust2->forceFill(['telegram_id' => '1110002'])->save();
+
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]], 200),
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        // 1. Create pending BroadcastJob + register BackgroundTask via service (mirrors startBroadcast)
+        $job = BroadcastJob::create([
+            'message' => 'Promo Akhir Pekan!',
+            'total_targets' => 2,
+            'web_target_count' => 3,
+            'sent_count' => 0,
+            'failed_count' => 0,
+            'status' => 'pending',
+            'admin_id' => $admin->id,
+            'is_read' => false,
+            'enable_read_button' => false,
+        ]);
+
+        $taskSvc = app(BackgroundTaskService::class);
+        $bgTask = $taskSvc->start(
+            $admin->id,
+            'broadcast_send',
+            'Mengirim Broadcast (2 penerima)',
+            'Memulai pengiriman...',
+            route('admin.broadcast.index'),
+            'Lihat Broadcast',
+            ['broadcast_job_id' => $job->id, 'total_targets' => 2],
+            2
+        );
+        $this->assertNotNull($bgTask);
+
+        // Active tasks API reconciles running broadcast task cleanly
+        $this->actingAs($admin)->getJson(route('tasks.active'))
+            ->assertOk()
+            ->assertJsonPath('active_count', 1)
+            ->assertJsonPath('tasks.0.type', 'broadcast_send');
+
+        // 2. Deliver broadcast -> task completes at 100%
+        $delivery = app(BroadcastDeliveryService::class)->deliver((int) $job->id);
+        $this->assertSame('success', $delivery['status']);
+        $this->assertSame(2, $delivery['sent']);
+
+        $bgTask->refresh();
+        $this->assertSame(BackgroundTask::STATUS_COMPLETED, $bgTask->status);
+        $this->assertSame(100, (int) $bgTask->progress);
+
+        // 3. Cancel active broadcast -> task transitions immediately to failed
+        $job2 = BroadcastJob::create([
+            'message' => 'Broadcast Dibatalkan',
+            'total_targets' => 10,
+            'sent_count' => 3,
+            'failed_count' => 0,
+            'status' => 'processing',
+            'admin_id' => $admin->id,
+            'is_read' => false,
+            'enable_read_button' => false,
+        ]);
+        $bgTask2 = $taskSvc->start(
+            $admin->id,
+            'broadcast_send',
+            'Mengirim Broadcast (10 penerima)',
+            'Terkirim 3/10...',
+            route('admin.broadcast.index'),
+            'Lihat Broadcast',
+            ['broadcast_job_id' => $job2->id, 'total_targets' => 10],
+            30
+        );
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.broadcast.cancel', $job2->id))
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $bgTask2->refresh();
+        $this->assertSame(BackgroundTask::STATUS_FAILED, $bgTask2->status);
     }
 }

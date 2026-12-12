@@ -73,6 +73,7 @@
 </div>
 
 {{-- Coupons Table --}}
+<div data-m3-island="admin-coupons-list">
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
     <div class="card-body p-0">
         {{-- Desktop Table View --}}
@@ -190,7 +191,7 @@
                                     data-bs-target="#editCouponModal-{{ $coupon->id }}">
                                 <i class="fas fa-edit"></i> {{ __('Edit') }}
                             </button>
-                            <form action="{{ route('admin.coupons.destroy', $coupon->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Hapus kupon ini?') }}');">
+                            <form action="{{ route('admin.coupons.destroy', $coupon->id) }}" method="POST" class="d-inline no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Kupon') }}" onsubmit="confirmAction(event, '{{ __('Hapus kupon ini?') }}');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">
@@ -295,7 +296,7 @@
                                         data-bs-target="#editCouponModal-{{ $coupon->id }}">
                                     <i class="fas fa-edit"></i><span>{{ __('Edit Kupon') }}</span>
                                 </button>
-                                <form action="{{ route('admin.coupons.destroy', $coupon->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Hapus kupon ini?') }}');">
+                                <form action="{{ route('admin.coupons.destroy', $coupon->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Kupon') }}" onsubmit="confirmAction(event, '{{ __('Hapus kupon ini?') }}');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-3" title="{{ __('Hapus') }}">
@@ -319,6 +320,7 @@
 {{-- Pagination --}}
 <div class="d-flex justify-content-center">
     {{ $coupons->links() }}
+</div>
 </div>
 @endsection
 
@@ -478,6 +480,7 @@
 </div>
 
 {{-- Edit Coupon Modals --}}
+<div data-m3-island="admin-coupons-modals">
 @foreach($coupons as $coupon)
 <div class="modal fade" id="editCouponModal-{{ $coupon->id }}" tabindex="-1" aria-labelledby="editCouponModalLabel-{{ $coupon->id }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
@@ -636,6 +639,7 @@
     </div>
 </div>
 @endforeach
+</div>
 @endpush
 
 @push('scripts')

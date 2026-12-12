@@ -2990,6 +2990,31 @@ class AdminController extends Controller
             'cta_open_mode' => $ctaOpenMode,
         ]);
 
+        // Register Broadcast progress in M3 Notification Task Hub
+        $bgTask = null;
+        try {
+            $adminId = (int) \Illuminate\Support\Facades\Auth::id();
+            if ($adminId > 0) {
+                $bgTask = app(\App\Services\BackgroundTaskService::class)->start(
+                    $adminId,
+                    'broadcast_send',
+                    __('Mengirim Broadcast (:total penerima)', ['total' => (int) $job->total_targets]),
+                    __('Memulai pengiriman broadcast ke :total pelanggan...', ['total' => (int) $job->total_targets]),
+                    route('admin.broadcast.index'),
+                    __('Lihat Broadcast'),
+                    [
+                        'broadcast_job_id' => (int) $job->id,
+                        'total_targets' => (int) $job->total_targets,
+                        'sent_count' => 0,
+                        'failed_count' => 0,
+                    ],
+                    2
+                );
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal mendaftarkan BackgroundTask broadcast: ' . $e->getMessage());
+        }
+
         // Send Website Announcement Notification to all registered users
         try {
             if ($allUsers->isNotEmpty()) {
@@ -3045,7 +3070,8 @@ class AdminController extends Controller
         return response()->json([
             'status' => 'success',
             'job_id' => $job->id,
-            'total' => $job->total_targets
+            'total' => $job->total_targets,
+            'task' => $bgTask?->toApiArray(),
         ]);
     }
 
@@ -3367,6 +3393,24 @@ class AdminController extends Controller
 
         if (in_array($job->status, ['pending', 'processing'])) {
             $job->update(['status' => 'failed']);
+
+            try {
+                $taskSvc = app(\App\Services\BackgroundTaskService::class);
+                $bgTask = $taskSvc->findByBroadcastJob((int) $job->id);
+                if ($bgTask && $bgTask->status === \App\Models\BackgroundTask::STATUS_RUNNING) {
+                    $taskSvc->fail(
+                        $bgTask,
+                        __('Broadcast dihentikan admin (:sent/:total terkirim, :failed gagal).', [
+                            'sent' => (int) $job->sent_count,
+                            'total' => (int) $job->total_targets,
+                            'failed' => (int) $job->failed_count,
+                        ])
+                    );
+                }
+            } catch (\Throwable) {
+                // Non-critical task ledger sync
+            }
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Broadcast berhasil dihentikan.'

@@ -208,7 +208,7 @@
 </div>
 
 {{-- Google Cloud Logs Explorer: Integrated Filter Bar + Data Table Card --}}
-<div class="card overflow-hidden">
+<div class="card overflow-hidden" data-m3-island="admin-audit-logs-table">
     <div class="sd-dashboard-filter-bar p-3">
         <form action="{{ route('admin.audit-logs.index') }}" method="GET" class="row g-2 align-items-end w-100 m-0">
             <div class="col-lg-3 col-md-6">

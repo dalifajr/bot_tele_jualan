@@ -223,7 +223,14 @@ function initSidebar() {
 
     let sheetAnimTimer = null;
 
+    const setSheetHeight = (px) => {
+        sidebar.style.setProperty('height', px + 'px', 'important');
+        sidebar.style.setProperty('max-height', px + 'px', 'important');
+    };
+
     const applySheetState = (state, animate = true) => {
+        const prevState = sheetState;
+        const wasClosed = prevState === 'closed' || !sidebar.classList.contains('show');
         sheetState = state;
         sidebar.classList.remove('is-dragging');
         if (sheetAnimTimer) {
@@ -231,24 +238,21 @@ function initSidebar() {
             sheetAnimTimer = null;
         }
 
-        if (animate) {
-            sidebar.classList.add('is-animating');
-            const curve = state === 'closed'
-                ? '200ms cubic-bezier(0.3, 0, 0.8, 0.15)'
-                : '300ms cubic-bezier(0.05, 0.7, 0.1, 1)';
-            sidebar.style.transition = `transform ${curve}, height ${curve}`;
-            if (overlay) overlay.style.transition = `opacity ${state === 'closed' ? '180ms' : '240ms'} cubic-bezier(0.2, 0, 0, 1)`;
-            sheetAnimTimer = setTimeout(() => {
-                sidebar.classList.remove('is-animating');
-            }, 340);
-        } else {
-            sidebar.classList.remove('is-animating');
-            sidebar.style.transition = 'none';
-            if (overlay) overlay.style.transition = 'none';
-        }
-
         if (state === 'closed') {
-            sidebar.style.transform = 'translateY(105%)';
+            if (animate) {
+                sidebar.classList.add('is-animating');
+                sidebar.style.transition = 'transform 220ms cubic-bezier(0.3, 0, 0.8, 0.15), height 220ms cubic-bezier(0.3, 0, 0.8, 0.15)';
+                if (overlay) overlay.style.transition = 'opacity 190ms cubic-bezier(0.2, 0, 0, 1)';
+                sheetAnimTimer = setTimeout(() => {
+                    sidebar.classList.remove('is-animating');
+                }, 260);
+            } else {
+                sidebar.classList.remove('is-animating');
+                sidebar.style.transition = 'none';
+                if (overlay) overlay.style.transition = 'none';
+            }
+
+            sidebar.style.transform = 'translate3d(0, 105%, 0)';
             sidebar.classList.remove('show');
             if (overlay) {
                 overlay.style.opacity = '0';
@@ -256,40 +260,75 @@ function initSidebar() {
                     if (sheetState === 'closed') {
                         overlay.classList.remove('show');
                         overlay.style.opacity = '';
+                        overlay.style.transition = '';
                     }
-                }, 300);
+                }, 220);
             }
             document.body.classList.remove('sidebar-open');
             if (bottomNavToggle) bottomNavToggle.classList.remove('active');
-        } else if (state === 'normal') {
-            const h = getNormalHeight();
-            sidebar.style.visibility = '';
-            sidebar.style.height = h + 'px';
-            sidebar.style.maxHeight = h + 'px';
-            sidebar.style.transform = 'translateY(0)';
-            sidebar.classList.add('show');
-            if (overlay) {
-                overlay.style.visibility = '';
-                overlay.classList.add('show');
-                overlay.style.opacity = '1';
-            }
-            document.body.classList.add('sidebar-open');
-            if (bottomNavToggle) bottomNavToggle.classList.add('active');
-        } else if (state === 'expanded') {
-            const h = getExpandedHeight();
-            sidebar.style.visibility = '';
-            sidebar.style.height = h + 'px';
-            sidebar.style.maxHeight = h + 'px';
-            sidebar.style.transform = 'translateY(0)';
-            sidebar.classList.add('show');
-            if (overlay) {
-                overlay.style.visibility = '';
-                overlay.classList.add('show');
-                overlay.style.opacity = '1';
-            }
-            document.body.classList.add('sidebar-open');
-            if (bottomNavToggle) bottomNavToggle.classList.add('active');
+            return;
         }
+
+        const h = state === 'expanded' ? getExpandedHeight() : getNormalHeight();
+
+        // Commit initial offscreen start frame before opening so browser never skips enter animation
+        if (animate && wasClosed) {
+            sidebar.style.transition = 'none';
+            sidebar.style.visibility = 'visible';
+            setSheetHeight(h);
+            sidebar.style.transform = 'translate3d(0, 105%, 0)';
+            sidebar.classList.add('show');
+
+            if (overlay) {
+                overlay.style.transition = 'none';
+                overlay.style.visibility = 'visible';
+                overlay.style.opacity = '0';
+                overlay.classList.add('show');
+            }
+
+            // Force layout commit for both drawer & scrim
+            void sidebar.offsetHeight;
+            if (overlay) void overlay.offsetHeight;
+
+            sidebar.classList.add('is-animating');
+            sidebar.style.transition = 'transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1), height 300ms cubic-bezier(0.05, 0.7, 0.1, 1)';
+            sidebar.style.transform = 'translate3d(0, 0, 0)';
+
+            if (overlay) {
+                overlay.style.transition = 'opacity 240ms cubic-bezier(0.2, 0, 0, 1)';
+                overlay.style.opacity = '1';
+            }
+
+            sheetAnimTimer = setTimeout(() => {
+                sidebar.classList.remove('is-animating');
+            }, 340);
+        } else {
+            if (animate) {
+                sidebar.classList.add('is-animating');
+                sidebar.style.transition = 'transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1), height 300ms cubic-bezier(0.05, 0.7, 0.1, 1)';
+                if (overlay) overlay.style.transition = 'opacity 240ms cubic-bezier(0.2, 0, 0, 1)';
+                sheetAnimTimer = setTimeout(() => {
+                    sidebar.classList.remove('is-animating');
+                }, 340);
+            } else {
+                sidebar.classList.remove('is-animating');
+                sidebar.style.transition = 'none';
+                if (overlay) overlay.style.transition = 'none';
+            }
+
+            sidebar.style.visibility = 'visible';
+            setSheetHeight(h);
+            sidebar.style.transform = 'translate3d(0, 0, 0)';
+            sidebar.classList.add('show');
+            if (overlay) {
+                overlay.style.visibility = 'visible';
+                overlay.classList.add('show');
+                overlay.style.opacity = '1';
+            }
+        }
+
+        document.body.classList.add('sidebar-open');
+        if (bottomNavToggle) bottomNavToggle.classList.add('active');
     };
 
     const closeMobileSheet = () => applySheetState('closed', true);
@@ -425,23 +464,20 @@ function initSidebar() {
                 const pullUp = -deltaY;
                 const targetH = startHeight + pullUp;
                 if (targetH <= expandedH) {
-                    sidebar.style.height = targetH + 'px';
-                    sidebar.style.maxHeight = targetH + 'px';
-                    sidebar.style.transform = 'translateY(0)';
+                    setSheetHeight(targetH);
+                    sidebar.style.transform = 'translate3d(0, 0, 0)';
                 } else {
                     // Rubber band overscroll ke atas
                     const overflow = targetH - expandedH;
                     const damped = overflow * 0.22;
-                    sidebar.style.height = expandedH + 'px';
-                    sidebar.style.maxHeight = expandedH + 'px';
-                    sidebar.style.transform = `translateY(-${damped}px)`;
+                    setSheetHeight(expandedH);
+                    sidebar.style.transform = `translate3d(0, -${damped}px, 0)`;
                 }
                 if (overlay) overlay.style.opacity = '1';
             } else {
                 // GESER TURUN (Menuju ditutup secara realtime)
-                sidebar.style.height = startHeight + 'px';
-                sidebar.style.maxHeight = startHeight + 'px';
-                sidebar.style.transform = `translateY(${deltaY}px)`;
+                setSheetHeight(startHeight);
+                sidebar.style.transform = `translate3d(0, ${deltaY}px, 0)`;
 
                 const progress = Math.max(0, 1 - (deltaY / (startHeight * 0.75)));
                 if (overlay) overlay.style.opacity = progress.toString();
@@ -450,9 +486,8 @@ function initSidebar() {
             if (deltaY < 0) {
                 // Di posisi expanded, geser naik -> rubber band
                 const damped = Math.abs(deltaY) * 0.22;
-                sidebar.style.height = startHeight + 'px';
-                sidebar.style.maxHeight = startHeight + 'px';
-                sidebar.style.transform = `translateY(-${damped}px)`;
+                setSheetHeight(startHeight);
+                sidebar.style.transform = `translate3d(0, -${damped}px, 0)`;
                 if (overlay) overlay.style.opacity = '1';
             } else {
                 // GESER TURUN dari Expanded
@@ -460,16 +495,14 @@ function initSidebar() {
                 const targetH = startHeight - pullDown;
                 if (targetH >= normalH) {
                     // Bergerak turun menuju normal secara realtime
-                    sidebar.style.height = targetH + 'px';
-                    sidebar.style.maxHeight = targetH + 'px';
-                    sidebar.style.transform = 'translateY(0)';
+                    setSheetHeight(targetH);
+                    sidebar.style.transform = 'translate3d(0, 0, 0)';
                     if (overlay) overlay.style.opacity = '1';
                 } else {
                     // Ditarik lebih jauh dari normal menuju penutupan
-                    sidebar.style.height = normalH + 'px';
-                    sidebar.style.maxHeight = normalH + 'px';
+                    setSheetHeight(normalH);
                     const offsetDown = pullDown - (startHeight - normalH);
-                    sidebar.style.transform = `translateY(${offsetDown}px)`;
+                    sidebar.style.transform = `translate3d(0, ${offsetDown}px, 0)`;
                     const progress = Math.max(0, 1 - (offsetDown / (normalH * 0.75)));
                     if (overlay) overlay.style.opacity = progress.toString();
                 }
@@ -882,10 +915,13 @@ function initPageLoader() {
     // Hide loader immediately on DOMContentLoaded
     hideLoader();
 
-    // Show delayed loader overlay on slow navigations (skip downloads, modals, tabs, and prevented clicks)
+    // Show delayed loader overlay on slow navigations (skip downloads, modals, tabs, soft pagination, and prevented clicks)
     document.querySelectorAll('a[href]:not([target="_blank"]):not([href^="#"]):not([href^="javascript"]):not([download]):not([data-bs-toggle]):not([data-guest-modal]):not([data-confirm]):not(.no-loader)').forEach(link => {
         link.addEventListener('click', (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+            if (link.closest('[data-m3-island]') && (link.classList.contains('page-link') || link.closest('.pagination'))) {
+                return;
+            }
             const href = link.getAttribute('href') || '';
             if (/(\/export|\/download|report-pdf|export-csv|export-pdf|export-unsold)/i.test(href)) {
                 return;
@@ -897,11 +933,11 @@ function initPageLoader() {
         });
     });
 
-    // Show loader on form submit (skip export/download, background-task, or prevented forms)
-    document.querySelectorAll('form:not(.no-loader):not([data-bg-task="true"])').forEach(form => {
+    // Show loader on form submit (skip export/download, background-task, soft-form, or prevented forms)
+    document.querySelectorAll('form:not(.no-loader):not([data-bg-task="true"]):not([data-m3-soft-form="true"])').forEach(form => {
         form.addEventListener('submit', (e) => {
             if (e.defaultPrevented) return;
-            if (form.dataset.bgTask === 'true') return;
+            if (form.dataset.bgTask === 'true' || form.dataset.m3SoftForm === 'true') return;
             const action = form.getAttribute('action') || '';
             if (/(\/export|\/download|report-pdf|export-csv|export-pdf)/i.test(action)) {
                 return;
@@ -989,6 +1025,10 @@ function initSweetAlertConfirms() {
                 const targetForm = el.tagName === 'FORM' ? el : el.closest('form');
                 if (targetForm && targetForm.dataset.bgTask === 'true' && window.M3TaskHub && typeof window.M3TaskHub.submitForm === 'function') {
                     window.M3TaskHub.submitForm(targetForm);
+                    return;
+                }
+                if (targetForm && targetForm.dataset.m3SoftForm === 'true' && window.M3TaskHub && typeof window.M3TaskHub.submitSoftForm === 'function') {
+                    window.M3TaskHub.submitSoftForm(targetForm);
                     return;
                 }
                 if (typeof window.scheduleM3PageLoader === 'function') {

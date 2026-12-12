@@ -114,7 +114,7 @@
     </div>
 </div>
 
-<div id="ordersContentWrapper">
+<div id="ordersContentWrapper" data-m3-island="orders-list">
 @if($orders->count() > 0)
     {{-- Flat Material 3 Expressive Order Cards Stack --}}
     <div class="d-flex flex-column gap-3.5 mb-4">
@@ -263,7 +263,7 @@
                 {{-- Action Buttons --}}
                 <div class="d-flex align-items-center gap-2 ms-auto" onclick="event.stopPropagation();">
                     @if($order->status === 'pending_payment')
-                        <form action="{{ route('orders.cancel', $order->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin membatalkan pesanan ini?') }}');">
+                        <form action="{{ route('orders.cancel', $order->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Batalkan Pesanan') }}" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin membatalkan pesanan ini?') }}');">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1.5 fw-semibold" style="font-size: 0.82rem;">
                                 <i class="fas fa-times me-1"></i>{{ __('Batal') }}

@@ -16,7 +16,7 @@
             </a>
         </div>
 
-        <div class="card overflow-hidden" style="border-radius: var(--radius-lg, 20px);">
+        <div class="card overflow-hidden" data-m3-island="profile-logins-table" style="border-radius: var(--radius-lg, 20px);">
             <div class="card-body p-0">
                 @if($loginLogs->count() > 0)
                 {{-- Desktop Table View --}}

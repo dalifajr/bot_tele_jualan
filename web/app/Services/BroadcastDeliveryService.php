@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BackgroundTask;
 use App\Models\BroadcastFailure;
 use App\Models\BroadcastJob;
 use App\Models\User;
@@ -14,6 +15,11 @@ class BroadcastDeliveryService
     public function __construct(
         protected BroadcastReadAnalyticsService $analytics
     ) {
+    }
+
+    protected function taskService(): BackgroundTaskService
+    {
+        return app(BackgroundTaskService::class);
     }
 
     /**
@@ -35,13 +41,21 @@ class BroadcastDeliveryService
             return ['status' => 'already_started'];
         }
 
+        $taskService = $this->taskService();
+        $bgTask = $taskService->findByBroadcastJob($jobId, $job->admin_id ? (int) $job->admin_id : null);
+
         $targets = User::whereNotNull('telegram_id')
             ->where('role', 'customer')
             ->get(['id', 'telegram_id', 'full_name', 'username']);
 
+        $totalTargets = max((int) $job->total_targets, $targets->count());
+
         $token = config('telegram.bot_token');
         if (!$token) {
             BroadcastJob::where('id', $jobId)->update(['status' => 'failed']);
+            if ($bgTask) {
+                $taskService->fail($bgTask, __('Pengiriman broadcast gagal: Bot Token Telegram belum dikonfigurasi.'));
+            }
             return ['status' => 'failed', 'reason' => 'no_token'];
         }
 
@@ -68,11 +82,29 @@ class BroadcastDeliveryService
                 }
             }
 
-            if (($success + $failed) % 5 === 0) {
+            $processed = $success + $failed;
+            if ($processed % 5 === 0 || $processed === 1) {
                 BroadcastJob::where('id', $jobId)->update([
                     'sent_count' => $success,
                     'failed_count' => $failed,
                 ]);
+                if ($bgTask) {
+                    $pct = BackgroundTaskService::computeBroadcastProgress($success, $failed, $totalTargets);
+                    $bgTask = $taskService->updateProgress(
+                        $bgTask,
+                        $pct,
+                        __('Terkirim :sent/:total penerima (gagal: :failed)', [
+                            'sent' => $success,
+                            'total' => $totalTargets,
+                            'failed' => $failed,
+                        ]),
+                        [
+                            'sent_count' => $success,
+                            'failed_count' => $failed,
+                            'total_targets' => $totalTargets,
+                        ]
+                    );
+                }
             }
 
             usleep(25000);
@@ -86,6 +118,40 @@ class BroadcastDeliveryService
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
+            if ($bgTask) {
+                $taskService->complete(
+                    $bgTask,
+                    __('Broadcast selesai: :sent/:total terkirim (:failed gagal).', [
+                        'sent' => $success,
+                        'total' => $totalTargets,
+                        'failed' => $failed,
+                    ]),
+                    route('admin.broadcast.index'),
+                    __('Lihat Broadcast'),
+                    [
+                        'sent_count' => $success,
+                        'failed_count' => $failed,
+                        'total_targets' => $totalTargets,
+                    ]
+                );
+            }
+        } elseif ($bgTask) {
+            $freshTask = $bgTask->fresh();
+            if ($freshTask && $freshTask->status === BackgroundTask::STATUS_RUNNING) {
+                $taskService->fail(
+                    $freshTask,
+                    __('Broadcast dihentikan (:sent/:total terkirim, :failed gagal).', [
+                        'sent' => $success,
+                        'total' => $totalTargets,
+                        'failed' => $failed,
+                    ]),
+                    [
+                        'sent_count' => $success,
+                        'failed_count' => $failed,
+                        'total_targets' => $totalTargets,
+                    ]
+                );
+            }
         }
 
         return [

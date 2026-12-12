@@ -11,7 +11,7 @@
 @endsection
 
 @section('content')
-<div class="row g-3 g-lg-4 has-mobile-action-bar">
+<div class="row g-3 g-lg-4 has-mobile-action-bar" data-m3-island="cart-content">
     <div class="col-lg-8">
         <div class="card mb-4">
             <div class="card-body p-3 p-md-4">
@@ -94,7 +94,7 @@
                                     </div>
                                     @endif
                                     <div class="mt-1">
-                                        <form action="{{ route('cart.remove', $item->id) }}" method="POST" class="d-inline m-0" onsubmit="confirmAction(event, '{{ __('Hapus produk ini dari keranjang?') }}');">
+                                        <form action="{{ route('cart.remove', $item->id) }}" method="POST" class="d-inline m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Keranjang Belanja') }}" onsubmit="confirmAction(event, '{{ __('Hapus produk ini dari keranjang?') }}');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-link text-danger text-decoration-none p-0 small" style="font-size: 0.8rem;">
@@ -163,7 +163,7 @@
                                     </button>
                                 </div>
                                 @endif
-                                <form action="{{ route('cart.remove', $item->id) }}" method="POST" class="d-inline m-0" onsubmit="confirmAction(event, '{{ __('Hapus produk ini?') }}');">
+                                <form action="{{ route('cart.remove', $item->id) }}" method="POST" class="d-inline m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Keranjang Belanja') }}" onsubmit="confirmAction(event, '{{ __('Hapus produk ini?') }}');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-light text-danger rounded-circle p-2" title="{{ __('Hapus') }}">

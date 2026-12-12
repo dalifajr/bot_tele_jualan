@@ -201,6 +201,12 @@
     </script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="server-time" content="{{ time() }}">
+    @if(session('success'))
+        <meta name="m3-flash-success" content="{{ e((string) session('success')) }}">
+    @endif
+    @if(session('error'))
+        <meta name="m3-flash-error" content="{{ e((string) session('error')) }}">
+    @endif
     <title>@yield('title', __('Dashboard')) — {{ config('app.name', 'Dzulfikrialifajri Store') }}</title>
     <meta name="description" content="@yield('meta_description', __('Platform jual beli produk digital terpercaya'))">
 
@@ -828,6 +834,10 @@
                         window.M3TaskHub.submitForm(form);
                         return;
                     }
+                    if (form && form.tagName === 'FORM' && form.dataset.m3SoftForm === 'true' && window.M3TaskHub && typeof window.M3TaskHub.submitSoftForm === 'function') {
+                        window.M3TaskHub.submitSoftForm(form);
+                        return;
+                    }
                     if (typeof window.scheduleM3PageLoader === 'function') {
                         window.scheduleM3PageLoader(320);
                     }
@@ -1144,7 +1154,7 @@
                             <div class="m3-notif-icon is-success mb-2">
                                 <i class="fas fa-check"></i>
                             </div>
-                            <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                            <div class="m3-notif-empty-title fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
                             <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
                         </div>
                         @endif
@@ -1390,16 +1400,12 @@
                         <a href="{{ route('customer.complaints.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('kelola komplain') }}" @endguest class="menu-item {{ request()->routeIs('customer.complaints.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-headset text-warning"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
-                            @if($customerComplaintsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $customerComplaintsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $customerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="customerComplaintsCount" style="font-size: 0.7rem;" @if($customerComplaintsCount <= 0) hidden @endif>{{ $customerComplaintsCount }}</span>
                         </a>
                         <a href="{{ route('chat.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pusat chat') }}" @endguest class="menu-item {{ request()->routeIs('chat.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-comments text-info"></i></div>
                             <span class="menu-label-text">{{ __('Pusat Chat') }}</span>
-                            @if($unreadChatsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $unreadChatsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $unreadChatsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="unreadChatsCount" style="font-size: 0.7rem;" @if($unreadChatsCount <= 0) hidden @endif>{{ $unreadChatsCount }}</span>
                         </a>
                         @if(Auth::check() && Auth::user()->canUseRekber())
                         <a href="{{ route('escrow.index') }}" class="menu-item {{ request()->routeIs('escrow.*') ? 'active' : '' }}">
@@ -1423,9 +1429,7 @@
                         <a href="{{ route('profile.logins') }}" @guest data-guest-modal="true" data-feature-name="{{ __('riwayat login') }}" @endguest class="menu-item {{ request()->routeIs('profile.logins') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-shield-halved text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Riwayat Login') }}</span>
-                            @if($customerLoginBadgeCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $customerLoginBadgeCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $customerLoginBadgeCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="customerLoginBadgeCount" style="font-size: 0.7rem;" @if($customerLoginBadgeCount <= 0) hidden @endif>{{ $customerLoginBadgeCount }}</span>
                         </a>
                     </div>
                 </div>
@@ -1475,16 +1479,12 @@
                         <a href="{{ route('admin.orders.index') }}" class="menu-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-cart-shopping text-success"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
-                            @if($adminOrdersCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $adminOrdersCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $adminOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminOrdersCount" style="font-size: 0.7rem;" @if($adminOrdersCount <= 0) hidden @endif>{{ $adminOrdersCount }}</span>
                         </a>
                         <a href="{{ route('admin.complaints.index') }}" class="menu-item {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-headset text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
-                            @if($adminComplaintsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $adminComplaintsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $adminComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminComplaintsCount" style="font-size: 0.7rem;" @if($adminComplaintsCount <= 0) hidden @endif>{{ $adminComplaintsCount }}</span>
                         </a>
                         <a href="{{ route('admin.broadcast.index') }}" class="menu-item {{ request()->routeIs('admin.broadcast.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-bullhorn text-warning"></i></div>
@@ -1501,9 +1501,7 @@
                         <a href="{{ route('admin.withdrawals.index') }}" class="menu-item {{ request()->routeIs('admin.withdrawals.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-money-bill-wave text-success"></i></div>
                             <span class="menu-label-text">{{ __('Permintaan Payout') }}</span>
-                            @if($pendingPayoutsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $pendingPayoutsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $pendingPayoutsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="pendingPayoutsCount" style="font-size: 0.7rem;" @if($pendingPayoutsCount <= 0) hidden @endif>{{ $pendingPayoutsCount }}</span>
                         </a>
                         <a href="{{ route('admin.wallet.index') }}" class="menu-item {{ request()->routeIs('admin.wallet.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-coins text-primary"></i></div>
@@ -1588,9 +1586,7 @@
                         <a href="{{ route('admin.logins.index') }}" class="menu-item {{ request()->routeIs('admin.logins.*') || request()->routeIs('admin.security.firewall*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-shield-virus text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Keamanan & Firewall') }}</span>
-                            @if($pendingLoginsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $pendingLoginsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $pendingLoginsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="pendingLoginsCount" style="font-size: 0.7rem;" @if($pendingLoginsCount <= 0) hidden @endif>{{ $pendingLoginsCount }}</span>
                         </a>
                         <a href="{{ route('admin.system.health') }}" class="menu-item {{ request()->routeIs('admin.system.health*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-heart-pulse text-success"></i></div>
@@ -1625,16 +1621,12 @@
                         <a href="{{ route('seller.orders.index') }}" class="menu-item {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-receipt text-success"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
-                            @if($sellerOrdersCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $sellerOrdersCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" style="font-size: 0.7rem;" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount }}</span>
                         </a>
                         <a href="{{ route('seller.complaints.index') }}" class="menu-item {{ request()->routeIs('seller.complaints.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-headset text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
-                            @if($sellerComplaintsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $sellerComplaintsCount }}</span>
-                            @endif
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerComplaintsCount" style="font-size: 0.7rem;" @if($sellerComplaintsCount <= 0) hidden @endif>{{ $sellerComplaintsCount }}</span>
                         </a>
                         <a href="{{ route('seller.finance.index') }}" class="menu-item {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-wallet text-success"></i></div>
@@ -1813,16 +1805,12 @@
             <a href="{{ route('admin.orders.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" title="{{ __('Pesanan') }}">
                 <i class="fas fa-shopping-cart"></i>
                 <span>{{ __('Pesanan') }}</span>
-                @if($adminOrdersCount > 0)
-                    <span class="badge bg-danger mobile-nav-badge">{{ $adminOrdersCount > 99 ? '99+' : $adminOrdersCount }}</span>
-                @endif
+                <span class="badge bg-danger mobile-nav-badge {{ $adminOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminOrdersCount" data-m3-badge-cap="99" @if($adminOrdersCount <= 0) hidden @endif>{{ $adminOrdersCount > 99 ? '99+' : $adminOrdersCount }}</span>
             </a>
             <a href="{{ route('admin.complaints.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}" title="{{ __('Komplain') }}">
                 <i class="fas fa-toolbox"></i>
                 <span>{{ __('Komplain') }}</span>
-                @if($adminComplaintsCount > 0)
-                    <span class="badge bg-danger mobile-nav-badge">{{ $adminComplaintsCount > 99 ? '99+' : $adminComplaintsCount }}</span>
-                @endif
+                <span class="badge bg-danger mobile-nav-badge {{ $adminComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminComplaintsCount" data-m3-badge-cap="99" @if($adminComplaintsCount <= 0) hidden @endif>{{ $adminComplaintsCount > 99 ? '99+' : $adminComplaintsCount }}</span>
             </a>
             <button type="button" class="mobile-nav-item" id="bottomNavMenuToggle" aria-label="{{ __('Menu Lainnya') }}">
                 <i class="fas fa-bars"></i>
@@ -1842,9 +1830,7 @@
             <a href="{{ route('seller.orders.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}" title="{{ __('Pesanan') }}">
                 <i class="fas fa-receipt"></i>
                 <span>{{ __('Pesanan') }}</span>
-                @if($sellerOrdersCount > 0)
-                    <span class="badge bg-danger mobile-nav-badge">{{ $sellerOrdersCount > 99 ? '99+' : $sellerOrdersCount }}</span>
-                @endif
+                <span class="badge bg-danger mobile-nav-badge {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" data-m3-badge-cap="99" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount > 99 ? '99+' : $sellerOrdersCount }}</span>
             </a>
             <a href="{{ route('seller.finance.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}" title="{{ __('Dompet') }}">
                 <i class="fas fa-wallet"></i>
@@ -1872,9 +1858,7 @@
             <a href="{{ route('chat.index') }}" class="mobile-nav-item {{ request()->routeIs('chat.*') ? 'active' : '' }}" title="{{ __('Chat') }}">
                 <i class="fas fa-comments"></i>
                 <span>{{ __('Chat') }}</span>
-                @if($unreadChatsCount > 0)
-                    <span class="badge bg-danger mobile-nav-badge">{{ $unreadChatsCount > 99 ? '99+' : $unreadChatsCount }}</span>
-                @endif
+                <span class="badge bg-danger mobile-nav-badge {{ $unreadChatsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="unreadChatsCount" data-m3-badge-cap="99" @if($unreadChatsCount <= 0) hidden @endif>{{ $unreadChatsCount > 99 ? '99+' : $unreadChatsCount }}</span>
             </a>
             <button type="button" class="mobile-nav-item" id="bottomNavMenuToggle" aria-label="{{ __('Menu Lainnya') }}">
                 <i class="fas fa-bars"></i>
@@ -2053,7 +2037,7 @@
                 <div class="m3-notif-icon is-success mb-2">
                     <i class="fas fa-check"></i>
                 </div>
-                <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                <div class="m3-notif-empty-title fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
                 <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
             </div>
         `;
@@ -2476,17 +2460,21 @@
 <div class="modal fade m3-mobile-hub-modal" id="m3MobileNotifHubModal" tabindex="-1" aria-labelledby="m3MobileNotifHubTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="m3-mobile-hub-handle" aria-hidden="true"></div>
-            <div class="m3-notif-hub-header">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-bell text-primary" style="font-size: 0.92rem;"></i>
-                    <span id="m3MobileNotifHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.92rem; color: var(--on-surface);">{{ __('Notifikasi & Proses') }}</span>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge rounded-pill fw-semibold {{ ($totalUnreadCount ?? 0) > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-notif-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 9px;" @if(($totalUnreadCount ?? 0) <= 0) hidden @endif>
-                        {{ $totalUnreadCount ?? 0 }} {{ __('Baru') }}
-                    </span>
-                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
+            <div class="m3-mobile-hub-top">
+                <div class="m3-mobile-hub-handle" aria-hidden="true"></div>
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-bell text-primary" style="font-size: 0.92rem;"></i>
+                        <span id="m3MobileNotifHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.94rem; color: var(--on-surface);">{{ __('Notifikasi & Proses') }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill fw-semibold {{ ($totalUnreadCount ?? 0) > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-notif-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 9px;" @if(($totalUnreadCount ?? 0) <= 0) hidden @endif>
+                            {{ $totalUnreadCount ?? 0 }} {{ __('Baru') }}
+                        </span>
+                        <button type="button" class="m3-notif-icon-btn" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}" style="width: 30px; height: 30px; font-size: 0.88rem;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
             <div class="m3-notif-hub-scroll">
@@ -2509,7 +2497,7 @@
                         <div class="m3-notif-icon is-success mb-2">
                             <i class="fas fa-check"></i>
                         </div>
-                        <div class="fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
+                        <div class="m3-notif-empty-title fw-semibold" style="font-size: 0.86rem; color: var(--on-surface);">{{ __('Semua bersih!') }}</div>
                         <small style="font-size: 0.76rem; color: var(--on-surface-variant);">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
                     </div>
                     @endif
@@ -2537,9 +2525,13 @@
 <script nonce="{{ $cspNonce ?? '' }}">
     window.M3TaskHubConfig = {
         activeUrl: @json(route('tasks.active')),
+        livePulseUrl: @json(route('notifications.live-pulse')),
         dismissUrlTemplate: @json(route('tasks.dismiss', ['publicId' => '__ID__'])),
         dismissCompletedUrl: @json(route('tasks.dismiss-completed')),
         csrfToken: @json(csrf_token()),
+        initialNotifIds: @json(($unreadNotifications ?? collect())->pluck('id')->map(fn ($id) => (string) $id)->values()->all()),
+        notificationsPagePath: @json(parse_url(route('notifications.index'), PHP_URL_PATH) ?: '/notifications'),
+        chatPagePath: @json(parse_url(route('chat.index'), PHP_URL_PATH) ?: '/chat'),
     };
 </script>
 <script src="{{ asset('js/m3-task-hub.js') }}?v={{ file_exists(public_path('js/m3-task-hub.js')) ? filemtime(public_path('js/m3-task-hub.js')) : time() }}" defer></script>

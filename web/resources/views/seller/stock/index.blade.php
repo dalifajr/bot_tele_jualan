@@ -112,7 +112,7 @@
             </li>
         </ul>
     </div>
-    <div class="card-body p-0 border-top">
+    <div class="card-body p-0 border-top" data-m3-island="seller-stock-table">
         @if($stocks->count() > 0)
         @if(request('status') !== 'terjual')
         {{-- Bulk Action Bar --}}
@@ -269,7 +269,7 @@
                                 <button class="btn btn-sm btn-light text-warning rounded-circle" data-bs-toggle="modal" data-bs-target="#editStockModal{{ $unit->id }}" title="{{ __('Edit') }}">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="d-inline m-0" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
+                                <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="d-inline m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Stok') }}" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-light text-danger rounded-circle" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Hapus') }}">
@@ -377,7 +377,7 @@
                             <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#editStockModal{{ $unit->id }}" title="{{ __('Edit') }}">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
+                            <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Stok') }}" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus') }}">
@@ -569,6 +569,7 @@
     </div>
 </div>
 
+<div data-m3-island="seller-stock-modals">
 @foreach($stocks as $unit)
 {{-- Hidden Source Data for Detail Stock Modal --}}
 <div id="stockDetailSource{{ $unit->id }}" class="d-none stock-detail-source-item"
@@ -676,7 +677,7 @@
                 <h5 class="fw-bold mb-2" style="font-family: var(--font-poppins); font-size: 1.4rem;">{{ __('Hapus Stok?') }}</h5>
                 <p class="text-muted small mb-4" style="font-family: var(--font-poppins); font-size: 0.95rem; line-height: 1.5;">{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}</p>
                 <div class="d-flex gap-2 justify-content-end align-items-center">
-                    <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="m-0">
+                    <form action="{{ route('seller.stock.destroy', $unit->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Stok') }}">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-link text-primary text-decoration-none fw-semibold px-3 py-2" style="border-radius: 20px;">{{ __('Konfirmasi') }}</button>
@@ -689,6 +690,7 @@
 </div>
 @endif
 @endforeach
+</div>
 
 @if(request('status') !== 'terjual')
 {{-- Bulk Move Modal --}}

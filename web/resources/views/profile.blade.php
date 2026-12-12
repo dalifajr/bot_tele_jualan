@@ -299,7 +299,7 @@
                 </div>
 
                 <div class="col-lg-5">
-                    <div class="m3-security-banner h-100 d-flex flex-column justify-content-between">
+                    <div class="m3-security-banner h-100 d-flex flex-column justify-content-between" data-m3-island="profile-security">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-2">
                                 <i class="fas fa-shield-alt fa-lg"></i>
@@ -318,7 +318,7 @@
                             </div>
                         </div>
 
-                        <form action="{{ route('profile.2fa.toggle') }}" method="POST">
+                        <form action="{{ route('profile.2fa.toggle') }}" method="POST" class="no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Verifikasi Dua Langkah (2FA)') }}">
                             @csrf
                             <button type="submit" class="btn {{ Auth::user()->two_factor_enabled ? 'btn-light text-danger' : 'btn-dark' }} rounded-pill w-100 fw-semibold py-2">
                                 {{ Auth::user()->two_factor_enabled ? __('Nonaktifkan 2FA') : __('Aktifkan 2FA Sekarang') }}
@@ -596,7 +596,7 @@
                 </div>
 
                 {{-- Manajemen Sesi Aktif ("Keluar dari Semua Perangkat Lain") --}}
-                <div class="pt-3 border-top" style="border-color: var(--outline-variant) !important;">
+                <div class="pt-3 border-top" data-m3-island="profile-sessions" style="border-color: var(--outline-variant) !important;">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
                             <h6 class="fw-bold mb-0.5 text-body">
@@ -605,7 +605,7 @@
                             <small class="text-secondary">{{ __('Cabut sesi mencurigakan atau keluar dari seluruh perangkat lain sekaligus.') }}</small>
                         </div>
                         @if(isset($activeSessions) && $activeSessions->count() > 1)
-                            <form action="{{ route('profile.sessions.revoke-others') }}" method="POST" class="m-0">
+                            <form action="{{ route('profile.sessions.revoke-others') }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Sesi Aktif') }}">
                                 @csrf
                                 <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 py-1.5 fw-semibold">
                                     <i class="fas fa-right-from-bracket me-1"></i>{{ __('Keluar dari Semua Perangkat Lain') }}
@@ -637,7 +637,7 @@
                                     </div>
                                 </div>
                                 @if(!$isCurrentSess)
-                                    <form action="{{ route('profile.sessions.revoke', $sess->id) }}" method="POST" class="m-0">
+                                    <form action="{{ route('profile.sessions.revoke', $sess->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Cabut Sesi') }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.76rem;">

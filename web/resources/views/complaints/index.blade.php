@@ -11,7 +11,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden" style="border-radius: var(--radius-lg, 20px);">
+<div class="card border-0 shadow-sm overflow-hidden" data-m3-island="customer-complaints-table" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-0">
         @if($complaints->count() > 0)
         {{-- Desktop Table View --}}

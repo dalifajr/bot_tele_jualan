@@ -14,12 +14,11 @@
             </h4>
             <p class="small mb-0" style="color: var(--on-surface-variant);">{{ __('Semua pemberitahuan pesanan, chat, keamanan, dan aktivitas VPN Anda') }}</p>
         </div>
-        @if(Auth::user()->unreadNotifications->count() > 0)
-        <button id="btnMarkAllNotifsPage" data-m3-mark-all-btn onclick="markAllNotificationsRead()" class="btn btn-outline-primary rounded-pill px-3.5 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5">
+        @php $pageUnreadCount = Auth::user()->unreadNotifications->count(); @endphp
+        <button id="btnMarkAllNotifsPage" data-m3-mark-all-btn onclick="markAllNotificationsRead()" class="btn btn-outline-primary rounded-pill px-3.5 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5 {{ $pageUnreadCount > 0 ? '' : 'd-none' }}">
             <i class="fas fa-check-double"></i>
             <span>{{ __('Tandai Semua Dibaca') }}</span>
         </button>
-        @endif
     </div>
 
     <div class="p-2.5 p-md-3 rounded-4 border" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;" data-m3-island="notifications-page-list">

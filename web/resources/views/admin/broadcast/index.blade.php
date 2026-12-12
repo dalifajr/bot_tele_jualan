@@ -140,7 +140,7 @@
     </div>
 </div>
 
-<div class="row mt-0 mt-md-5" id="broadcastHistorySection">
+<div class="row mt-0 mt-md-5" id="broadcastHistorySection" data-m3-island="broadcast-history">
     <div class="col-md-12">
         <div class="card border-0 shadow-sm" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4">
@@ -582,6 +582,10 @@ function finishBroadcastUI(status, success, failed, jobId = null) {
     
     btnSend.innerHTML = '<i class="fas fa-check-circle me-2"></i>{{ __('Selesai') }}';
     btnSend.classList.replace('btn-primary', 'btn-success');
+    if (window.M3TaskHub) {
+        window.M3TaskHub.syncNow();
+        window.M3TaskHub.refreshPageRegions();
+    }
     
     Swal.fire({
         icon: status === 'completed' ? 'success' : 'error',
@@ -650,14 +654,25 @@ async function resendBroadcast(jobId) {
                 btnSend.innerHTML = __('<i class="fas fa-spinner fa-spin me-2"></i>' + __('Sedang Mengirim (Latar Belakang)...'));
                 updateProgressUI(0, data.total, 0, 0);
                 startPolling(data.job_id);
-                
-                Swal.fire({
-                    icon: 'success',
-                    title: '{{ __("Resend Dimulai") }}',
-                    text: '{{ __("Broadcast sedang dikirim ulang di latar belakang.") }}',
-                    timer: 3000,
-                    showConfirmButton: false
-                });
+                if (window.M3TaskHub) {
+                    window.M3TaskHub.syncNow();
+                    window.M3TaskHub.showToast({
+                        toastKey: data.task?.id || ('bc-' + data.job_id),
+                        tone: 'running',
+                        title: '{{ __("Resend Broadcast Dimulai") }}',
+                        message: '{{ __("Pengiriman ulang berjalan di latar belakang. Pantau progress lewat ikon lonceng.") }}',
+                        actionLabel: '{{ __("Pantau") }}',
+                        onAction: () => window.M3TaskHub.openHub()
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '{{ __("Resend Dimulai") }}',
+                        text: '{{ __("Broadcast sedang dikirim ulang di latar belakang.") }}',
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                }
                 
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
@@ -804,15 +819,26 @@ async function startBroadcast() {
         updateProgressUI(0, data.total, 0, 0);
         
         startPolling(data.job_id);
-        
-        Swal.fire({
-            icon: 'info',
-            title: '{{ __('Broadcast Dimulai') }}',
-            text: '{{ __('Proses pengiriman pesan sekarang berjalan di latar belakang. Anda dapat berpindah halaman dengan aman!') }}',
-            timer: 4000,
-            showConfirmButton: true,
-            confirmButtonColor: '#0d6efd'
-        });
+        if (window.M3TaskHub) {
+            window.M3TaskHub.syncNow();
+            window.M3TaskHub.showToast({
+                toastKey: data.task?.id || ('bc-' + data.job_id),
+                tone: 'running',
+                title: '{{ __('Broadcast Dimulai') }}',
+                message: '{{ __('Pengiriman pesan berjalan di latar belakang. Pantau progress lewat ikon lonceng.') }}',
+                actionLabel: '{{ __('Pantau') }}',
+                onAction: () => window.M3TaskHub.openHub()
+            });
+        } else {
+            Swal.fire({
+                icon: 'info',
+                title: '{{ __('Broadcast Dimulai') }}',
+                text: '{{ __('Proses pengiriman pesan sekarang berjalan di latar belakang. Anda dapat berpindah halaman dengan aman!') }}',
+                timer: 4000,
+                showConfirmButton: true,
+                confirmButtonColor: '#0d6efd'
+            });
+        }
         
     } catch (error) {
         Swal.fire({
@@ -859,15 +885,17 @@ async function cancelBroadcast() {
             });
             const data = await response.json();
             if (data.status === 'success') {
+                if (window.M3TaskHub) {
+                    window.M3TaskHub.syncNow();
+                }
                 Swal.fire({
                     icon: 'success',
                     title: '{{ __('Berhasil Dihentikan') }}',
                     text: data.message,
                     timer: 2000,
                     showConfirmButton: false,
-                    customClass: {
-                        popup: 'rounded-4 border-0 shadow-lg'
-                    }
+                    toast: true,
+                    position: 'top-end'
                 });
             } else {
                 throw new Error(data.message || '{{ __('Gagal menghentikan broadcast') }}');

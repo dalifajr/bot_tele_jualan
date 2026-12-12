@@ -291,6 +291,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
 
     // Notifications (All Authenticated Users)
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/live-pulse', [\App\Http\Controllers\NotificationController::class, 'livePulse'])->name('notifications.live-pulse');
     Route::post('/notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
     Route::post('/notifications/mark-read/{id}', [\App\Http\Controllers\NotificationController::class, 'markRead'])->name('notifications.markRead');
 

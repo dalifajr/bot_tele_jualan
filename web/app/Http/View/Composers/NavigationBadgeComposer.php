@@ -43,77 +43,7 @@ class NavigationBadgeComposer
 
         $auth = Auth::user();
         if ($auth) {
-            $cacheKey = 'nav:badges:u:' . $auth->id . ':r:' . $auth->role;
-            $userBadges = Cache::remember($cacheKey, 15, function () use ($auth) {
-                $badges = [
-                    'unreadChatsCount' => ChatMessage::where('receiver_id', $auth->id)
-                        ->where('is_read', false)
-                        ->count(),
-                    'adminComplaintsCount' => 0,
-                    'sellerComplaintsCount' => 0,
-                    'customerComplaintsCount' => 0,
-                    'adminOrdersCount' => 0,
-                    'sellerOrdersCount' => 0,
-                    'pendingPayoutsCount' => 0,
-                    'pendingLoginsCount' => 0,
-                    'customerLoginBadgeCount' => 0,
-                ];
-
-                if ($auth->role === 'admin') {
-                    $badges['adminComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])->count();
-                    $badges['adminOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])->count();
-                    $badges['pendingPayoutsCount'] = WithdrawalRequest::where('status', 'pending')->count();
-                    $badges['pendingLoginsCount'] = TelegramLoginToken::where('status', 'pending')->count();
-                } elseif ($auth->role === 'seller') {
-                    $badges['sellerComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])
-                        ->where(function ($q) use ($auth) {
-                            $q->where('seller_id', $auth->id)
-                                ->orWhere(function ($legacy) use ($auth) {
-                                    $legacy->whereNull('seller_id')
-                                        ->whereHas('order.stockUnits', function ($sq) use ($auth) {
-                                            $sq->where('seller_id', $auth->id);
-                                        });
-                                });
-                        })->count();
-                    $badges['sellerOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])
-                        ->whereHas('items.product', function ($q) use ($auth) {
-                            $q->where('creator_id', $auth->id);
-                        })->count();
-                } else {
-                    $badges['customerComplaintsCount'] = ComplaintCase::where('customer_id', $auth->id)
-                        ->whereIn('status', ['review', 'refund_requested'])
-                        ->count();
-
-                    $customerPendingLogins = 0;
-                    if ($auth->telegram_id) {
-                        $customerPendingLogins = TelegramLoginToken::where('telegram_id', $auth->telegram_id)
-                            ->where('status', 'pending')
-                            ->count();
-                    }
-
-                    $userIps = LoginLog::where(function ($q) use ($auth) {
-                        $q->where('user_id', $auth->id);
-                        if (!empty($auth->username)) {
-                            $q->orWhere('username_or_email', $auth->username);
-                        }
-                        if (!empty($auth->email)) {
-                            $q->orWhere('username_or_email', $auth->email);
-                        }
-                    })->distinct()->pluck('ip_address');
-
-                    $blockedUserIpsCount = 0;
-                    foreach ($userIps as $ip) {
-                        if (Cache::has('blocked_ip:' . $ip) || Cache::has('blocked_user_ip:' . $auth->id . ':' . $ip)) {
-                            $blockedUserIpsCount++;
-                        }
-                    }
-
-                    $badges['customerLoginBadgeCount'] = $customerPendingLogins + $blockedUserIpsCount;
-                }
-
-                return $badges;
-            });
-
+            $userBadges = self::computeUserBadges($auth, false, 15);
             $data = array_merge($data, $userBadges);
             $tool2faAccessMode = $globalSettings['tool_2fa_access_mode'];
             $data['canAccess2fa'] = $auth->role === 'admin'
@@ -122,6 +52,93 @@ class NavigationBadgeComposer
         }
 
         $view->with($data);
+    }
+
+    /**
+     * Compute sidebar/bottom-nav badge counts for a given authenticated user.
+     * When $fresh is true (used by real-time live pulse), bypasses stale cache and refreshes it.
+     */
+    public static function computeUserBadges(\App\Models\User $auth, bool $fresh = false, int $ttlSeconds = 15): array
+    {
+        $cacheKey = 'nav:badges:u:' . $auth->id . ':r:' . $auth->role;
+
+        $compute = static function () use ($auth): array {
+            $badges = [
+                'unreadChatsCount' => ChatMessage::where('receiver_id', $auth->id)
+                    ->where('is_read', false)
+                    ->count(),
+                'adminComplaintsCount' => 0,
+                'sellerComplaintsCount' => 0,
+                'customerComplaintsCount' => 0,
+                'adminOrdersCount' => 0,
+                'sellerOrdersCount' => 0,
+                'pendingPayoutsCount' => 0,
+                'pendingLoginsCount' => 0,
+                'customerLoginBadgeCount' => 0,
+            ];
+
+            if ($auth->role === 'admin') {
+                $badges['adminComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])->count();
+                $badges['adminOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])->count();
+                $badges['pendingPayoutsCount'] = WithdrawalRequest::where('status', 'pending')->count();
+                $badges['pendingLoginsCount'] = TelegramLoginToken::where('status', 'pending')->count();
+            } elseif ($auth->role === 'seller') {
+                $badges['sellerComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])
+                    ->where(function ($q) use ($auth) {
+                        $q->where('seller_id', $auth->id)
+                            ->orWhere(function ($legacy) use ($auth) {
+                                $legacy->whereNull('seller_id')
+                                    ->whereHas('order.stockUnits', function ($sq) use ($auth) {
+                                        $sq->where('seller_id', $auth->id);
+                                    });
+                            });
+                    })->count();
+                $badges['sellerOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])
+                    ->whereHas('items.product', function ($q) use ($auth) {
+                        $q->where('creator_id', $auth->id);
+                    })->count();
+            } else {
+                $badges['customerComplaintsCount'] = ComplaintCase::where('customer_id', $auth->id)
+                    ->whereIn('status', ['review', 'refund_requested'])
+                    ->count();
+
+                $customerPendingLogins = 0;
+                if ($auth->telegram_id) {
+                    $customerPendingLogins = TelegramLoginToken::where('telegram_id', $auth->telegram_id)
+                        ->where('status', 'pending')
+                        ->count();
+                }
+
+                $userIps = LoginLog::where(function ($q) use ($auth) {
+                    $q->where('user_id', $auth->id);
+                    if (!empty($auth->username)) {
+                        $q->orWhere('username_or_email', $auth->username);
+                    }
+                    if (!empty($auth->email)) {
+                        $q->orWhere('username_or_email', $auth->email);
+                    }
+                })->distinct()->pluck('ip_address');
+
+                $blockedUserIpsCount = 0;
+                foreach ($userIps as $ip) {
+                    if (Cache::has('blocked_ip:' . $ip) || Cache::has('blocked_user_ip:' . $auth->id . ':' . $ip)) {
+                        $blockedUserIpsCount++;
+                    }
+                }
+
+                $badges['customerLoginBadgeCount'] = $customerPendingLogins + $blockedUserIpsCount;
+            }
+
+            return $badges;
+        };
+
+        if ($fresh || $ttlSeconds <= 0) {
+            $result = $compute();
+            Cache::put($cacheKey, $result, max(5, $ttlSeconds));
+            return $result;
+        }
+
+        return Cache::remember($cacheKey, $ttlSeconds, $compute);
     }
 
     /**

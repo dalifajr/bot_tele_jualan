@@ -226,7 +226,7 @@
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
                                     @if($lic->status === 'active')
                                         <li>
-                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="revoked">
                                                 <button type="submit"
@@ -239,7 +239,7 @@
                                         </li>
                                     @else
                                         <li>
-                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="active">
                                                 <button type="submit"
@@ -251,7 +251,7 @@
                                         </li>
                                     @endif
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Perpanjang Lisensi') }}">
                                             @csrf
                                             <input type="hidden" name="mode" value="add_days">
                                             <input type="hidden" name="days" value="30">
@@ -262,7 +262,7 @@
                                         </form>
                                     </li>
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Push-Sync Lisensi') }}">
                                             @csrf
                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                 <i class="fas fa-rotate text-info fa-fw"></i>
@@ -271,7 +271,7 @@
                                         </form>
                                     </li>
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}">
                                             @csrf
                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
                                                 <i class="fas fa-rotate-left text-warning fa-fw"></i>
@@ -281,7 +281,7 @@
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
@@ -474,7 +474,7 @@
                                             {{-- Merged Status + Instant Push-Sync --}}
                                             @if($lic->status === 'active')
                                                 <li>
-                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
                                                         @csrf
                                                         <input type="hidden" name="status" value="revoked">
                                                         <button type="submit"
@@ -487,7 +487,7 @@
                                                 </li>
                                             @else
                                                 <li>
-                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0">
+                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
                                                         @csrf
                                                         <input type="hidden" name="status" value="active">
                                                         <button type="submit"
@@ -534,7 +534,7 @@
                                                 </button>
                                             </li>
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.extend', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Perpanjang Lisensi') }}">
                                                     @csrf
                                                     <input type="hidden" name="mode" value="add_days">
                                                     <input type="hidden" name="days" value="30">
@@ -545,7 +545,7 @@
                                                 </form>
                                             </li>
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.push-sync', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Push-Sync Lisensi') }}">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                         <i class="fas fa-rotate text-info fa-fw"></i>
@@ -554,7 +554,7 @@
                                                 </form>
                                             </li>
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
                                                         <i class="fas fa-rotate-left text-warning fa-fw"></i>
@@ -566,7 +566,7 @@
                                             <li><hr class="dropdown-divider my-1"></li>
 
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
@@ -598,7 +598,7 @@
             </div>
         </div>
     @elseif($tab === 'releases')
-        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden" data-m3-island="panel-releases-list">
             <div class="card-body border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="small text-muted">
                     {{ __('Jalankan scripts/release/release.ps1 di PC lokal Anda untuk otomatis pack, push ke GitHub, dan mendaftarkan rilis .enc di sini.') }}
@@ -655,14 +655,14 @@
 
                         <div class="d-flex gap-2">
                             @if(!$rel->is_active)
-                                <form method="POST" action="{{ route('admin.panel-licenses.releases.activate', $rel->id) }}" class="flex-grow-1 m-0">
+                                <form method="POST" action="{{ route('admin.panel-licenses.releases.activate', $rel->id) }}" class="flex-grow-1 m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Aktivasi Rilis') }}">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold w-100 px-tap-btn">
                                         <i class="fas fa-check-circle me-1"></i>{{ __('Aktifkan') }}
                                     </button>
                                 </form>
                             @endif
-                            <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="{{ $rel->is_active ? 'w-100' : '' }} m-0">
+                            <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="{{ $rel->is_active ? 'w-100' : '' }} m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-3 {{ $rel->is_active ? 'w-100' : '' }} px-tap-btn" onclick="return confirm('Hapus rilis {{ $rel->version }}?')">
@@ -723,12 +723,12 @@
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex gap-1">
                                         @if(!$rel->is_active)
-                                            <form method="POST" action="{{ route('admin.panel-licenses.releases.activate', $rel->id) }}">
+                                            <form method="POST" action="{{ route('admin.panel-licenses.releases.activate', $rel->id) }}" class="no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Aktivasi Rilis') }}">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2.5">{{ __('Aktifkan') }}</button>
                                             </form>
                                         @endif
-                                        <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-2" onclick="return confirm('Hapus rilis {{ $rel->version }}?')">

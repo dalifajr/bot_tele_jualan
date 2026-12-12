@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BackgroundTask;
+use App\Models\BroadcastJob;
 use App\Models\PanelLicense;
 use App\Services\BackgroundTaskService;
 use App\Services\PanelLicense\PanelLicenseService;
@@ -17,10 +18,33 @@ class BackgroundTaskController extends Controller
         $userId = (int) Auth::id();
         $data = $tasks->listForUser($userId);
 
-        // Live-sync any running PanelXray remote-update tasks so progress keeps moving even across page navigations
+        // Live-sync running PanelXray remote-update & Broadcast tasks so progress stays accurate across pages
         $syncedAny = false;
         foreach ($data['tasks'] as $item) {
-            if (($item['type'] ?? '') !== 'panel_remote_update' || ($item['status'] ?? '') !== BackgroundTask::STATUS_RUNNING) {
+            if (($item['status'] ?? '') !== BackgroundTask::STATUS_RUNNING) {
+                continue;
+            }
+
+            $taskType = (string) ($item['type'] ?? '');
+
+            if ($taskType === 'broadcast_send') {
+                $broadcastJobId = (int) ($item['meta']['broadcast_job_id'] ?? 0);
+                if ($broadcastJobId <= 0) {
+                    continue;
+                }
+                $bcJob = BroadcastJob::find($broadcastJobId);
+                if (!$bcJob) {
+                    continue;
+                }
+                $taskModel = BackgroundTask::where('user_id', $userId)->where('public_id', $item['id'])->first();
+                if ($taskModel) {
+                    self::applyBroadcastJobToTask($tasks, $taskModel, $bcJob);
+                    $syncedAny = true;
+                }
+                continue;
+            }
+
+            if ($taskType !== 'panel_remote_update') {
                 continue;
             }
             $licenseId = (int) ($item['meta']['license_id'] ?? 0);
@@ -55,6 +79,64 @@ class BackgroundTaskController extends Controller
             'active_count' => $data['active_count'],
             'tasks' => $data['tasks'],
         ]);
+    }
+
+    public static function applyBroadcastJobToTask(BackgroundTaskService $tasks, BackgroundTask $task, BroadcastJob $job): void
+    {
+        $sent = (int) $job->sent_count;
+        $failed = (int) $job->failed_count;
+        $total = max(1, (int) $job->total_targets);
+
+        if ($job->status === 'completed') {
+            $tasks->complete(
+                $task,
+                __('Broadcast selesai: :sent/:total terkirim (:failed gagal).', [
+                    'sent' => $sent,
+                    'total' => $total,
+                    'failed' => $failed,
+                ]),
+                route('admin.broadcast.index'),
+                __('Lihat Broadcast'),
+                [
+                    'sent_count' => $sent,
+                    'failed_count' => $failed,
+                    'total_targets' => $total,
+                ]
+            );
+            return;
+        }
+
+        if ($job->status === 'failed') {
+            $tasks->fail(
+                $task,
+                __('Broadcast dihentikan/gagal (:sent/:total terkirim, :failed gagal).', [
+                    'sent' => $sent,
+                    'total' => $total,
+                    'failed' => $failed,
+                ]),
+                [
+                    'sent_count' => $sent,
+                    'failed_count' => $failed,
+                    'total_targets' => $total,
+                ]
+            );
+            return;
+        }
+
+        $pct = BackgroundTaskService::computeBroadcastProgress($sent, $failed, $total);
+        $msg = __('Terkirim :sent/:total penerima (gagal: :failed)', [
+            'sent' => $sent,
+            'total' => $total,
+            'failed' => $failed,
+        ]);
+
+        if ((int) ($task->progress ?? 0) !== $pct || (string) ($task->step_message ?? '') !== $msg) {
+            $tasks->updateProgress($task, $pct, $msg, [
+                'sent_count' => $sent,
+                'failed_count' => $failed,
+                'total_targets' => $total,
+            ]);
+        }
     }
 
     public function dismiss(string $publicId, BackgroundTaskService $tasks): JsonResponse

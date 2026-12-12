@@ -68,7 +68,7 @@
 </div>
 
 {{-- Transactions List --}}
-<div class="card border-0 shadow-sm overflow-hidden" style="border-radius: var(--radius-lg, 20px);">
+<div class="card border-0 shadow-sm overflow-hidden" data-m3-island="customer-escrow-table" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-0">
         @if($transactions->isEmpty())
             <div class="text-center py-5 px-3">

@@ -76,7 +76,7 @@
     </div>
 
     {{-- Pending QRIS Top-ups & Transaction History --}}
-    <div class="col-12 col-lg-7">
+    <div class="col-12 col-lg-7" data-m3-island="wallet-history">
         @if($pendingTopups->isNotEmpty())
             <div class="card border-0 rounded-4 shadow-sm mb-3 mb-lg-4">
                 <div class="card-body p-3 p-sm-4">
@@ -143,7 +143,7 @@
                                         {{ __('Saldo masuk otomatis beberapa detik setelah pembayaran QRIS berhasil. Jika QRIS terkendala, hubungi Admin dengan kode') }} <strong class="font-monospace">{{ $topup->topup_ref }}</strong> {{ __('untuk konfirmasi manual.') }}
                                     </p>
 
-                                    <form action="{{ route('wallet.topup.cancel', $topup->id) }}" method="POST" class="m-0">
+                                    <form action="{{ route('wallet.topup.cancel', $topup->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Batalkan Top-Up') }}">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
                                             <i class="fas fa-times me-1"></i>{{ __('Batalkan Top-Up') }}
@@ -296,35 +296,38 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     renderAllQris();
     setTimeout(renderAllQris, 400);
-
-    // Download QRIS PNG
-    document.querySelectorAll('.btn-download-qris').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const canvas = document.getElementById(this.dataset.canvas);
-            if (!canvas) return;
-            const link = document.createElement('a');
-            link.download = 'QRIS-' + (this.dataset.ref || 'TOPUP') + '.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-        });
+    document.addEventListener('m3:island-updated', function(ev) {
+        if (ev.detail && ev.detail.name === 'wallet-history') {
+            renderAllQris();
+        }
     });
 
-    // Copy exact amount
-    document.querySelectorAll('.btn-copy-amount').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const amt = this.dataset.amount;
+    // Delegated Download QRIS PNG & Copy exact amount (survives zero-reload island updates)
+    document.addEventListener('click', function(e) {
+        const dlBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.btn-download-qris') : null;
+        if (dlBtn) {
+            const canvas = document.getElementById(dlBtn.dataset.canvas);
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = 'QRIS-' + (dlBtn.dataset.ref || 'TOPUP') + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            return;
+        }
+        const copyBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.btn-copy-amount') : null;
+        if (copyBtn) {
+            const amt = copyBtn.dataset.amount;
             if (amt && navigator.clipboard) {
                 navigator.clipboard.writeText(amt);
-                const orig = this.innerHTML;
-                this.innerHTML = '<i class="fas fa-check text-success me-1"></i>{{ __('Tersalin') }}';
-                setTimeout(() => { this.innerHTML = orig; }, 1600);
+                const orig = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check text-success me-1"></i>{{ __('Tersalin') }}';
+                setTimeout(() => { copyBtn.innerHTML = orig; }, 1600);
             }
-        });
+        }
     });
 
     // Countdown timers & live status polling for pending topups
-    const pendingCards = document.querySelectorAll('.wallet-pending-card');
-    if (pendingCards.length > 0) {
+    if (document.querySelectorAll('.wallet-pending-card').length > 0) {
         const updateCountdowns = () => {
             document.querySelectorAll('.wallet-countdown').forEach(el => {
                 const iso = el.dataset.expires;
@@ -343,7 +346,7 @@ document.addEventListener('DOMContentLoaded', function() {
         setInterval(updateCountdowns, 1000);
 
         const pollPending = () => {
-            pendingCards.forEach(card => {
+            document.querySelectorAll('.wallet-pending-card').forEach(card => {
                 const url = card.dataset.statusUrl;
                 if (!url) return;
                 fetch(url, { headers: { 'Accept': 'application/json' } })
@@ -351,19 +354,22 @@ document.addEventListener('DOMContentLoaded', function() {
                     .then(data => {
                         if (!data) return;
                         if (data.status === 'paid') {
-                            if (window.Swal) {
-                                Swal.fire({
-                                    icon: 'success',
+                            if (window.M3TaskHub) {
+                                window.M3TaskHub.showToast({
+                                    type: 'success',
                                     title: @json(__('Top-Up Berhasil!')),
-                                    text: @json(__('Saldo dompet Anda telah bertambah secara otomatis.')),
-                                    timer: 1800,
-                                    showConfirmButton: false
-                                }).then(() => window.location.reload());
+                                    message: @json(__('Saldo dompet Anda telah bertambah secara otomatis.'))
+                                });
+                                window.M3TaskHub.refreshPageRegions();
                             } else {
                                 window.location.reload();
                             }
                         } else if (data.status !== 'pending') {
-                            window.location.reload();
+                            if (window.M3TaskHub) {
+                                window.M3TaskHub.refreshPageRegions();
+                            } else {
+                                window.location.reload();
+                            }
                         }
                     })
                     .catch(() => {});

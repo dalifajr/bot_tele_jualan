@@ -75,7 +75,7 @@
     </div>
 </div>
 
-<div class="card border overflow-hidden" style="border-radius: var(--radius-xl, 24px); border-color: var(--outline-variant, var(--bs-border-color)) !important;">
+<div class="card border overflow-hidden" data-m3-island="admin-promos-list" style="border-radius: var(--radius-xl, 24px); border-color: var(--outline-variant, var(--bs-border-color)) !important;">
     {{-- Desktop Table View --}}
     <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0">
@@ -155,7 +155,7 @@
                         <small class="text-secondary text-truncate d-block" style="max-width: 200px;">{{ $promo->button_url }}</small>
                     </td>
                     <td class="text-center">
-                        <form action="{{ route('admin.promos.toggle', $promo) }}" method="POST" class="d-inline">
+                        <form action="{{ route('admin.promos.toggle', $promo) }}" method="POST" class="d-inline no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Promo') }}">
                             @csrf
                             <button type="submit" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold border-0 {{ $promo->is_active ? 'btn-success-subtle text-success' : 'btn-secondary-subtle text-secondary' }}" title="{{ __('Klik untuk ubah status') }}">
                                 <i class="fas fa-circle me-1" style="font-size: 0.6rem;"></i>
@@ -168,7 +168,7 @@
                             <a href="{{ route('admin.promos.edit', $promo) }}" class="btn btn-sm btn-icon btn-light rounded-circle text-primary" title="{{ __('Edit') }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
                                 <i class="fas fa-pen" style="font-size: 0.8rem;"></i>
                             </a>
-                            <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Hapus kartu promo ini secara permanen?') }}');">
+                            <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="d-inline no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Promo') }}" onsubmit="confirmAction(event, '{{ __('Hapus kartu promo ini secara permanen?') }}');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-icon btn-light rounded-circle text-danger" title="{{ __('Hapus') }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
@@ -268,7 +268,7 @@
                                 {{ $loop->last ? 'disabled' : '' }}>
                             <i class="fas fa-arrow-down"></i>
                         </button>
-                        <form action="{{ route('admin.promos.toggle', $promo) }}" method="POST" class="m-0">
+                        <form action="{{ route('admin.promos.toggle', $promo) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Promo') }}">
                             @csrf
                             <button type="submit" class="btn btn-sm m3-compact-action-btn px-2.5 border-0 {{ $promo->is_active ? 'bg-secondary-subtle text-body' : 'bg-success-subtle text-success' }}">
                                 <i class="fas fa-power-off"></i><span>{{ $promo->is_active ? __('Nonaktifkan') : __('Aktifkan') }}</span>
@@ -277,7 +277,7 @@
                         <a href="{{ route('admin.promos.edit', $promo) }}" class="btn btn-sm btn-tonal m3-compact-action-btn flex-grow-1 px-2.5">
                             <i class="fas fa-pen"></i><span>{{ __('Edit') }}</span>
                         </a>
-                        <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="m-0" onsubmit="return confirm('{{ __('Hapus kartu promo ini secara permanen?') }}');">
+                        <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Promo') }}" onsubmit="confirmAction(event, '{{ __('Hapus kartu promo ini secara permanen?') }}');">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus') }}">

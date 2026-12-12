@@ -175,6 +175,35 @@ class BackgroundTaskService
             });
     }
 
+    public function findByBroadcastJob(int $broadcastJobId, ?int $userId = null): ?BackgroundTask
+    {
+        if (!$this->isAvailable() || $broadcastJobId <= 0) {
+            return null;
+        }
+
+        $query = BackgroundTask::where('type', 'broadcast_send')
+            ->orderByDesc('id')
+            ->limit(25);
+
+        if ($userId !== null && $userId > 0) {
+            $query->where('user_id', $userId);
+        }
+
+        return $query->get()->first(static function (BackgroundTask $t) use ($broadcastJobId): bool {
+            return (int) ($t->meta['broadcast_job_id'] ?? 0) === $broadcastJobId;
+        });
+    }
+
+    public static function computeBroadcastProgress(int $sent, int $failed, int $total): int
+    {
+        if ($total <= 0) {
+            return 50;
+        }
+        $processed = max(0, $sent) + max(0, $failed);
+        $pct = (int) round(($processed / $total) * 96) + 2;
+        return max(2, min(98, $pct));
+    }
+
     public function listForUser(int $userId): array
     {
         if (!$this->isAvailable()) {

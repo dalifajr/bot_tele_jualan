@@ -30,7 +30,7 @@
         <a href="{{ route('admin.logins.index') }}" class="btn btn-sm btn-tonal rounded-pill px-3 fw-semibold">
             <i class="fas fa-map-location-dot me-1"></i>{{ __('Peta Login') }}
         </a>
-        <form action="{{ route('admin.security.firewall.auto-block') }}" method="POST" class="m-0">
+        <form action="{{ route('admin.security.firewall.auto-block') }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Auto-Blokir Firewall') }}">
             @csrf
             <input type="hidden" name="threshold" value="5">
             <input type="hidden" name="duration_days" value="7">
@@ -173,7 +173,7 @@
         </div>
     </div>
 
-    <div class="col-12 col-lg-8">
+    <div class="col-12 col-lg-8" data-m3-island="admin-firewall-rules">
         <div class="card border-0 rounded-4 shadow-sm h-100">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -230,13 +230,13 @@
                                     <td class="text-end small fw-bold m3-tabular-nums">{{ number_format($rule->hit_count) }}</td>
                                     <td class="text-end text-nowrap">
                                         <div class="d-inline-flex gap-1">
-                                            <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="m-0">
+                                            <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Aturan Firewall') }}">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm {{ $rule->is_active ? 'btn-outline-secondary' : 'btn-outline-primary' }} rounded-pill px-2.5" title="{{ $rule->is_active ? __('Jeda Aturan') : __('Aktifkan Aturan') }}">
                                                     <i class="fas {{ $rule->is_active ? 'fa-pause' : 'fa-play' }}"></i>
                                                 </button>
                                             </form>
-                                            <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0">
+                                            <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Aturan Firewall') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Hapus Aturan') }}">
@@ -295,13 +295,13 @@
                                         <div class="mt-1"><i class="far fa-clock me-1"></i>{{ $rule->expires_at ? $rule->expires_at->format('d M Y H:i') : __('Permanen') }}</div>
                                     </div>
                                     <div class="d-flex gap-1.5">
-                                        <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="flex-grow-1 m-0">
+                                        <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="flex-grow-1 m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Aturan Firewall') }}">
                                             @csrf
                                             <button type="submit" class="btn btn-sm {{ $rule->is_active ? 'btn-outline-secondary' : 'btn-outline-primary' }} m3-compact-action-btn w-100">
                                                 <i class="fas {{ $rule->is_active ? 'fa-pause' : 'fa-play' }}"></i><span>{{ $rule->is_active ? __('Jeda') : __('Aktifkan') }}</span>
                                             </button>
                                         </form>
-                                        <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0">
+                                        <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Aturan Firewall') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-3" title="{{ __('Hapus Aturan') }}">
