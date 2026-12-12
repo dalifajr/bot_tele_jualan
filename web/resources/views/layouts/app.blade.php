@@ -804,6 +804,10 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
+                    if (form && form.tagName === 'FORM' && form.dataset.bgTask === 'true' && window.M3TaskHub && typeof window.M3TaskHub.submitForm === 'function') {
+                        window.M3TaskHub.submitForm(form);
+                        return;
+                    }
                     if (typeof window.scheduleM3PageLoader === 'function') {
                         window.scheduleM3PageLoader(320);
                     }
@@ -1036,24 +1040,53 @@
             $unreadNotifications = Auth::check() ? Auth::user()->unreadNotifications()->take(5)->get() : collect();
             $totalUnreadCount = Auth::check() ? Auth::user()->unreadNotifications()->count() : 0;
         @endphp
-        {{-- Notification Bell for Mobile (< 768px): Direct Link to Notifications Page (Poin 10) --}}
+        {{-- Notification Hub for Mobile (< 768px): Opens M3 Bottom Sheet with Live Background Tasks + Unread Notifications --}}
         <div class="d-md-none">
-            <a href="{{ Auth::check() ? route('notifications.index') : route('login') }}" 
-               @guest data-guest-modal="true" data-feature-name="{{ __('notifikasi') }}" @endguest 
-               class="btn btn-link link-body-emphasis m3-icon-btn position-relative" 
-               title="{{ __('Notifikasi') }}">
+            @auth
+            <button type="button"
+                    id="m3MobileNotifHubBtn"
+                    class="btn btn-link link-body-emphasis m3-icon-btn m3-notif-hub-btn position-relative"
+                    data-m3-notif-hub-btn
+                    data-bs-toggle="modal"
+                    data-bs-target="#m3MobileNotifHubModal"
+                    title="{{ __('Notifikasi & Proses Berjalan') }}"
+                    aria-label="{{ __('Notifikasi') }}">
+                <svg class="m3-notif-hub-ring" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="m3-notif-hub-ring-track" cx="22" cy="22" r="19"></circle>
+                    <circle class="m3-notif-hub-ring-arc" cx="22" cy="22" r="19"></circle>
+                </svg>
                 <i class="fas fa-bell" style="font-size: 0.95rem;"></i>
                 @if($totalUnreadCount > 0)
                 <span class="m3-badge-count" data-notif-bell-badge>
                     {{ $totalUnreadCount > 99 ? '99+' : $totalUnreadCount }}
                 </span>
                 @endif
+            </button>
+            @else
+            <a href="{{ route('login') }}"
+               data-guest-modal="true" data-feature-name="{{ __('notifikasi') }}"
+               class="btn btn-link link-body-emphasis m3-icon-btn position-relative"
+               title="{{ __('Notifikasi') }}">
+                <i class="fas fa-bell" style="font-size: 0.95rem;"></i>
             </a>
+            @endauth
         </div>
 
-        {{-- Notification Dropdown for Desktop (>= 768px): Material You M3 Floating Popover --}}
+        {{-- Notification Dropdown for Desktop (>= 768px): Material You M3 Floating Popover + Live Background Task Hub --}}
         <div class="dropdown d-none d-md-block">
-            <button class="btn btn-link link-body-emphasis m3-icon-btn position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Notifikasi') }}" data-pex="xrpax4o-0">
+            <button id="m3DesktopNotifHubBtn"
+                    class="btn btn-link link-body-emphasis m3-icon-btn m3-notif-hub-btn position-relative"
+                    type="button"
+                    data-m3-notif-hub-btn
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside"
+                    aria-expanded="false"
+                    title="{{ __('Notifikasi & Proses Berjalan') }}"
+                    data-pex="xrpax4o-0">
+                <svg class="m3-notif-hub-ring" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="m3-notif-hub-ring-track" cx="22" cy="22" r="19"></circle>
+                    <circle class="m3-notif-hub-ring-arc" cx="22" cy="22" r="19"></circle>
+                </svg>
                 <i class="fas fa-bell" style="font-size: 0.95rem;" data-pex="xrpax4o-1"></i>
                 @if($totalUnreadCount > 0)
                 <span class="m3-badge-count" data-notif-bell-badge data-pex="xrpax4o-2">
@@ -1074,6 +1107,9 @@
                     </span>
                     @endif
                 </div>
+
+                {{-- M3 Live Background Tasks Section --}}
+                <div id="m3DesktopTasksSection" class="m3-task-section d-none"></div>
                 
                 {{-- Notification List --}}
                 <div class="notification-list p-1" style="max-height: 380px; overflow-y: auto;">
@@ -2332,6 +2368,84 @@
 @include('partials.vcc-service-selector-modal')
 
 @auth
+@unless($hideSidebar)
+{{-- Mobile M3 Notification & Background Task Hub Bottom Sheet --}}
+<div class="modal fade m3-mobile-hub-modal" id="m3MobileNotifHubModal" tabindex="-1" aria-labelledby="m3MobileNotifHubTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="m3-mobile-hub-handle" aria-hidden="true"></div>
+            <div class="px-3.5 py-2.5 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-bell text-primary" style="font-size: 0.95rem;"></i>
+                    <span id="m3MobileNotifHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.95rem; color: var(--on-surface);">{{ __('Notifikasi & Proses') }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    @if(($totalUnreadCount ?? 0) > 0)
+                    <span class="badge rounded-pill fw-semibold" data-notif-bell-badge style="background: var(--primary); color: #ffffff; font-size: 0.7rem; padding: 4px 9px;">
+                        {{ $totalUnreadCount }} {{ __('Baru') }}
+                    </span>
+                    @endif
+                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
+                </div>
+            </div>
+            <div class="overflow-y-auto" style="max-height: 62dvh;">
+                <div id="m3MobileTasksSection" class="m3-task-section d-none"></div>
+                <div class="notification-list p-1.5">
+                    @forelse(($unreadNotifications ?? collect()) as $mNotification)
+                    @php
+                        $mNotifUrl = \App\Http\Controllers\NotificationController::resolveUrl($mNotification, Auth::user());
+                        $mNotifIcon = (string) ($mNotification->data['icon'] ?? 'fas fa-bell');
+                        if (!preg_match('/\b(fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands)\b/', $mNotifIcon) && str_contains($mNotifIcon, 'fa-')) {
+                            $mNotifIcon = 'fas ' . $mNotifIcon;
+                        }
+                        $mLocalTime = \App\Support\SystemTimezone::toSystem($mNotification->created_at);
+                    @endphp
+                    <a class="dropdown-item py-2.5 px-3 d-flex align-items-start gap-2.5 rounded-3 mb-1" href="{{ $mNotifUrl }}" style="white-space: normal;" onclick="markSingleNotificationAsRead('{{ $mNotification->id }}')">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5" style="width: 36px; height: 36px; background: var(--primary-container); color: var(--primary); font-size: 0.88rem;">
+                            <i class="{{ $mNotifIcon }}"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="fw-semibold mb-0.5" style="font-size: 0.84rem; color: var(--on-surface);">{{ __($mNotification->data['title'] ?? 'Notifikasi') }}</div>
+                            <div class="text-secondary small" style="font-size: 0.78rem; line-height: 1.35;">{{ __($mNotification->data['message'] ?? '') }}</div>
+                            <div class="text-secondary mt-1 opacity-75" style="font-size: 0.7rem;"><i class="far fa-clock me-1"></i>{{ $mLocalTime?->diffForHumans() }}</div>
+                        </div>
+                    </a>
+                    @empty
+                    <div class="py-4 px-3 text-center d-flex flex-column align-items-center justify-content-center">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 1.15rem;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="fw-semibold text-body" style="font-size: 0.88rem;">{{ __('Semua bersih!') }}</div>
+                        <small class="text-secondary" style="font-size: 0.78rem;">{{ __('Tidak ada notifikasi baru saat ini.') }}</small>
+                    </div>
+                    @endforelse
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center px-3.5 py-2.5 border-top" style="border-color: var(--outline-variant) !important; background: var(--surface-container-low);">
+                <button type="button" class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold d-inline-flex align-items-center gap-1.5" onclick="markAllNotificationsRead()" style="font-size: 0.8125rem;">
+                    <i class="fas fa-check-double"></i>
+                    <span>{{ __('Tandai Dibaca') }}</span>
+                </button>
+                <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none" style="font-size: 0.8125rem;">
+                    <span>{{ __('Lihat Semua') }}</span>
+                    <i class="fas fa-arrow-right" style="font-size: 0.7rem;"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+@endunless
+
+<script nonce="{{ $cspNonce ?? '' }}">
+    window.M3TaskHubConfig = {
+        activeUrl: @json(route('tasks.active')),
+        dismissUrlTemplate: @json(route('tasks.dismiss', ['publicId' => '__ID__'])),
+        dismissCompletedUrl: @json(route('tasks.dismiss-completed')),
+        csrfToken: @json(csrf_token()),
+    };
+</script>
+<script src="{{ asset('js/m3-task-hub.js') }}?v={{ file_exists(public_path('js/m3-task-hub.js')) ? filemtime(public_path('js/m3-task-hub.js')) : time() }}" defer></script>
+
 {{-- Global Command Search Modal (Ctrl+K) --}}
 <div class="modal fade m3-cmd-modal" id="globalQuickSearchModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 580px;">

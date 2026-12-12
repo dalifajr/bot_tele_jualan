@@ -421,7 +421,7 @@
                                             @endif
                                             @if($acc->status === 'suspended')
                                             <li>
-                                                <form action="{{ route('vpn.unsuspend', $acc->id) }}" method="POST" class="m-0">
+                                                <form action="{{ route('vpn.unsuspend', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_unsuspend" data-bg-title="{{ __('Mengaktifkan VPN :user', ['user' => $acc->username]) }}">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-success">
                                                         <i class="fas fa-play fa-fw"></i>
@@ -431,7 +431,7 @@
                                             </li>
                                             @else
                                             <li>
-                                                <form action="{{ route('vpn.suspend', $acc->id) }}" method="POST" class="m-0">
+                                                <form action="{{ route('vpn.suspend', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_suspend" data-bg-title="{{ __('Menangguhkan VPN :user', ['user' => $acc->username]) }}">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-warning-emphasis">
                                                         <i class="fas fa-pause text-warning fa-fw"></i>
@@ -441,7 +441,7 @@
                                             </li>
                                             @endif
                                             <li>
-                                                <form action="{{ route('vpn.sync', $acc->id) }}" method="POST" class="m-0">
+                                                <form action="{{ route('vpn.sync', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_sync" data-bg-title="{{ __('Sinkronisasi VPN :user', ['user' => $acc->username]) }}">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                         <i class="fas fa-rotate text-secondary fa-fw"></i>
@@ -451,7 +451,7 @@
                                             </li>
                                             <li><hr class="dropdown-divider my-1"></li>
                                             <li>
-                                                <form action="{{ route('vpn.destroy', $acc->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Hapus permanen akun VPN ini? Tindakan ini tidak dapat dibatalkan.')), @js(__('Hapus Akun VPN?')))">
+                                                <form action="{{ route('vpn.destroy', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_delete" data-bg-title="{{ __('Menghapus VPN :user', ['user' => $acc->username]) }}" onsubmit="confirmAction(event, @js(__('Hapus permanen akun VPN ini? Tindakan ini tidak dapat dibatalkan.')), @js(__('Hapus Akun VPN?')))">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
@@ -667,7 +667,7 @@
                         <i class="fas fa-copy text-muted small"></i>
                     </button>
 
-                    <form id="mySheetFormSuspend" method="POST" class="m-0">
+                    <form id="mySheetFormSuspend" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_suspend" data-bg-title="{{ __('Menangguhkan Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-warning-subtle text-warning-emphasis">
@@ -681,7 +681,7 @@
                         </button>
                     </form>
 
-                    <form id="mySheetFormUnsuspend" method="POST" class="d-none m-0">
+                    <form id="mySheetFormUnsuspend" method="POST" class="d-none m-0 no-loader" data-bg-task="true" data-bg-type="vpn_unsuspend" data-bg-title="{{ __('Mengaktifkan Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-success-subtle text-success">
@@ -695,7 +695,7 @@
                         </button>
                     </form>
 
-                    <form id="mySheetFormSync" method="POST" class="m-0">
+                    <form id="mySheetFormSync" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_sync" data-bg-title="{{ __('Sinkronisasi Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-secondary-subtle text-secondary">
@@ -709,7 +709,7 @@
                         </button>
                     </form>
 
-                    <form id="mySheetFormDelete" method="POST" class="m-0" onsubmit="bootstrap.Modal.getInstance(document.getElementById('myVpnActionSheetModal'))?.hide(); confirmAction(event, @js(__('Hapus permanen akun VPN ini? Tindakan ini tidak dapat dibatalkan.')), @js(__('Hapus Akun VPN?')))">
+                    <form id="mySheetFormDelete" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_delete" data-bg-title="{{ __('Menghapus Akun VPN') }}" onsubmit="bootstrap.Modal.getInstance(document.getElementById('myVpnActionSheetModal'))?.hide(); confirmAction(event, @js(__('Hapus permanen akun VPN ini? Tindakan ini tidak dapat dibatalkan.')), @js(__('Hapus Akun VPN?')))">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="m3-sheet-action-tile is-danger">
@@ -739,7 +739,7 @@
                 <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat Akun VPN Baru') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('vpn.store') }}" method="POST" id="customerCreateVpnForm">
+            <form action="{{ route('vpn.store') }}" method="POST" id="customerCreateVpnForm" class="no-loader" data-bg-task="true" data-bg-type="vpn_create" data-bg-title="{{ __('Membuat Akun VPN Baru') }}">
                 @csrf
                 <div class="modal-body pt-2">
                     <div class="mb-2.5">
@@ -897,7 +897,7 @@
                 <h5 class="modal-title fw-bold"><i class="fas fa-calendar-plus text-primary me-2"></i>{{ __('Perpanjang Akun VPN') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form id="customerRenewForm" method="POST">
+            <form id="customerRenewForm" method="POST" class="no-loader" data-bg-task="true" data-bg-type="vpn_renew" data-bg-title="{{ __('Perpanjang Akun VPN') }}">
                 @csrf
                 <div class="modal-body pt-2">
                     <div class="mb-2.5">

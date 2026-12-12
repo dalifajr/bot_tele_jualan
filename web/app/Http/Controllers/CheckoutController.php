@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StockUnit;
 use App\Models\BotSetting;
+use App\Support\RespondsWithBackgroundTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
+    use RespondsWithBackgroundTask;
     /**
      * Display the review and payment confirmation page before creating an order.
      */
@@ -195,7 +197,7 @@ class CheckoutController extends Controller
 
         if ($product->is_vcc) {
             if (!is_array($vccServices) || count($vccServices) === 0) {
-                return back()->with('error', __('Silakan pilih minimal satu layanan VCC.'));
+                return $this->bgError($request, __('Silakan pilih minimal satu layanan VCC.'));
             }
             $quantity = count($vccServices);
         } else {
@@ -213,11 +215,11 @@ class CheckoutController extends Controller
             ->count();
 
         if ($pendingOrdersCount >= 2) {
-            return back()->with('error', __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan Anda sebelumnya.'));
+            return $this->bgError($request, __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan Anda sebelumnya.'));
         }
 
         if ($product->is_suspended) {
-            return back()->with('error', __('Maaf, produk ini sedang tidak aktif.'));
+            return $this->bgError($request, __('Maaf, produk ini sedang tidak aktif.'));
         }
 
         $vpnProtocol = $product->vpn_protocol ?: 'vmess';
@@ -263,7 +265,7 @@ class CheckoutController extends Controller
             $targetSrvObj = $vpnServerId ? \App\Models\VpnServer::find($vpnServerId) : null;
             $preCheck = app(\App\Services\VpnService::class)->checkUsername((string) $request->vpn_username, null, $targetSrvObj, $product);
             if (!empty($preCheck['success']) && empty($preCheck['available'])) {
-                return back()->with('error', __('Username sudah terpakai.'))->withInput();
+                return $this->bgError($request, __('Username sudah terpakai.'), 422, null, null, true);
             }
         }
 
@@ -343,7 +345,7 @@ class CheckoutController extends Controller
                 $walletEval = $walletService->evaluateProductsEligibility([$product], null, $user);
                 if (!$walletEval['eligible']) {
                     DB::rollBack();
-                    return back()->with('error', $walletEval['reason']);
+                    return $this->bgError($request, $walletEval['reason']);
                 }
 
                 $walletService->debit(
@@ -470,16 +472,44 @@ class CheckoutController extends Controller
 
             DB::commit();
 
-            if ($isFree) {
-                app(\App\Services\OrderService::class)->confirmPayment($order, 'FREE_COUPON');
-                return redirect()->route('orders.show', $order->id)
-                    ->with('success', __('Pesanan gratis (Kupon 100%) berhasil diproses! Layanan Anda telah langsung dikirim.'));
-            }
+            if ($isFree || $payWithWallet) {
+                $bgTask = null;
+                if ($product->is_vpn) {
+                    $this->prepareBackgroundExecution(150);
+                    $bgTask = $this->backgroundTasks()->start(
+                        (int) $user->id,
+                        'checkout_vpn',
+                        __('Menyiapkan Akun VPN :user (:proto)', [
+                            'user' => $vpnUsername ?: $orderRef,
+                            'proto' => strtoupper($vpnProtocol),
+                        ]),
+                        __('Memproses pembayaran & membuat akun di server VPN...'),
+                        route('orders.show', $order->id),
+                        __('Lihat Detail Pesanan')
+                    );
+                }
 
-            if ($payWithWallet) {
-                app(\App\Services\OrderService::class)->confirmPayment($order, 'CUSTOMER_WALLET');
-                return redirect()->route('orders.show', $order->id)
-                    ->with('success', __('Pembayaran instan via Dompet Saldo berhasil! Pesanan Anda telah langsung dikirim.'));
+                try {
+                    app(\App\Services\OrderService::class)->confirmPayment(
+                        $order,
+                        $isFree ? 'FREE_COUPON' : 'CUSTOMER_WALLET'
+                    );
+                } catch (\Throwable $provErr) {
+                    if ($bgTask) {
+                        $this->backgroundTasks()->fail($bgTask, __('Gagal memproses pengiriman pesanan: :err', ['err' => $provErr->getMessage()]));
+                    }
+                    throw $provErr;
+                }
+
+                $doneMsg = $isFree
+                    ? __('Pesanan gratis (Kupon 100%) berhasil diproses! Layanan Anda telah langsung dikirim.')
+                    : __('Pembayaran instan via Dompet Saldo berhasil! Pesanan Anda telah langsung dikirim.');
+
+                if ($bgTask) {
+                    $this->backgroundTasks()->complete($bgTask, $doneMsg, route('orders.show', $order->id), __('Lihat Detail Pesanan'));
+                }
+
+                return $this->bgSuccess($request, $doneMsg, route('orders.show', $order->id), $bgTask);
             }
 
             // Kirim Notifikasi ke Admin via Telegram
@@ -490,12 +520,21 @@ class CheckoutController extends Controller
                 $admin->notify(new \App\Notifications\OrderCreatedNotification($order));
             });
 
+            if ($this->isBackgroundTaskRequest($request)) {
+                return response()->json([
+                    'success' => true,
+                    'instant_redirect' => true,
+                    'redirect_url' => route('checkout.success', ['order_ref' => $orderRef]),
+                    'message' => __('Pesanan berhasil dibuat. Mengarahkan ke halaman pembayaran QRIS...'),
+                ]);
+            }
+
             return redirect()->route('checkout.success', ['order_ref' => $orderRef])->with('checkout_new', true);
 
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::error("Web Checkout Error: " . $e->getMessage() . "\n" . $e->getTraceAsString());
-            return redirect()->back()->with('error', 'Terjadi kesalahan sistem saat memproses checkout: ' . $e->getMessage());
+            return $this->bgError($request, 'Terjadi kesalahan sistem saat memproses checkout: ' . $e->getMessage(), 500);
         }
     }
 

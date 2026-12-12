@@ -8,6 +8,7 @@ use App\Models\VpnServer;
 use App\Services\Vpn\CloudflareDnsService;
 use App\Services\Vpn\VpnFailoverService;
 use App\Services\VpnService;
+use App\Support\RespondsWithBackgroundTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
 
 class VpnServerController extends Controller
 {
+    use RespondsWithBackgroundTask;
     public function index(Request $request)
     {
         $request->merge(['tab' => 'servers']);
@@ -386,8 +388,27 @@ class VpnServerController extends Controller
         $results = [];
         $okCount = 0;
         $failCount = 0;
+        $totalTargets = max(1, $targets->count());
 
+        $this->prepareBackgroundExecution(150);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_ssh_banner_bulk',
+            __('Sinkronisasi Banner SSH (:n Server)', ['n' => $totalTargets]),
+            __('Menerapkan Banner SSH ke seluruh server VPN aktif...'),
+            route('admin.vpn-accounts.index', ['tab' => 'servers']),
+            __('Lihat Server VPN')
+        );
+
+        $idx = 0;
         foreach ($targets as $target) {
+            $idx++;
+            $this->backgroundTasks()->updateProgress(
+                $bgTask,
+                min(95, (int) round((($idx - 0.5) / $totalTargets) * 100)),
+                __('Menerapkan Banner SSH ke :srv (:i/:t)...', ['srv' => $target->name, 'i' => $idx, 't' => $totalTargets])
+            );
+
             $r = $vpnService->updateServerSshBanner($target, $content, $enabled);
             $tOk = !empty($r['success']);
             if ($tOk) {
@@ -414,12 +435,20 @@ class VpnServerController extends Controller
         }
 
         $overallOk = $okCount > 0;
+        $doneMsg = $failCount === 0
+            ? __('Banner SSH berhasil diterapkan ke seluruh :ok server VPN aktif.', ['ok' => $okCount])
+            : __('Banner SSH diterapkan ke :ok server (:fail server gagal).', ['ok' => $okCount, 'fail' => $failCount]);
+
+        if ($overallOk) {
+            $this->backgroundTasks()->complete($bgTask, $doneMsg);
+        } else {
+            $this->backgroundTasks()->fail($bgTask, $doneMsg);
+        }
 
         return response()->json([
             'success' => $overallOk,
-            'message' => $failCount === 0
-                ? __('Banner SSH berhasil diterapkan ke seluruh :ok server VPN aktif.', ['ok' => $okCount])
-                : __('Banner SSH diterapkan ke :ok server (:fail server gagal).', ['ok' => $okCount, 'fail' => $failCount]),
+            'message' => $doneMsg,
+            'task' => $bgTask->fresh()->toApiArray(),
             'data' => [
                 'apply_all' => true,
                 'ok_count' => $okCount,
@@ -486,11 +515,28 @@ class VpnServerController extends Controller
         $switchDns = $request->boolean('switch_dns');
         $notifyCustomers = $request->has('notify_customers') ? $request->boolean('notify_customers') : true;
 
+        $this->prepareBackgroundExecution(180);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'servers']);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_migrate',
+            __('Migrasi Akun :src → :dst', ['src' => $source->name, 'dst' => $target->name]),
+            __('Memindahkan akun VPN antar server...'),
+            $redirectUrl,
+            __('Lihat Server VPN')
+        );
+
         $res = $failoverService->migrateAllAccounts($source, $target, $switchDns, $notifyCustomers);
         $ok = !empty($res['success']) || !empty($res['ok']);
+        $msg = $res['message'] ?? __('Proses migrasi massal selesai.');
 
-        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
-            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Proses migrasi massal selesai.'));
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Server VPN'));
+            return $this->bgSuccess($request, $msg, $redirectUrl, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, $redirectUrl, $bgTask);
     }
 
     /**

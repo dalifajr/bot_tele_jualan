@@ -15,6 +15,7 @@ use App\Models\VpnServer;
 use App\Notifications\OrderCreatedNotification;
 use App\Services\TelegramService;
 use App\Services\VpnService;
+use App\Support\RespondsWithBackgroundTask;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 
 class VpnAccountController extends Controller
 {
+    use RespondsWithBackgroundTask;
     public function index(Request $request, ?VpnService $vpnService = null)
     {
         $vpnService = $vpnService ?? app(VpnService::class);
@@ -255,13 +257,13 @@ class VpnAccountController extends Controller
             : $vpnService->resolveServer(null, $product);
 
         if (!$server) {
-            return back()->with('error', __('Belum ada Server VPN yang aktif dan terkonfigurasi.'));
+            return $this->bgError($request, __('Belum ada Server VPN yang aktif dan terkonfigurasi.'));
         }
 
         // Pre-flight global username uniqueness check across all protocols (both paid & billing modes)
         $preCheck = $vpnService->checkUsername($validated['username'], null, $server);
         if (!empty($preCheck['success']) && empty($preCheck['available'])) {
-            return back()->with('error', __('Username sudah terpakai.'))->withInput();
+            return $this->bgError($request, __('Username sudah terpakai.'), 422, null, null, true);
         }
 
         // Toggle: is_paid = 1 (already paid -> provision immediately), is_paid = 0 (unpaid -> send billing order!)
@@ -273,7 +275,7 @@ class VpnAccountController extends Controller
                 $billingAmount = max(0, (int) $product->price);
             }
             if ($billingAmount <= 0) {
-                return back()->with('error', __('Nominal tagihan (Rp) wajib diisi jika status belum terbayar.'))->withInput();
+                return $this->bgError($request, __('Nominal tagihan (Rp) wajib diisi jika status belum terbayar.'), 422, null, null, true);
             }
 
             try {
@@ -343,19 +345,38 @@ class VpnAccountController extends Controller
                     \Log::warning('Admin manual VPN billing notification error: ' . $e->getMessage());
                 }
 
-                return redirect()->route('checkout.success', ['order_ref' => $orderRef])
-                    ->with('checkout_new', true)
-                    ->with('success', __('Tagihan VPN (:ref) berhasil dibuat dan dikirim ke :name. Akun VPN akan aktif otomatis begitu pembayaran lunas.', [
-                        'ref' => $orderRef,
-                        'name' => $targetUser->full_name ?: $targetUser->username,
-                    ]));
+                $billMsg = __('Tagihan VPN (:ref) berhasil dibuat dan dikirim ke :name. Akun VPN akan aktif otomatis begitu pembayaran lunas.', [
+                    'ref' => $orderRef,
+                    'name' => $targetUser->full_name ?: $targetUser->username,
+                ]);
+                return $this->bgSuccess(
+                    $request,
+                    $billMsg,
+                    route('checkout.success', ['order_ref' => $orderRef]),
+                    null,
+                    true,
+                    ['checkout_new' => true]
+                );
             } catch (\Throwable $e) {
                 DB::rollBack();
-                return back()->with('error', __('Gagal membuat tagihan VPN: :err', ['err' => $e->getMessage()]))->withInput();
+                return $this->bgError($request, __('Gagal membuat tagihan VPN: :err', ['err' => $e->getMessage()]), 500, null, null, true);
             }
         }
 
         // Paid mode: provision VPN account immediately & deliver directly to target user's /my-vpn
+        $this->prepareBackgroundExecution(120);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) $admin->id,
+            'admin_vpn_create',
+            __('Membuat VPN :user (:proto)', [
+                'user' => $validated['username'],
+                'proto' => strtoupper($validated['protocol']),
+            ]),
+            __('Menghubungi server :srv untuk membuat akun...', ['srv' => $server->name]),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $paidPurchasePrice = (int) ($validated['purchase_price'] ?? 0);
         if ($paidPurchasePrice <= 0 && !empty($validated['billing_amount'])) {
             $paidPurchasePrice = (int) $validated['billing_amount'];
@@ -389,16 +410,18 @@ class VpnAccountController extends Controller
         $this->logAudit('admin_vpn_create', $provisioned, "owner={$targetUser->id}; protocol={$provisioned->protocol}; username={$provisioned->username}; status={$provisioned->status}");
 
         if ($provisioned->status === 'active') {
-            return redirect()->route('admin.vpn-accounts.index', ['tab' => 'accounts'])
-                ->with('success', __('Akun VPN :user (:proto) berhasil dibuat dan langsung muncul di menu Akun VPN Saya milik :owner.', [
-                    'user' => $provisioned->username,
-                    'proto' => strtoupper($provisioned->protocol),
-                    'owner' => $targetUser->full_name ?: $targetUser->username,
-                ]));
+            $okMsg = __('Akun VPN :user (:proto) berhasil dibuat dan langsung muncul di menu Akun VPN Saya milik :owner.', [
+                'user' => $provisioned->username,
+                'proto' => strtoupper($provisioned->protocol),
+                'owner' => $targetUser->full_name ?: $targetUser->username,
+            ]);
+            $this->backgroundTasks()->complete($bgTask, $okMsg);
+            return $this->bgSuccess($request, $okMsg, route('admin.vpn-accounts.index', ['tab' => 'accounts']), $bgTask);
         }
 
-        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'accounts'])
-            ->with('error', __('Akun disimpan dengan status gagal: :err', ['err' => $provisioned->last_error ?: 'Unknown error']));
+        $errMsg = __('Akun disimpan dengan status gagal: :err', ['err' => $provisioned->last_error ?: 'Unknown error']);
+        $this->backgroundTasks()->fail($bgTask, $errMsg);
+        return $this->bgError($request, $errMsg, 502, route('admin.vpn-accounts.index', ['tab' => 'accounts']), $bgTask);
     }
 
     public function updateInfo(Request $request, $id, VpnService $vpnService)
@@ -483,6 +506,16 @@ class VpnAccountController extends Controller
             'ip_limit' => 'nullable|integer|min:1|max:50',
         ]);
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_renew',
+            __('Perpanjang VPN :user (+:days hari)', ['user' => $account->username, 'days' => $validated['days']]),
+            __('Memperbarui masa aktif akun di server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->renewAccount(
             $account,
             (int) $validated['days'],
@@ -490,14 +523,19 @@ class VpnAccountController extends Controller
             $request->filled('ip_limit') ? (int) $validated['ip_limit'] : null
         );
 
-        $this->logAudit('admin_vpn_renew', $account, "days={$validated['days']}; success=" . (!empty($res['success']) ? '1' : '0'));
+        $ok = !empty($res['success']);
+        $this->logAudit('admin_vpn_renew', $account, "days={$validated['days']}; success=" . ($ok ? '1' : '0'));
+        $msg = $ok
+            ? __('Akun VPN :user berhasil diperpanjang :days hari.', ['user' => $account->username, 'days' => $validated['days']])
+            : ($res['message'] ?? __('Gagal memperpanjang akun VPN.'));
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil diperpanjang :days hari.', ['user' => $account->username, 'days' => $validated['days']])
-                : ($res['message'] ?? __('Gagal memperpanjang akun VPN.'))
-        );
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     public function reduceDuration(Request $request, $id, VpnService $vpnService)
@@ -510,6 +548,16 @@ class VpnAccountController extends Controller
             'ip_limit' => 'nullable|integer|min:1|max:50',
         ]);
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_reduce',
+            __('Kurangi Masa Aktif :user (-:days hari)', ['user' => $account->username, 'days' => $validated['days']]),
+            __('Memperbarui masa aktif akun di server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->reduceAccount(
             $account,
             (int) $validated['days'],
@@ -517,14 +565,19 @@ class VpnAccountController extends Controller
             $request->filled('ip_limit') ? (int) $validated['ip_limit'] : null
         );
 
-        $this->logAudit('admin_vpn_reduce_duration', $account, "days={$validated['days']}; success=" . (!empty($res['success']) ? '1' : '0'));
+        $ok = !empty($res['success']);
+        $this->logAudit('admin_vpn_reduce_duration', $account, "days={$validated['days']}; success=" . ($ok ? '1' : '0'));
+        $msg = $ok
+            ? __('Masa aktif akun VPN :user berhasil dikurangi :days hari.', ['user' => $account->username, 'days' => $validated['days']])
+            : ($res['message'] ?? __('Gagal mengurangi masa aktif akun VPN.'));
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Masa aktif akun VPN :user berhasil dikurangi :days hari.', ['user' => $account->username, 'days' => $validated['days']])
-                : ($res['message'] ?? __('Gagal mengurangi masa aktif akun VPN.'))
-        );
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     public function suspend(Request $request, $id, VpnService $vpnService)
@@ -533,6 +586,16 @@ class VpnAccountController extends Controller
         $reason = trim((string) $request->input('reason', ''));
         $effectiveReason = $reason !== '' ? $reason : __('Ditangguhkan oleh Admin');
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_suspend',
+            __('Suspend VPN :user', ['user' => $account->username]),
+            __('Mengirim perintah suspend ke server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->suspendAccount(
             $account,
             'admin',
@@ -540,9 +603,10 @@ class VpnAccountController extends Controller
             $effectiveReason
         );
 
-        $this->logAudit('admin_vpn_suspend', $account, "reason={$reason}; success=" . (!empty($res['success']) ? '1' : '0'));
+        $ok = !empty($res['success']);
+        $this->logAudit('admin_vpn_suspend', $account, "reason={$reason}; success=" . ($ok ? '1' : '0'));
 
-        if (!empty($res['success']) && $account->user) {
+        if ($ok && $account->user) {
             try {
                 $account->refresh();
                 $account->user->notify(new \App\Notifications\VpnStatusNotification($account, 'suspended', $effectiveReason));
@@ -552,22 +616,38 @@ class VpnAccountController extends Controller
             }
         }
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil disuspend (terkunci dari unsuspend mandiri pelanggan).', ['user' => $account->username])
-                : ($res['message'] ?? __('Gagal mensuspend akun VPN.'))
-        );
+        $msg = $ok
+            ? __('Akun VPN :user berhasil disuspend (terkunci dari unsuspend mandiri pelanggan).', ['user' => $account->username])
+            : ($res['message'] ?? __('Gagal mensuspend akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
-    public function unsuspend($id, VpnService $vpnService)
+    public function unsuspend(Request $request, $id, VpnService $vpnService)
     {
         $account = VpnAccount::with(['vpnServer', 'user'])->findOrFail($id);
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_unsuspend',
+            __('Aktifkan VPN :user', ['user' => $account->username]),
+            __('Mengirim perintah aktifkan kembali ke server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->unsuspendAccount($account);
+        $ok = !empty($res['success']);
 
-        $this->logAudit('admin_vpn_unsuspend', $account, 'success=' . (!empty($res['success']) ? '1' : '0'));
+        $this->logAudit('admin_vpn_unsuspend', $account, 'success=' . ($ok ? '1' : '0'));
 
-        if (!empty($res['success']) && $account->user) {
+        if ($ok && $account->user) {
             try {
                 $account->refresh();
                 $account->user->notify(new \App\Notifications\VpnStatusNotification($account, 'unsuspended'));
@@ -577,15 +657,20 @@ class VpnAccountController extends Controller
             }
         }
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil diaktifkan kembali.', ['user' => $account->username])
-                : ($res['message'] ?? __('Gagal mengaktifkan kembali akun VPN.'))
-        );
+        $msg = $ok
+            ? __('Akun VPN :user berhasil diaktifkan kembali.', ['user' => $account->username])
+            : ($res['message'] ?? __('Gagal mengaktifkan kembali akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
-    public function retry($id, VpnService $vpnService)
+    public function retry(Request $request, $id, VpnService $vpnService)
     {
         $account = VpnAccount::with(['vpnServer', 'order.items.product'])->findOrFail($id);
 
@@ -605,26 +690,57 @@ class VpnAccountController extends Controller
             ? "order-{$account->external_ref}-acct-{$account->id}"
             : "vpn-acct-{$account->id}-create";
 
+        $this->prepareBackgroundExecution(120);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_retry',
+            __('Provisioning Ulang :user', ['user' => $account->username]),
+            __('Mencoba ulang provisioning akun di server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $provisioned = $vpnService->provisionAccount($account, $days, $idempotencyKey, $sniMode);
         $this->logAudit('admin_vpn_retry', $provisioned, "status={$provisioned->status}");
 
-        return back()->with(
-            $provisioned->status === 'active' ? 'success' : 'error',
-            $provisioned->status === 'active'
-                ? __('Provisioning ulang akun :user berhasil!', ['user' => $provisioned->username])
-                : __('Provisioning ulang gagal: :err', ['err' => $provisioned->last_error ?: 'Unknown error'])
-        );
+        $ok = $provisioned->status === 'active';
+        $msg = $ok
+            ? __('Provisioning ulang akun :user berhasil!', ['user' => $provisioned->username])
+            : __('Provisioning ulang gagal: :err', ['err' => $provisioned->last_error ?: 'Unknown error']);
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
-    public function sync($id, VpnService $vpnService)
+    public function sync(Request $request, $id, VpnService $vpnService)
     {
         $account = VpnAccount::with('vpnServer')->findOrFail($id);
-        $res = $vpnService->syncAccountFromPanel($account);
-
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            $res['message'] ?? __('Sinkronisasi selesai.')
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_sync',
+            __('Sinkronisasi VPN :user', ['user' => $account->username]),
+            __('Menarik konfigurasi & status terbaru dari server...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
         );
+
+        $res = $vpnService->syncAccountFromPanel($account);
+        $ok = !empty($res['success']);
+        $msg = $res['message'] ?? __('Sinkronisasi selesai.');
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     public function syncServer(Request $request, VpnService $vpnService)
@@ -634,17 +750,39 @@ class VpnAccountController extends Controller
         ]);
 
         $server = VpnServer::findOrFail($validated['vpn_server_id']);
+        $this->prepareBackgroundExecution(180);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_sync_server',
+            __('Sinkronisasi Server :name', ['name' => $server->name]),
+            __('Menarik daftar akun dari panel VPS...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts', 'server_id' => $server->id]),
+            __('Lihat Akun')
+        );
+
         $res = $vpnService->listRemoteAccounts($server, null, null, null, true);
         if (empty($res['success'])) {
-            return back()->with('error', $res['message'] ?? __('Gagal menarik daftar akun dari panel VPN.'));
+            $errMsg = $res['message'] ?? __('Gagal menarik daftar akun dari panel VPN.');
+            $this->backgroundTasks()->fail($bgTask, $errMsg);
+            return $this->bgError($request, $errMsg, 502, null, $bgTask);
         }
 
         $synced = 0;
         $imported = 0;
         $detailFallbacks = 0;
         $adminId = Auth::id();
+        $remoteAccounts = is_array($res['accounts'] ?? null) ? $res['accounts'] : [];
+        $totalRemote = count($remoteAccounts);
+        $processed = 0;
 
-        foreach ($res['accounts'] as $remote) {
+        $this->backgroundTasks()->updateProgress($bgTask, 20, __('Memproses :n akun dari :srv...', ['n' => $totalRemote, 'srv' => $server->name]));
+
+        foreach ($remoteAccounts as $remote) {
+            $processed++;
+            if ($totalRemote > 0 && ($processed % 10 === 0 || $processed === $totalRemote)) {
+                $pct = 20 + (int) round(($processed / $totalRemote) * 75);
+                $this->backgroundTasks()->updateProgress($bgTask, min(95, $pct), __('Sinkronisasi :cur/:tot akun...', ['cur' => $processed, 'tot' => $totalRemote]));
+            }
             $protocol = strtolower((string) ($remote['protocol'] ?? ''));
             $username = (string) ($remote['username'] ?? '');
             if ($protocol === '' || $username === '') {
@@ -747,37 +885,56 @@ class VpnAccountController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'accounts', 'server_id' => $server->id])
-            ->with('success', __('Sinkronisasi server :name selesai: :synced diperbarui, :imported akun baru diimpor lengkap dengan detail konfigurasinya.', [
-                'name' => $server->name,
-                'synced' => $synced,
-                'imported' => $imported,
-            ]));
+        $doneMsg = __('Sinkronisasi server :name selesai: :synced diperbarui, :imported akun baru diimpor lengkap dengan detail konfigurasinya.', [
+            'name' => $server->name,
+            'synced' => $synced,
+            'imported' => $imported,
+        ]);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'accounts', 'server_id' => $server->id]);
+        $this->backgroundTasks()->complete($bgTask, $doneMsg, $redirectUrl, __('Lihat Akun'));
+
+        return $this->bgSuccess($request, $doneMsg, $redirectUrl, $bgTask);
     }
 
-    public function destroy($id, VpnService $vpnService)
+    public function destroy(Request $request, $id, VpnService $vpnService)
     {
         $account = VpnAccount::with('vpnServer')->findOrFail($id);
         $username = $account->username;
         $protocol = $account->protocol;
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_delete',
+            __('Menghapus VPN :user', ['user' => $username]),
+            __('Menghapus akun permanen dari server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->deleteAccount($account, true);
+        $ok = !empty($res['success']);
 
         DB::table('audit_logs')->insert([
             'action' => 'admin_vpn_delete',
             'actor_id' => Auth::id(),
             'entity_type' => 'vpn_account',
             'entity_id' => (int) $id,
-            'detail' => "protocol={$protocol}; username={$username}; success=" . (!empty($res['success']) ? '1' : '0'),
+            'detail' => "protocol={$protocol}; username={$username}; success=" . ($ok ? '1' : '0'),
             'created_at' => now(),
         ]);
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil dihapus permanen.', ['user' => $username])
-                : ($res['message'] ?? __('Gagal menghapus akun VPN.'))
-        );
+        $msg = $ok
+            ? __('Akun VPN :user berhasil dihapus permanen.', ['user' => $username])
+            : ($res['message'] ?? __('Gagal menghapus akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     /**
@@ -824,12 +981,30 @@ class VpnAccountController extends Controller
 
         $servers = $query->get();
         if ($servers->isEmpty()) {
-            return back()->with('error', __('Tidak ada server VPN REST API aktif yang dapat disinkronkan.'));
+            return $this->bgError($request, __('Tidak ada server VPN REST API aktif yang dapat disinkronkan.'));
         }
+
+        $this->prepareBackgroundExecution(150);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_sync_traffic',
+            __('Sinkronisasi Traffic VPN (:n Server)', ['n' => $servers->count()]),
+            __('Menarik statistik Upload/Download dari server VPN...'),
+            route('admin.vpn-accounts.index', ['tab' => 'accounts']),
+            __('Lihat Akun VPN')
+        );
 
         $totalUpdated = 0;
         $errors = [];
+        $idx = 0;
+        $totalServers = max(1, $servers->count());
         foreach ($servers as $srv) {
+            $idx++;
+            $this->backgroundTasks()->updateProgress(
+                $bgTask,
+                min(95, (int) round((($idx - 0.5) / $totalServers) * 100)),
+                __('Sinkronisasi traffic :srv (:i/:t)...', ['srv' => $srv->name, 'i' => $idx, 't' => $totalServers])
+            );
             $res = $vpnService->syncServerTraffic($srv);
             if (!empty($res['success'])) {
                 $totalUpdated += (int) ($res['updated'] ?? 0);
@@ -839,10 +1014,14 @@ class VpnAccountController extends Controller
         }
 
         if (!empty($errors) && $totalUpdated === 0) {
-            return back()->with('error', __('Gagal menyinkronkan traffic VPN: ') . implode('; ', $errors));
+            $errMsg = __('Gagal menyinkronkan traffic VPN: ') . implode('; ', $errors);
+            $this->backgroundTasks()->fail($bgTask, $errMsg);
+            return $this->bgError($request, $errMsg, 502, null, $bgTask);
         }
 
-        return back()->with('success', __('Traffic Upload/Download berhasil diperbarui untuk :count akun VPN.', ['count' => $totalUpdated]));
+        $okMsg = __('Traffic Upload/Download berhasil diperbarui untuk :count akun VPN.', ['count' => $totalUpdated]);
+        $this->backgroundTasks()->complete($bgTask, $okMsg);
+        return $this->bgSuccess($request, $okMsg, null, $bgTask);
     }
 
     /**

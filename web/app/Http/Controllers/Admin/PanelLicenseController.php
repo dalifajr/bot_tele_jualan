@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\BackgroundTaskController;
 use App\Http\Controllers\Controller;
 use App\Models\PanelLicense;
 use App\Models\PanelRelease;
 use App\Models\User;
+use App\Services\BackgroundTaskService;
 use App\Services\PanelLicense\PanelLicenseCryptoService;
 use App\Services\PanelLicense\PanelLicenseService;
 use Illuminate\Http\JsonResponse;
@@ -209,7 +211,7 @@ class PanelLicenseController extends Controller
         );
     }
 
-    public function triggerRemoteUpdate(Request $request, int $id): JsonResponse
+    public function triggerRemoteUpdate(Request $request, int $id, BackgroundTaskService $bgTasks): JsonResponse
     {
         $license = PanelLicense::findOrFail($id);
         $res = $this->licenseService->triggerRemoteUpdate($license, $request->user()?->id);
@@ -222,17 +224,49 @@ class PanelLicenseController extends Controller
         }
 
         $jobId = (string) ($res['data']['job_id'] ?? '');
+        $logUrl = route('admin.panel-licenses.remote-update.log', [$license->id, $jobId]);
+        $targetStr = (string) ($res['target'] ?? ($license->push_domain ?: $license->allowed_ip ?: $license->label));
+        $labelStr = (string) ($license->label ?: $license->license_key);
+
+        $bgTask = null;
+        $userId = (int) ($request->user()?->id ?? 0);
+        if ($userId > 0 && $jobId !== '') {
+            $bgTask = $bgTasks->findByRemoteJob($userId, $license->id, $jobId);
+            if (!$bgTask) {
+                $bgTask = $bgTasks->start(
+                    $userId,
+                    'panel_remote_update',
+                    __('Remote Update: :label', ['label' => $labelStr]),
+                    __('Job diterima VPS (:target). Menjalankan pembaruan PanelXray...', ['target' => $targetStr]),
+                    route('admin.panel-licenses.index', [
+                        'open_update_license' => $license->id,
+                        'open_update_job' => $jobId,
+                    ]),
+                    __('Buka Log'),
+                    [
+                        'license_id' => $license->id,
+                        'job_id' => $jobId,
+                        'label' => $labelStr,
+                        'target' => $targetStr,
+                        'log_url' => $logUrl,
+                    ]
+                );
+                $bgTasks->updateProgress($bgTask, 5);
+            }
+        }
+
         return response()->json([
             'ok' => true,
             'job_id' => $jobId,
             'state' => (string) ($res['data']['state'] ?? 'running'),
             'already_running' => (bool) ($res['data']['already_running'] ?? false),
             'target' => $res['target'],
-            'log_url' => route('admin.panel-licenses.remote-update.log', [$license->id, $jobId]),
+            'log_url' => $logUrl,
+            'task' => $bgTask?->fresh()->toApiArray(),
         ], 202);
     }
 
-    public function streamRemoteUpdateLog(Request $request, int $id, string $jobId): JsonResponse
+    public function streamRemoteUpdateLog(Request $request, int $id, string $jobId, BackgroundTaskService $bgTasks): JsonResponse
     {
         $license = PanelLicense::findOrFail($id);
         $offset = max(0, (int) $request->query('offset', 0));
@@ -246,6 +280,14 @@ class PanelLicenseController extends Controller
         }
 
         $data = $res['data'];
+        $userId = (int) ($request->user()?->id ?? 0);
+        if ($userId > 0) {
+            $bgTask = $bgTasks->findByRemoteJob($userId, $license->id, $jobId);
+            if ($bgTask) {
+                BackgroundTaskController::applyRemoteUpdatePollToTask($bgTasks, $bgTask, $data);
+            }
+        }
+
         return response()->json([
             'ok' => true,
             'job_id' => (string) ($data['job_id'] ?? $jobId),

@@ -316,11 +316,14 @@
                 <pre id="pxRemoteUpdateLog" class="px-terminal-box rounded-3 p-3 mb-0"></pre>
                 <div id="pxRemoteUpdateAlert" class="alert alert-danger border-0 rounded-3 small mt-2 mb-0 d-none"></div>
             </div>
-            <div class="modal-footer border-top py-2.5 d-flex justify-content-between">
+            <div class="modal-footer border-top py-2.5 d-flex justify-content-between flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="pxRemoteUpdateCopyBtn">
                     <i class="fas fa-copy me-1"></i>{{ __('Salin Log') }}
                 </button>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3 d-none" id="pxRemoteUpdateBgBtn" data-bs-dismiss="modal">
+                        <i class="fas fa-bell me-1"></i>{{ __('Latar Belakang') }}
+                    </button>
                     <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 d-none" id="pxRemoteUpdateReloadBtn" onclick="window.location.reload()">
                         <i class="fas fa-rotate me-1"></i>{{ __('Muat Ulang Halaman') }}
                     </button>
@@ -463,6 +466,7 @@
     const updLog = document.getElementById('pxRemoteUpdateLog');
     const updAlert = document.getElementById('pxRemoteUpdateAlert');
     const updCopyBtn = document.getElementById('pxRemoteUpdateCopyBtn');
+    const updBgBtn = document.getElementById('pxRemoteUpdateBgBtn');
     const updReloadBtn = document.getElementById('pxRemoteUpdateReloadBtn');
 
     let updPollHandle = null;
@@ -472,6 +476,8 @@
     let updLogUrl = '';
     let updConsecutiveErr = 0;
     let updReconnectNoticeShown = false;
+    let updIsRunning = false;
+    let updCurrentLabel = 'VPS';
 
     function stopUpdateTimers() {
         if (updPollHandle) { clearTimeout(updPollHandle); updPollHandle = null; }
@@ -490,6 +496,38 @@
         if (nearBottom) {
             updLog.scrollTop = updLog.scrollHeight;
         }
+    }
+
+    function openRemoteUpdateStreamViewer(opts) {
+        if (!updModalEl || !opts || !opts.logUrl) return;
+        stopUpdateTimers();
+        updOffset = 0;
+        updLogUrl = opts.logUrl;
+        updConsecutiveErr = 0;
+        updReconnectNoticeShown = false;
+        updIsRunning = true;
+        updCurrentLabel = opts.label || 'VPS';
+
+        updTitle.textContent = 'Remote Update — ' + updCurrentLabel;
+        updTarget.textContent = opts.target || '-';
+        updJobId.textContent = opts.jobId || '-';
+        updVersion.textContent = '-';
+        updLog.textContent = '[belajaridn.id] Menyambungkan ulang ke live log stream (' + (opts.jobId || '-') + ')...\n\n';
+        updAlert.classList.add('d-none');
+        updReloadBtn.classList.add('d-none');
+        if (updBgBtn) updBgBtn.classList.remove('d-none');
+        setUpdateBadge('bg-primary-subtle text-primary', 'Memuat Log...');
+        updTimer.textContent = '00:00';
+
+        bootstrap.Modal.getOrCreateInstance(updModalEl).show();
+
+        updStartedAtMs = Date.now();
+        updTimerHandle = setInterval(() => {
+            const sec = Math.floor((Date.now() - updStartedAtMs) / 1000);
+            updTimer.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+        }, 1000);
+
+        pollUpdateLog();
     }
 
     async function pollUpdateLog() {
@@ -513,16 +551,22 @@
             if (data.version) updVersion.textContent = data.version;
 
             if (data.state === 'done') {
+                updIsRunning = false;
                 stopUpdateTimers();
                 setUpdateBadge('bg-success text-white', 'Selesai (OK)');
                 updReloadBtn.classList.remove('d-none');
+                if (updBgBtn) updBgBtn.classList.add('d-none');
+                if (window.M3TaskHub) window.M3TaskHub.syncNow();
                 return;
             }
             if (data.state === 'failed') {
+                updIsRunning = false;
                 stopUpdateTimers();
                 setUpdateBadge('bg-danger text-white', 'Gagal (exit ' + (data.exit_code ?? '?') + ')');
                 updAlert.textContent = 'Remote update berakhir dengan exit code ' + (data.exit_code ?? '?') + '. Periksa log terminal di atas.';
                 updAlert.classList.remove('d-none');
+                if (updBgBtn) updBgBtn.classList.add('d-none');
+                if (window.M3TaskHub) window.M3TaskHub.syncNow();
                 return;
             }
 
@@ -537,17 +581,74 @@
                 }
                 updPollHandle = setTimeout(pollUpdateLog, 1800);
             } else {
+                updIsRunning = false;
                 stopUpdateTimers();
                 setUpdateBadge('bg-danger text-white', 'Koneksi Terputus');
                 updAlert.textContent = 'Gagal membaca stream log: ' + (err.message || err);
                 updAlert.classList.remove('d-none');
+                if (updBgBtn) updBgBtn.classList.add('d-none');
             }
         }
     }
 
     if (updModalEl) {
-        updModalEl.addEventListener('hidden.bs.modal', stopUpdateTimers);
+        updModalEl.addEventListener('hidden.bs.modal', function () {
+            const wasRunning = updIsRunning && Boolean(updLogUrl);
+            stopUpdateTimers();
+            if (wasRunning && window.M3TaskHub) {
+                window.M3TaskHub.syncNow();
+                window.M3TaskHub.showToast({
+                    type: 'running',
+                    title: 'Remote Update — ' + updCurrentLabel,
+                    message: 'Tetap berjalan di latar belakang. Pantau progres lewat ikon notifikasi.',
+                    actionLabel: 'Pantau',
+                    onAction: () => window.M3TaskHub.openHub(),
+                });
+            }
+        });
     }
+
+    function bindM3RemoteUpdateHandler() {
+        if (!window.M3TaskHub || typeof window.M3TaskHub.registerExternalHandler !== 'function') return;
+        window.M3TaskHub.registerExternalHandler('panel_remote_update', function (task) {
+            const meta = (task && task.meta) ? task.meta : {};
+            if (meta.log_url) {
+                openRemoteUpdateStreamViewer({
+                    logUrl: meta.log_url,
+                    jobId: meta.job_id || '',
+                    label: meta.label || task.title || 'VPS',
+                    target: meta.target || '-',
+                });
+            } else if (task && task.action_url) {
+                window.location.href = task.action_url;
+            }
+        });
+    }
+    bindM3RemoteUpdateHandler();
+    document.addEventListener('DOMContentLoaded', bindM3RemoteUpdateHandler);
+
+    // Auto-open log stream when navigated from Notification Hub on another page
+    (function autoOpenFromQuery() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const licId = params.get('open_update_license');
+            const jobId = params.get('open_update_job');
+            if (licId && jobId && /^\d+$/.test(licId)) {
+                const logUrlTemplate = @json(route('admin.panel-licenses.remote-update.log', ['id' => '__LIC__', 'jobId' => '__JOB__']));
+                const resolvedUrl = logUrlTemplate
+                    .replace('__LIC__', encodeURIComponent(licId))
+                    .replace('__JOB__', encodeURIComponent(jobId));
+                setTimeout(() => {
+                    openRemoteUpdateStreamViewer({
+                        logUrl: resolvedUrl,
+                        jobId: jobId,
+                        label: 'VPS #' + licId,
+                        target: '-',
+                    });
+                }, 250);
+            }
+        } catch (e) {}
+    })();
 
     if (updCopyBtn) {
         updCopyBtn.addEventListener('click', () => {
@@ -1240,6 +1341,8 @@
             updLogUrl = '';
             updConsecutiveErr = 0;
             updReconnectNoticeShown = false;
+            updIsRunning = true;
+            updCurrentLabel = label;
             updTitle.textContent = 'Remote Update — ' + label;
             updTarget.textContent = target;
             updJobId.textContent = '-';
@@ -1247,6 +1350,7 @@
             updLog.textContent = '[belajaridn.id] Mengirim perintah POST /_px/remote-update (HMAC-SHA256) ke ' + target + '...\n';
             updAlert.classList.add('d-none');
             updReloadBtn.classList.add('d-none');
+            if (updBgBtn) updBgBtn.classList.remove('d-none');
             setUpdateBadge('bg-info-subtle text-info', 'Menghubungi VPS...');
             updTimer.textContent = '00:00';
 
@@ -1278,8 +1382,11 @@
                 updLogUrl = data.log_url;
                 setUpdateBadge('bg-primary-subtle text-primary', data.already_running ? 'Menyambung Job Aktif...' : 'Berjalan...');
                 appendLog('[belajaridn.id] Job diterima VPS (' + (data.job_id || '-') + '). Memulai live log stream...\n\n');
+                if (window.M3TaskHub) window.M3TaskHub.syncNow();
                 pollUpdateLog();
             } catch (err) {
+                updIsRunning = false;
+                if (updBgBtn) updBgBtn.classList.add('d-none');
                 stopUpdateTimers();
                 setUpdateBadge('bg-danger text-white', 'Gagal');
                 updAlert.textContent = err.message || String(err);

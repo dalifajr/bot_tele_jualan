@@ -218,6 +218,15 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
     Route::get('/wallet/topup/{id}/status', [\App\Http\Controllers\WalletController::class, 'topupStatus'])->name('wallet.topup.status');
     Route::post('/wallet/topup/{id}/cancel', [\App\Http\Controllers\WalletController::class, 'cancelTopup'])->name('wallet.topup.cancel');
 
+    // M3 Background Task Hub (Non-blocking progress ledger for long-running operations)
+    Route::prefix('tasks')->name('tasks.')->group(function () {
+        Route::get('/active', [\App\Http\Controllers\BackgroundTaskController::class, 'active'])->name('active');
+        Route::post('/dismiss-completed', [\App\Http\Controllers\BackgroundTaskController::class, 'dismissCompleted'])->name('dismiss-completed');
+        Route::post('/{publicId}/dismiss', [\App\Http\Controllers\BackgroundTaskController::class, 'dismiss'])
+            ->where('publicId', '[a-zA-Z0-9_-]{8,64}')
+            ->name('dismiss');
+    });
+
     // Customer My VPN Accounts (Self-Service CRUD; Admin-Suspended accounts locked -> Chat Admin)
     Route::prefix('my-vpn')->name('vpn.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CustomerVpnController::class, 'index'])->name('my-accounts');

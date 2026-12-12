@@ -897,10 +897,11 @@ function initPageLoader() {
         });
     });
 
-    // Show loader on form submit (skip export/download or prevented forms)
-    document.querySelectorAll('form:not(.no-loader)').forEach(form => {
+    // Show loader on form submit (skip export/download, background-task, or prevented forms)
+    document.querySelectorAll('form:not(.no-loader):not([data-bg-task="true"])').forEach(form => {
         form.addEventListener('submit', (e) => {
             if (e.defaultPrevented) return;
+            if (form.dataset.bgTask === 'true') return;
             const action = form.getAttribute('action') || '';
             if (/(\/export|\/download|report-pdf|export-csv|export-pdf)/i.test(action)) {
                 return;
@@ -985,16 +986,19 @@ function initSweetAlertConfirms() {
             }
         }).then((result) => {
             if (result.isConfirmed) {
+                const targetForm = el.tagName === 'FORM' ? el : el.closest('form');
+                if (targetForm && targetForm.dataset.bgTask === 'true' && window.M3TaskHub && typeof window.M3TaskHub.submitForm === 'function') {
+                    window.M3TaskHub.submitForm(targetForm);
+                    return;
+                }
                 if (typeof window.scheduleM3PageLoader === 'function') {
                     window.scheduleM3PageLoader(320);
                 }
                 if (typeof startTopLoadingBar === 'function') {
                     startTopLoadingBar();
                 }
-                if (el.tagName === 'FORM') {
-                    el.submit();
-                } else if (el.closest('form')) {
-                    el.closest('form').submit();
+                if (targetForm) {
+                    targetForm.submit();
                 } else if (el.href) {
                     window.location.href = el.href;
                 }

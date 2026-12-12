@@ -281,7 +281,7 @@
                 </div>
 
                 {{-- Final Process Order Form --}}
-                <form action="{{ route('checkout.store', $product->id) }}" method="POST" id="finalCheckoutForm">
+                <form action="{{ route('checkout.store', $product->id) }}" method="POST" id="finalCheckoutForm" class="{{ $product->is_vpn ? 'no-loader' : '' }}" @if($product->is_vpn) data-bg-task="true" data-bg-manual="true" data-bg-type="checkout_vpn" data-bg-title="{{ __('Menyiapkan Akun VPN :user', ['user' => $vpnUsername ?: $product->name]) }}" @endif>
                     @csrf
                     <input type="hidden" name="quantity" value="{{ $quantity }}">
                     @if($couponCode && $discount > 0)<input type="hidden" name="coupon_code" value="{{ $couponCode }}">@endif
@@ -414,6 +414,10 @@
             });
         }
 
+        const isVpnCheckout = @json((bool) $product->is_vpn);
+        const isFreeOrder = @json((int) $totalAmount === 0);
+        const vpnBgTaskTitle = @json(__('Menyiapkan Akun VPN :user', ['user' => $vpnUsername ?: $product->name]));
+
         if (finalForm) {
             finalForm.addEventListener('submit', function(e) {
                 if (isSubmittingPayment) {
@@ -423,6 +427,22 @@
 
                 if (!finalForm.checkValidity()) {
                     return;
+                }
+
+                const walletRadio = document.getElementById('payMethodWallet');
+                const isInstantVpn = isVpnCheckout && (isFreeOrder || Boolean(walletRadio && walletRadio.checked));
+
+                if (isInstantVpn && window.M3TaskHub && typeof window.M3TaskHub.submitForm === 'function') {
+                    e.preventDefault();
+                    setPayNowLoadingState(true);
+                    window.M3TaskHub.submitForm(finalForm, {
+                        title: vpnBgTaskTitle,
+                        message: "{{ __('Memproses pembayaran & membuat akun di server VPN...') }}",
+                        onError: function () {
+                            setPayNowLoadingState(false);
+                        }
+                    });
+                    return false;
                 }
 
                 setPayNowLoadingState(true);

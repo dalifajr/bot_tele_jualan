@@ -15,6 +15,7 @@ use App\Models\WalletTransaction;
 use App\Notifications\OrderCreatedNotification;
 use App\Services\TelegramService;
 use App\Services\VpnService;
+use App\Support\RespondsWithBackgroundTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ use Illuminate\Support\Str;
 
 class CustomerVpnController extends Controller
 {
+    use RespondsWithBackgroundTask;
     public function index(Request $request, VpnService $vpnService)
     {
         $user = Auth::user();
@@ -254,7 +256,7 @@ class CustomerVpnController extends Controller
     public function store(Request $request, VpnService $vpnService)
     {
         if ($this->getConfiguredVpnProducts($vpnService)->isEmpty()) {
-            return back()->with('error', __('Saat ini belum ada produk VPN yang aktif dan tersedia untuk dibuat.'));
+            return $this->bgError($request, __('Saat ini belum ada produk VPN yang aktif dan tersedia untuk dibuat.'));
         }
 
         $validated = $request->validate([
@@ -270,7 +272,7 @@ class CustomerVpnController extends Controller
 
         $product = Product::with('vpnServer')->findOrFail($validated['product_id']);
         if (!$product->is_vpn || $product->is_suspended) {
-            return back()->with('error', __('Produk VPN yang dipilih tidak tersedia.'));
+            return $this->bgError($request, __('Produk VPN yang dipilih tidak tersedia.'));
         }
 
         $allowedProtos = $product->getAvailableVpnProtocols();
@@ -279,18 +281,18 @@ class CustomerVpnController extends Controller
             : ($allowedProtos[0] ?? 'vmess');
 
         if ($chosenProto === 'ssh' && empty($validated['password'])) {
-            return back()->with('error', __('Password wajib diisi untuk akun SSH.'))->withInput();
+            return $this->bgError($request, __('Password wajib diisi untuk akun SSH.'), 422, null, null, true);
         }
 
         $server = $vpnService->resolveServer(null, $product);
         if (!$server) {
-            return back()->with('error', __('Server VPN untuk layanan ini sedang tidak tersedia. Hubungi Admin.'));
+            return $this->bgError($request, __('Server VPN untuk layanan ini sedang tidak tersedia. Hubungi Admin.'));
         }
 
         // Pre-flight global username availability check across all protocols
         $check = $vpnService->checkUsername($validated['username'], null, $server, $product);
         if (!empty($check['success']) && empty($check['available'])) {
-            return back()->with('error', __('Username sudah terpakai.'))->withInput();
+            return $this->bgError($request, __('Username sudah terpakai.'), 422, null, null, true);
         }
 
         $userId = (int) Auth::id();
@@ -309,7 +311,7 @@ class CustomerVpnController extends Controller
         if ($couponCodeInput !== '') {
             $preEval = $this->evaluateVpnCoupon($couponCodeInput, $basePrice, $userId, $product, false);
             if (!$preEval['valid']) {
-                return back()->with('error', $preEval['error'])->withInput();
+                return $this->bgError($request, $preEval['error'], 422, null, null, true);
             }
             $estimatedDiscount = (int) $preEval['discount'];
         }
@@ -319,7 +321,7 @@ class CustomerVpnController extends Controller
         if ($paymentMethod === 'wallet' && $estimatedFinal > 0) {
             $walletEval = app(\App\Services\WalletService::class)->evaluateProductsEligibility([$product], null, Auth::user());
             if (!$walletEval['eligible']) {
-                return back()->with('error', $walletEval['reason'])->withInput();
+                return $this->bgError($request, $walletEval['reason'], 422, null, null, true);
             }
         }
 
@@ -327,7 +329,7 @@ class CustomerVpnController extends Controller
         if ($paymentMethod === 'qris' && $estimatedFinal > 0) {
             $pendingCount = Order::where('customer_id', $userId)->where('status', 'pending_payment')->count();
             if ($pendingCount >= 5) {
-                return back()->with('error', __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan sebelumnya.'));
+                return $this->bgError($request, __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan sebelumnya.'));
             }
 
             try {
@@ -339,7 +341,7 @@ class CustomerVpnController extends Controller
                     $lockedEval = $this->evaluateVpnCoupon($couponCodeInput, $basePrice, $userId, $product, true);
                     if (!$lockedEval['valid']) {
                         DB::rollBack();
-                        return back()->with('error', $lockedEval['error'])->withInput();
+                        return $this->bgError($request, $lockedEval['error'], 422, null, null, true);
                     }
                     $discount = (int) $lockedEval['discount'];
                     $appliedCouponCode = $lockedEval['coupon']->code;
@@ -405,15 +407,21 @@ class CustomerVpnController extends Controller
                     \Log::warning('Customer VPN QRIS create notification error: ' . $e->getMessage());
                 }
 
-                return redirect()->route('checkout.success', ['order_ref' => $orderRef])
-                    ->with('checkout_new', true)
-                    ->with('success', __('Tagihan QRIS untuk akun VPN :user (:proto) berhasil dibuat. Akun akan otomatis aktif segera setelah pembayaran lunas.', [
-                        'user' => $validated['username'],
-                        'proto' => strtoupper($chosenProto),
-                    ]));
+                $qrisMsg = __('Tagihan QRIS untuk akun VPN :user (:proto) berhasil dibuat. Akun akan otomatis aktif segera setelah pembayaran lunas.', [
+                    'user' => $validated['username'],
+                    'proto' => strtoupper($chosenProto),
+                ]);
+                return $this->bgSuccess(
+                    $request,
+                    $qrisMsg,
+                    route('checkout.success', ['order_ref' => $orderRef]),
+                    null,
+                    true,
+                    ['checkout_new' => true]
+                );
             } catch (\Throwable $e) {
                 DB::rollBack();
-                return back()->with('error', __('Gagal membuat tagihan QRIS: :err', ['err' => $e->getMessage()]))->withInput();
+                return $this->bgError($request, __('Gagal membuat tagihan QRIS: :err', ['err' => $e->getMessage()]), 500, null, null, true);
             }
         }
 
@@ -527,13 +535,23 @@ class CustomerVpnController extends Controller
             });
         } catch (\RuntimeException $e) {
             if (str_starts_with($e->getMessage(), 'COUPON_INVALID:')) {
-                return back()->with('error', substr($e->getMessage(), 15))->withInput();
+                return $this->bgError($request, substr($e->getMessage(), 15), 422, null, null, true);
             }
             if ($e->getMessage() === 'INSUFFICIENT_BALANCE') {
-                return back()->with('error', __('Saldo Dompet tidak mencukupi. Silakan top-up dompet terlebih dahulu atau gunakan Bayar QRIS.'));
+                return $this->bgError($request, __('Saldo Dompet tidak mencukupi. Silakan top-up dompet terlebih dahulu atau gunakan Bayar QRIS.'));
             }
             throw $e;
         }
+
+        $this->prepareBackgroundExecution(120);
+        $bgTask = $this->backgroundTasks()->start(
+            $userId,
+            'vpn_create',
+            __('Membuat Akun VPN :user (:proto)', ['user' => $validated['username'], 'proto' => strtoupper($chosenProto)]),
+            __('Menghubungi server VPN untuk provisioning akun...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
+        );
 
         // Post-commit external REST API provisioning with Idempotency-Key
         $provisioned = $vpnService->provisionAccount(
@@ -555,7 +573,9 @@ class CustomerVpnController extends Controller
                     'proto' => strtoupper($provisioned->protocol),
                 ]);
 
-            return redirect()->route('vpn.my-accounts')->with('success', $msg);
+            $this->backgroundTasks()->complete($bgTask, $msg, route('vpn.my-accounts'), __('Lihat Akun VPN'));
+
+            return $this->bgSuccess($request, $msg, route('vpn.my-accounts'), $bgTask);
         }
 
         // Refund wallet & rollback coupon automatically if provisioning failed
@@ -583,10 +603,12 @@ class CustomerVpnController extends Controller
             });
         }
 
-        return redirect()->route('vpn.my-accounts')
-            ->with('error', __('Gagal membuat akun VPN di server (:err). Saldo & kupon Anda telah dikembalikan otomatis.', [
-                'err' => $provisioned->last_error ?: 'Server error',
-            ]));
+        $failMsg = __('Gagal membuat akun VPN di server (:err). Saldo & kupon Anda telah dikembalikan otomatis.', [
+            'err' => $provisioned->last_error ?: 'Server error',
+        ]);
+        $this->backgroundTasks()->fail($bgTask, $failMsg);
+
+        return $this->bgError($request, $failMsg, 502, route('vpn.my-accounts'), $bgTask);
     }
 
     /**
@@ -613,7 +635,7 @@ class CustomerVpnController extends Controller
         $couponCodeInput = strtoupper(trim((string) ($validated['coupon_code'] ?? '')));
 
         if ($baseRenewCost === null || $baseRenewCost <= 0) {
-            return back()->with('error', __('Tarif perpanjangan untuk akun VPN ini belum diatur oleh Admin. Silakan hubungi Admin melalui Chat untuk perpanjangan.'));
+            return $this->bgError($request, __('Tarif perpanjangan untuk akun VPN ini belum diatur oleh Admin. Silakan hubungi Admin melalui Chat untuk perpanjangan.'));
         }
 
         $renewProduct = $this->resolveRenewProductModel($account);
@@ -621,7 +643,7 @@ class CustomerVpnController extends Controller
         if ($couponCodeInput !== '') {
             $preEval = $this->evaluateVpnCoupon($couponCodeInput, $baseRenewCost, $userId, $renewProduct, false);
             if (!$preEval['valid']) {
-                return back()->with('error', $preEval['error']);
+                return $this->bgError($request, $preEval['error']);
             }
             $estimatedDiscount = (int) $preEval['discount'];
         }
@@ -634,11 +656,11 @@ class CustomerVpnController extends Controller
             if ($renewProduct) {
                 $walletEval = $walletService->evaluateProductsEligibility([$renewProduct], null, $authUser);
                 if (!$walletEval['eligible']) {
-                    return back()->with('error', $walletEval['reason']);
+                    return $this->bgError($request, $walletEval['reason']);
                 }
             } elseif (!$walletService->isVpnCategoryEligibleForWallet(null, $authUser)) {
                 $desc = $walletService->describeSpendPolicy(null, $authUser);
-                return back()->with('error', $desc['banner_text'] ?: __('Dompet Saldo tidak dapat digunakan untuk perpanjangan VPN ini. Silakan gunakan pembayaran QRIS.'));
+                return $this->bgError($request, $desc['banner_text'] ?: __('Dompet Saldo tidak dapat digunakan untuk perpanjangan VPN ini. Silakan gunakan pembayaran QRIS.'));
             }
         }
 
@@ -646,7 +668,7 @@ class CustomerVpnController extends Controller
         if ($paymentMethod === 'qris' && $estimatedFinal > 0) {
             $pendingCount = Order::where('customer_id', $userId)->where('status', 'pending_payment')->count();
             if ($pendingCount >= 5) {
-                return back()->with('error', __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan sebelumnya.'));
+                return $this->bgError($request, __('Anda memiliki terlalu banyak pesanan yang menunggu pembayaran. Silakan selesaikan atau batalkan pesanan sebelumnya.'));
             }
 
             try {
@@ -658,7 +680,7 @@ class CustomerVpnController extends Controller
                     $lockedEval = $this->evaluateVpnCoupon($couponCodeInput, $baseRenewCost, $userId, $renewProduct, true);
                     if (!$lockedEval['valid']) {
                         DB::rollBack();
-                        return back()->with('error', $lockedEval['error']);
+                        return $this->bgError($request, $lockedEval['error']);
                     }
                     $discount = (int) $lockedEval['discount'];
                     $appliedCouponCode = $lockedEval['coupon']->code;
@@ -724,15 +746,21 @@ class CustomerVpnController extends Controller
                     \Log::warning('Customer VPN QRIS renew notification error: ' . $e->getMessage());
                 }
 
-                return redirect()->route('checkout.success', ['order_ref' => $orderRef])
-                    ->with('checkout_new', true)
-                    ->with('success', __('Tagihan QRIS perpanjangan akun VPN :user (+:days hari) berhasil dibuat. Masa aktif akan bertambah otomatis begitu pembayaran lunas.', [
-                        'user' => $account->username,
-                        'days' => $days,
-                    ]));
+                $qrisMsg = __('Tagihan QRIS perpanjangan akun VPN :user (+:days hari) berhasil dibuat. Masa aktif akan bertambah otomatis begitu pembayaran lunas.', [
+                    'user' => $account->username,
+                    'days' => $days,
+                ]);
+                return $this->bgSuccess(
+                    $request,
+                    $qrisMsg,
+                    route('checkout.success', ['order_ref' => $orderRef]),
+                    null,
+                    true,
+                    ['checkout_new' => true]
+                );
             } catch (\Throwable $e) {
                 DB::rollBack();
-                return back()->with('error', __('Gagal membuat tagihan QRIS perpanjangan: :err', ['err' => $e->getMessage()]));
+                return $this->bgError($request, __('Gagal membuat tagihan QRIS perpanjangan: :err', ['err' => $e->getMessage()]), 500);
             }
         }
 
@@ -795,15 +823,25 @@ class CustomerVpnController extends Controller
             });
         } catch (\RuntimeException $e) {
             if (str_starts_with($e->getMessage(), 'COUPON_INVALID:')) {
-                return back()->with('error', substr($e->getMessage(), 15));
+                return $this->bgError($request, substr($e->getMessage(), 15));
             }
             if ($e->getMessage() === 'INSUFFICIENT_BALANCE') {
-                return back()->with('error', __('Saldo Dompet tidak mencukupi untuk perpanjangan (butuh Rp :amount).', [
+                return $this->bgError($request, __('Saldo Dompet tidak mencukupi untuk perpanjangan (butuh Rp :amount).', [
                     'amount' => number_format($chargedCost ?: $estimatedFinal, 0, ',', '.'),
                 ]));
             }
             throw $e;
         }
+
+        $this->prepareBackgroundExecution(120);
+        $bgTask = $this->backgroundTasks()->start(
+            $userId,
+            'vpn_renew',
+            __('Perpanjang VPN :user (+:days hari)', ['user' => $account->username, 'days' => $days]),
+            __('Memperbarui masa aktif akun di server VPN...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
+        );
 
         $res = $vpnService->renewAccount($account, $days);
 
@@ -819,7 +857,9 @@ class CustomerVpnController extends Controller
                     'days' => $days,
                 ]);
 
-            return back()->with('success', $msg);
+            $this->backgroundTasks()->complete($bgTask, $msg, route('vpn.my-accounts'), __('Lihat Akun VPN'));
+
+            return $this->bgSuccess($request, $msg, null, $bgTask);
         }
 
         // Refund wallet & rollback coupon if panel API call fails
@@ -847,9 +887,12 @@ class CustomerVpnController extends Controller
             });
         }
 
-        return back()->with('error', __('Perpanjangan gagal (:err). Saldo & kupon telah dikembalikan.', [
+        $failMsg = __('Perpanjangan gagal (:err). Saldo & kupon telah dikembalikan.', [
             'err' => $res['message'] ?? 'Server error',
-        ]));
+        ]);
+        $this->backgroundTasks()->fail($bgTask, $failMsg);
+
+        return $this->bgError($request, $failMsg, 502, null, $bgTask);
     }
 
     /**
@@ -863,6 +906,16 @@ class CustomerVpnController extends Controller
             return $this->adminSuspendedResponse($account);
         }
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'vpn_suspend',
+            __('Menangguhkan VPN :user', ['user' => $account->username]),
+            __('Mengirim perintah suspend ke server VPN...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->suspendAccount(
             $account,
             'customer',
@@ -870,18 +923,24 @@ class CustomerVpnController extends Controller
             __('Ditangguhkan sementara oleh pemilik')
         );
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil ditangguhkan sementara. Anda dapat mengaktifkannya kembali kapan saja.', ['user' => $account->username])
-                : ($res['message'] ?? __('Gagal menangguhkan akun VPN.'))
-        );
+        $ok = !empty($res['success']);
+        $msg = $ok
+            ? __('Akun VPN :user berhasil ditangguhkan sementara. Anda dapat mengaktifkannya kembali kapan saja.', ['user' => $account->username])
+            : ($res['message'] ?? __('Gagal menangguhkan akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     /**
      * Customer SELF-UNSUSPEND: strictly BLOCKED if account was suspended by Admin!
      */
-    public function unsuspend($id, VpnService $vpnService)
+    public function unsuspend(Request $request, $id, VpnService $vpnService)
     {
         $account = $this->findOwnedAccount($id);
 
@@ -889,20 +948,36 @@ class CustomerVpnController extends Controller
             return $this->adminSuspendedResponse($account);
         }
 
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'vpn_unsuspend',
+            __('Mengaktifkan VPN :user', ['user' => $account->username]),
+            __('Mengirim perintah aktifkan kembali ke server VPN...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->unsuspendAccount($account);
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil diaktifkan kembali.', ['user' => $account->username])
-                : ($res['message'] ?? __('Gagal mengaktifkan kembali akun VPN.'))
-        );
+        $ok = !empty($res['success']);
+        $msg = $ok
+            ? __('Akun VPN :user berhasil diaktifkan kembali.', ['user' => $account->username])
+            : ($res['message'] ?? __('Gagal mengaktifkan kembali akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     /**
      * Customer DELETE: customer can delete their own VPN account, UNLESS suspended/locked by Admin.
      */
-    public function destroy($id, VpnService $vpnService)
+    public function destroy(Request $request, $id, VpnService $vpnService)
     {
         $account = $this->findOwnedAccount($id);
 
@@ -911,25 +986,56 @@ class CustomerVpnController extends Controller
         }
 
         $username = $account->username;
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'vpn_delete',
+            __('Menghapus VPN :user', ['user' => $username]),
+            __('Menghapus akun dari server VPN dan daftar Anda...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
+        );
+
         $res = $vpnService->deleteAccount($account, true);
 
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            !empty($res['success'])
-                ? __('Akun VPN :user berhasil dihapus dari server dan daftar Anda.', ['user' => $username])
-                : ($res['message'] ?? __('Gagal menghapus akun VPN.'))
-        );
+        $ok = !empty($res['success']);
+        $msg = $ok
+            ? __('Akun VPN :user berhasil dihapus dari server dan daftar Anda.', ['user' => $username])
+            : ($res['message'] ?? __('Gagal menghapus akun VPN.'));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
-    public function sync($id, VpnService $vpnService)
+    public function sync(Request $request, $id, VpnService $vpnService)
     {
         $account = $this->findOwnedAccount($id);
-        $res = $vpnService->syncAccountFromPanel($account);
-
-        return back()->with(
-            !empty($res['success']) ? 'success' : 'error',
-            $res['message'] ?? __('Sinkronisasi konfigurasi selesai.')
+        $this->prepareBackgroundExecution(90);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'vpn_sync',
+            __('Sinkronisasi VPN :user', ['user' => $account->username]),
+            __('Menarik konfigurasi & status terbaru dari server VPN...'),
+            route('vpn.my-accounts'),
+            __('Lihat Akun VPN')
         );
+
+        $res = $vpnService->syncAccountFromPanel($account);
+        $ok = !empty($res['success']);
+        $msg = $res['message'] ?? __('Sinkronisasi konfigurasi selesai.');
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg);
+            return $this->bgSuccess($request, $msg, null, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 502, null, $bgTask);
     }
 
     private function findOwnedAccount($id): VpnAccount
@@ -959,7 +1065,7 @@ class CustomerVpnController extends Controller
             ]);
         }
 
-        if (request()->expectsJson()) {
+        if (request()->expectsJson() || request()->header('X-M3-Background-Task') === '1') {
             return response()->json(['success' => false, 'message' => $msg], 403);
         }
 

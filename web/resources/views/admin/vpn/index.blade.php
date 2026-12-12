@@ -92,7 +92,7 @@
         {{-- Contextual actions for Accounts Tab --}}
         <div id="vpnHeaderActionsAccounts" class="d-flex flex-wrap gap-2 {{ $isServerTab ? 'd-none' : '' }}">
             @if($servers->where('driver', 'vpnxray_api')->isNotEmpty())
-            <form action="{{ route('admin.vpn-accounts.sync-traffic') }}" method="POST" class="d-inline m-0">
+            <form action="{{ route('admin.vpn-accounts.sync-traffic') }}" method="POST" class="d-inline m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_sync_traffic" data-bg-title="{{ __('Sinkronisasi Traffic VPN') }}">
                 @csrf
                 <button type="submit" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5" title="{{ __('Perbarui statistik Upload & Download dari server VPN') }}">
                     <i class="fas fa-chart-line"></i>
@@ -386,7 +386,7 @@
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex align-items-center justify-content-end gap-1.5">
                                         @if($isFailedOrProv)
-                                            <form action="{{ route('admin.vpn-accounts.retry', $acc->id) }}" method="POST" class="d-inline">
+                                            <form action="{{ route('admin.vpn-accounts.retry', $acc->id) }}" method="POST" class="d-inline no-loader" data-bg-task="true" data-bg-type="admin_vpn_retry" data-bg-title="{{ __('Provisioning Ulang :user', ['user' => $acc->username]) }}">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-warning rounded-pill px-2.5 fw-semibold" title="{{ __('Retry Provisioning') }}">
                                                     <i class="fas fa-redo me-1"></i>{{ __('Retry') }}
@@ -472,7 +472,7 @@
                                                 @if(!$isFailedOrProv)
                                                     @if($acc->status === 'suspended')
                                                     <li>
-                                                        <form action="{{ route('admin.vpn-accounts.unsuspend', $acc->id) }}" method="POST" class="m-0">
+                                                        <form action="{{ route('admin.vpn-accounts.unsuspend', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_unsuspend" data-bg-title="{{ __('Mengaktifkan VPN :user', ['user' => $acc->username]) }}">
                                                             @csrf
                                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-success">
                                                                 <i class="fas fa-play fa-fw"></i>
@@ -492,7 +492,7 @@
                                                     </li>
                                                     @endif
                                                     <li>
-                                                        <form action="{{ route('admin.vpn-accounts.sync', $acc->id) }}" method="POST" class="m-0">
+                                                        <form action="{{ route('admin.vpn-accounts.sync', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_sync" data-bg-title="{{ __('Sinkronisasi VPN :user', ['user' => $acc->username]) }}">
                                                             @csrf
                                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                                 <i class="fas fa-rotate text-secondary fa-fw"></i>
@@ -502,7 +502,7 @@
                                                     </li>
                                                 @else
                                                     <li>
-                                                        <form action="{{ route('admin.vpn-accounts.retry', $acc->id) }}" method="POST" class="m-0">
+                                                        <form action="{{ route('admin.vpn-accounts.retry', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_retry" data-bg-title="{{ __('Provisioning Ulang :user', ['user' => $acc->username]) }}">
                                                             @csrf
                                                             <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-warning-emphasis">
                                                                 <i class="fas fa-redo text-warning fa-fw"></i>
@@ -513,7 +513,7 @@
                                                 @endif
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
-                                                    <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Hapus permanen akun VPN ini dari server VPS & database?')), @js(__('Hapus Akun VPN?')))">
+                                                    <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_delete" data-bg-title="{{ __('Menghapus VPN :user', ['user' => $acc->username]) }}" onsubmit="confirmAction(event, @js(__('Hapus permanen akun VPN ini dari server VPS & database?')), @js(__('Hapus Akun VPN?')))">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
@@ -1189,7 +1189,7 @@
                         <i class="fas fa-chevron-right text-muted small"></i>
                     </button>
 
-                    <form id="sheetFormUnsuspend" method="POST" class="d-none m-0">
+                    <form id="sheetFormUnsuspend" method="POST" class="d-none m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_unsuspend" data-bg-title="{{ __('Mengaktifkan Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-success-subtle text-success">
@@ -1203,7 +1203,7 @@
                         </button>
                     </form>
 
-                    <form id="sheetFormSync" method="POST" class="m-0">
+                    <form id="sheetFormSync" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_sync" data-bg-title="{{ __('Sinkronisasi Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-secondary-subtle text-secondary">
@@ -1217,7 +1217,7 @@
                         </button>
                     </form>
 
-                    <form id="sheetFormRetry" method="POST" class="d-none m-0">
+                    <form id="sheetFormRetry" method="POST" class="d-none m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_retry" data-bg-title="{{ __('Provisioning Ulang Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
                             <span class="m3-sheet-action-icon bg-warning-subtle text-warning-emphasis">
@@ -1231,7 +1231,7 @@
                         </button>
                     </form>
 
-                    <form id="sheetFormDelete" method="POST" class="m-0" onsubmit="bootstrap.Modal.getInstance(document.getElementById('adminVpnActionSheetModal'))?.hide(); confirmAction(event, @js(__('Hapus permanen akun VPN ini dari server VPS & database?')), @js(__('Hapus Akun VPN?')))">
+                    <form id="sheetFormDelete" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_delete" data-bg-title="{{ __('Menghapus Akun VPN') }}" onsubmit="bootstrap.Modal.getInstance(document.getElementById('adminVpnActionSheetModal'))?.hide(); confirmAction(event, @js(__('Hapus permanen akun VPN ini dari server VPS & database?')), @js(__('Hapus Akun VPN?')))">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="m3-sheet-action-tile is-danger">
@@ -1460,7 +1460,7 @@
                 <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat Akun VPN Manual') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('admin.vpn-accounts.store') }}" method="POST" id="adminCreateVpnForm">
+            <form action="{{ route('admin.vpn-accounts.store') }}" method="POST" id="adminCreateVpnForm" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_create" data-bg-title="{{ __('Membuat Akun VPN Manual') }}">
                 @csrf
                 <input type="hidden" name="customer_id" id="vpnCreateCustomerId" value="">
                 <div class="modal-body pt-2">
@@ -1803,7 +1803,7 @@
                 <h5 class="modal-title fw-bold text-warning-emphasis"><i class="fas fa-ban me-2"></i>{{ __('Suspend Akun VPN (Kunci Admin)') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form id="adminSuspendForm" method="POST">
+            <form id="adminSuspendForm" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_suspend" data-bg-title="{{ __('Menangguhkan Akun VPN') }}">
                 @csrf
                 <div class="modal-body pt-2">
                     <div class="alert alert-warning border-0 small mb-3" style="border-radius: 14px;">
@@ -1836,7 +1836,7 @@
                 <h5 class="modal-title fw-bold"><i class="fas fa-rotate text-primary me-2"></i>{{ __('Sync Akun dari Panel vpnxray-main') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('admin.vpn-accounts.sync-server') }}" method="POST">
+            <form action="{{ route('admin.vpn-accounts.sync-server') }}" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_sync_server" data-bg-title="{{ __('Sinkronisasi Server VPN') }}">
                 @csrf
                 <div class="modal-body pt-2">
                     <p class="small text-muted mb-3">{{ __('Tarik seluruh daftar akun beserta detail konfigurasinya dari panel vpnxray-main untuk memperbarui status, masa aktif, kuota, dan mengimpor akun yang belum tercatat di website jualan.') }}</p>
@@ -2420,7 +2420,7 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form id="vpnMigrateAccountsForm" method="POST">
+            <form id="vpnMigrateAccountsForm" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_migrate" data-bg-title="{{ __('Migrasi Massal Akun VPN') }}">
                 @csrf
                 <div class="modal-body pt-2">
                     <div class="p-3 rounded-4 border mb-3" style="background: var(--surface-container-low);">
@@ -4011,6 +4011,19 @@ document.addEventListener('DOMContentLoaded', function () {
         this.disabled = true;
         this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menyimpan...") }}';
 
+        let bulkSyncTimer = null;
+        if (applyAll && window.M3TaskHub) {
+            bootstrap.Modal.getOrCreateInstance(sshBannerModalEl).hide();
+            window.M3TaskHub.showToast({
+                type: 'running',
+                title: '{{ __("Bulk Sync Banner SSH") }}',
+                message: '{{ __("Menerapkan banner ke seluruh server VPN aktif. Pantau lewat ikon notifikasi.") }}',
+                actionLabel: '{{ __("Pantau") }}',
+                onAction: () => window.M3TaskHub.openHub(),
+            });
+            bulkSyncTimer = setTimeout(() => window.M3TaskHub.syncNow(), 900);
+        }
+
         try {
             const safeCsrf = (typeof csrf !== 'undefined' && csrf)
                 ? csrf
@@ -4025,12 +4038,34 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
                 body: JSON.stringify({ enabled, content, apply_all: applyAll }),
             });
+            if (bulkSyncTimer) clearTimeout(bulkSyncTimer);
             const rawText = await res.text();
             let json = {};
             try { json = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
+            if (applyAll && window.M3TaskHub) {
+                window.M3TaskHub.syncNow();
+            }
             if (!res.ok || !json.success) {
-                errEl.textContent = json.message || ('{{ __("Gagal menyimpan Banner SSH") }} (HTTP ' + res.status + ').');
-                errEl.classList.remove('d-none');
+                if (applyAll && window.M3TaskHub) {
+                    window.M3TaskHub.showToast({
+                        type: 'error',
+                        title: '{{ __("Bulk Sync Banner SSH") }}',
+                        message: json.message || ('{{ __("Gagal menyimpan Banner SSH") }} (HTTP ' + res.status + ').'),
+                    });
+                } else {
+                    errEl.textContent = json.message || ('{{ __("Gagal menyimpan Banner SSH") }} (HTTP ' + res.status + ').');
+                    errEl.classList.remove('d-none');
+                }
+                return;
+            }
+
+            if (applyAll && window.M3TaskHub) {
+                window.M3TaskHub.triggerCompletePulse();
+                window.M3TaskHub.showToast({
+                    type: 'success',
+                    title: '{{ __("Bulk Sync Banner SSH") }}',
+                    message: json.message || '{{ __("Banner SSH diperbarui ke semua server.") }}',
+                });
                 return;
             }
 

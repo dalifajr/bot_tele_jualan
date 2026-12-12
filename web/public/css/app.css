@@ -6315,6 +6315,377 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
         contain-intrinsic-size: auto none auto 280px;
     }
 
+/* =================================================================================
+ * V13.0 M3 Expressive Background Task Hub, Circular Bell Progress Ring & Toasts
+ * ================================================================================= */
+.m3-notif-hub-btn {
+    overflow: visible !important;
+}
+
+.m3-notif-hub-btn.has-active-tasks {
+    background-color: color-mix(in srgb, var(--primary-container) 62%, transparent) !important;
+    color: var(--primary) !important;
+}
+
+.m3-notif-hub-ring {
+    position: absolute;
+    inset: -2px;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 200ms var(--md-sys-motion-easing-standard),
+                transform 240ms var(--md-sys-motion-easing-emphasized);
+    z-index: 1;
+}
+
+.m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring,
+.m3-notif-hub-btn.is-complete-pulse .m3-notif-hub-ring {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.m3-notif-hub-ring-track {
+    fill: none;
+    stroke: var(--primary-container);
+    stroke-width: 3;
+    opacity: 0.78;
+}
+
+.m3-notif-hub-ring-arc {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-dasharray: 28 112;
+    stroke-dashoffset: 0;
+    transform-origin: 22px 22px;
+}
+
+.m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring {
+    animation: m3HubRingRotate 1.45s linear infinite;
+}
+
+.m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring-arc {
+    animation: m3HubRingSweep 1.65s ease-in-out infinite;
+}
+
+.m3-notif-hub-btn.is-complete-pulse .m3-notif-hub-ring {
+    animation: none;
+}
+
+.m3-notif-hub-btn.is-complete-pulse .m3-notif-hub-ring-track {
+    stroke: var(--cm-sys-color-status-success-container);
+}
+
+.m3-notif-hub-btn.is-complete-pulse .m3-notif-hub-ring-arc {
+    stroke: var(--cm-sys-color-status-success);
+    stroke-dasharray: 120 0;
+    animation: none;
+}
+
+@keyframes m3HubRingRotate {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes m3HubRingSweep {
+    0% {
+        stroke-dasharray: 10 118;
+        stroke-dashoffset: 0;
+    }
+    50% {
+        stroke-dasharray: 76 118;
+        stroke-dashoffset: -28;
+    }
+    100% {
+        stroke-dasharray: 10 118;
+        stroke-dashoffset: -116;
+    }
+}
+
+/* Task Hub Section inside Desktop Dropdown & Mobile Bottom Sheet */
+.m3-task-section {
+    border-bottom: 1px solid var(--outline-variant);
+    background: var(--surface-container-low);
+    padding: 10px 12px 6px;
+}
+
+.m3-task-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.m3-task-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--on-surface);
+    letter-spacing: 0.01em;
+}
+
+.m3-task-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.m3-task-item {
+    border-radius: var(--radius-md, 16px);
+    background: var(--surface-container-lowest);
+    border: 1px solid var(--outline-variant);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.m3-task-item.is-running {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--outline-variant));
+}
+
+.m3-task-item.is-completed {
+    border-color: color-mix(in srgb, var(--cm-sys-color-status-success) 38%, var(--outline-variant));
+}
+
+.m3-task-item.is-failed {
+    border-color: color-mix(in srgb, var(--error) 45%, var(--outline-variant));
+}
+
+.m3-task-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.82rem;
+}
+
+.m3-task-icon.is-running {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+}
+
+.m3-task-icon.is-completed {
+    background: var(--cm-sys-color-status-success-container);
+    color: var(--cm-sys-color-status-success);
+}
+
+.m3-task-icon.is-failed {
+    background: var(--error-container);
+    color: var(--error);
+}
+
+.m3-task-progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-container-high);
+    overflow: hidden;
+    position: relative;
+    margin-top: 8px;
+}
+
+.m3-task-progress-bar {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    transition: width 280ms var(--md-sys-motion-easing-emphasized);
+}
+
+.m3-task-progress-bar.is-indeterminate {
+    position: absolute;
+    width: 42%;
+    left: 0;
+    animation: m3TaskLinearSweep 1.35s var(--md-sys-motion-easing-emphasized) infinite;
+}
+
+.m3-task-progress-bar.is-completed {
+    background: var(--cm-sys-color-status-success);
+}
+
+.m3-task-progress-bar.is-failed {
+    background: var(--error);
+}
+
+@keyframes m3TaskLinearSweep {
+    0% {
+        transform: translateX(-105%);
+    }
+    100% {
+        transform: translateX(260%);
+    }
+}
+
+.m3-task-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-container-low);
+    color: var(--on-surface);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.m3-task-action-btn:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: transparent;
+}
+
+.m3-task-action-btn.is-primary {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: transparent;
+}
+
+/* Mobile Notification Hub Bottom Sheet */
+.m3-mobile-hub-modal .modal-dialog {
+    margin: 0;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 100%;
+    transform: translateY(18px);
+    transition: transform 240ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.m3-mobile-hub-modal.show .modal-dialog {
+    transform: translateY(0);
+}
+
+.m3-mobile-hub-modal .modal-content {
+    border-radius: 28px 28px 0 0 !important;
+    border: 1px solid var(--outline-variant);
+    border-bottom: none;
+    background: var(--surface-container-high);
+    max-height: 82dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.m3-mobile-hub-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--outline);
+    opacity: 0.45;
+    margin: 10px auto 4px;
+}
+
+/* Non-Blocking M3 Floating Toast Stack */
+.m3-task-toast-stack {
+    position: fixed;
+    top: calc(var(--total-header-height, 56px) + 12px);
+    right: 16px;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(370px, calc(100vw - 24px));
+    pointer-events: none;
+}
+
+.m3-task-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--surface-container-highest);
+    color: var(--on-surface);
+    border: 1px solid var(--outline-variant);
+    box-shadow: var(--elevate3, 0 8px 24px rgba(0, 0, 0, 0.16));
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+    transition: opacity 200ms var(--md-sys-motion-easing-standard),
+                transform 220ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.m3-task-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.m3-task-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+}
+
+.m3-task-toast.is-running {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-variant));
+}
+
+.m3-task-toast.is-success {
+    border-color: color-mix(in srgb, var(--cm-sys-color-status-success) 50%, var(--outline-variant));
+}
+
+.m3-task-toast.is-error {
+    border-color: color-mix(in srgb, var(--error) 55%, var(--outline-variant));
+}
+
+.m3-task-toast-close {
+    border: none;
+    background: transparent;
+    color: var(--on-surface-variant);
+    padding: 2px 4px;
+    line-height: 1;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.m3-task-toast-close:hover {
+    background: var(--surface-container-low);
+    color: var(--on-surface);
+}
+
+@media (max-width: 767.98px) {
+    .m3-task-toast-stack {
+        right: 12px;
+        left: 12px;
+        width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring,
+    .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring-arc,
+    .m3-task-progress-bar.is-indeterminate {
+        animation: none !important;
+    }
+    .m3-notif-hub-btn.has-active-tasks .m3-notif-hub-ring-arc {
+        stroke-dasharray: 64 118;
+    }
+}
+
+
 
 
 
