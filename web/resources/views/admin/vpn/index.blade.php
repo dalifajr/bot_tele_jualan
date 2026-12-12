@@ -3915,16 +3915,18 @@ document.addEventListener('DOMContentLoaded', function () {
         refreshSshBannerPreview();
     });
 
+    const sshBannerAppName = @js(config('app.name', 'BelajarIDN'));
+
     document.getElementById('btnBannerPresetHtml')?.addEventListener('click', function () {
         if (!sshBannerTa) return;
-        sshBannerTa.value = '<br>\n<font color="#FACC15"><b>{{ addslashes(config("app.name", "BelajarIDN")) }} · Premium SSH Server</b></font><br>\n<font color="#38BDF8">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</font><br>\n<font color="#FFFFFF">No Torrent | No Hacking | No Spam | No DDoS</font><br>\n<font color="#EF4444"><b>Violators Will Be Permanently Banned!</b></font><br>\n<font color="#22C55E"><b>Enjoy Your Connection</b></font><br>\n';
+        sshBannerTa.value = '<br>\n<font color="#FACC15"><b>' + sshBannerAppName + ' · Premium SSH Server</b></font><br>\n<font color="#38BDF8">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</font><br>\n<font color="#FFFFFF">No Torrent | No Hacking | No Spam | No DDoS</font><br>\n<font color="#EF4444"><b>Violators Will Be Permanently Banned!</b></font><br>\n<font color="#22C55E"><b>Enjoy Your Connection</b></font><br>\n';
         document.getElementById('sshBannerToggleEnabled').checked = true;
         refreshSshBannerPreview();
     });
 
     document.getElementById('btnBannerPresetPlain')?.addEventListener('click', function () {
         if (!sshBannerTa) return;
-        sshBannerTa.value = '========================================\n  {{ addslashes(config("app.name", "BelajarIDN")) }} · Premium SSH Server\n========================================\n  No Torrent | No Hacking | No Spam\n  Violators Will Be Permanently Banned!\n  Enjoy Your Connection\n========================================\n';
+        sshBannerTa.value = '========================================\n  ' + sshBannerAppName + ' · Premium SSH Server\n========================================\n  No Torrent | No Hacking | No Spam\n  Violators Will Be Permanently Banned!\n  Enjoy Your Connection\n========================================\n';
         document.getElementById('sshBannerToggleEnabled').checked = true;
         refreshSshBannerPreview();
     });
@@ -4010,19 +4012,24 @@ document.addEventListener('DOMContentLoaded', function () {
         this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __("Menyimpan...") }}';
 
         try {
+            const safeCsrf = (typeof csrf !== 'undefined' && csrf)
+                ? csrf
+                : (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token()));
             const res = await fetch(activeSshBannerState.updateUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-CSRF-TOKEN': safeCsrf,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
                 body: JSON.stringify({ enabled, content, apply_all: applyAll }),
             });
-            const json = await res.json();
+            const rawText = await res.text();
+            let json = {};
+            try { json = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
             if (!res.ok || !json.success) {
-                errEl.textContent = json.message || '{{ __("Gagal menyimpan Banner SSH.") }}';
+                errEl.textContent = json.message || ('{{ __("Gagal menyimpan Banner SSH") }} (HTTP ' + res.status + ').');
                 errEl.classList.remove('d-none');
                 return;
             }
