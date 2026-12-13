@@ -809,6 +809,8 @@ class SystemHealthService
 
             return [
                 'ok' => true,
+                'async' => false,
+                'task_name' => 'repair-laravel',
                 'message' => __('Pemulihan mode Laravel selesai (migrasi, clear cache, pulihkan order paid, bersihkan token). Pasang VPS Bridge untuk mencakup perbaikan systemd & Nginx.'),
             ];
         }
@@ -816,6 +818,8 @@ class SystemHealthService
         if (!$bridge['available']) {
             return [
                 'ok' => false,
+                'async' => false,
+                'task_name' => $task,
                 'message' => __('VPS Ops Bridge belum aktif. Jalankan "sudo bash ops/install_web_sudoers.sh" di VPS terlebih dahulu.'),
             ];
         }
@@ -826,12 +830,16 @@ class SystemHealthService
         if ($res['ok']) {
             return [
                 'ok' => true,
-                'message' => __('Tugas ":task" telah dimulai di latar belakang. Pantau progres langsung di panel output di bawah.', ['task' => $task]),
+                'async' => true,
+                'task_name' => $task,
+                'message' => __('Tugas ":task" telah dimulai di latar belakang. Pantau progres lewat lonceng notifikasi atau konsol log.', ['task' => $task]),
             ];
         }
 
         return [
             'ok' => false,
+            'async' => false,
+            'task_name' => $task,
             'message' => __('Gagal memulai tugas ":task": :err', ['task' => $task, 'err' => $res['output'] ?: 'Unknown error']),
         ];
     }
@@ -844,6 +852,7 @@ class SystemHealthService
                 'status' => 'idle',
                 'task_name' => null,
                 'updated_at' => null,
+                'updated_epoch' => 0,
                 'output' => '',
             ];
         }
@@ -863,10 +872,13 @@ class SystemHealthService
             $taskName = trim($m[1]);
         }
 
+        $mtime = (int) (@filemtime($path) ?: time());
+
         return [
             'status' => $status,
             'task_name' => $taskName,
-            'updated_at' => date('Y-m-d H:i:s', (int) (@filemtime($path) ?: time())),
+            'updated_at' => date('Y-m-d H:i:s', $mtime),
+            'updated_epoch' => $mtime,
             'output' => $content,
         ];
     }

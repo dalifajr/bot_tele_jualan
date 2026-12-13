@@ -1082,12 +1082,14 @@ function initSweetAlertConfirms() {
         e.preventDefault();
         const message = el.getAttribute('data-confirm');
         const title = el.getAttribute('data-confirm-title') || 'Konfirmasi Aksi';
+        const isDestructive = el.getAttribute('data-confirm-destructive') === 'true';
+        const confirmBtnText = el.getAttribute('data-confirm-btn') || 'Konfirmasi';
         Swal.fire({
             title: title,
             text: message,
-            icon: 'info',
+            icon: isDestructive ? 'warning' : 'info',
             showCancelButton: true,
-            confirmButtonText: 'Konfirmasi',
+            confirmButtonText: confirmBtnText,
             cancelButtonText: 'Batal',
             reverseButtons: false,
             focusConfirm: false,
@@ -1098,7 +1100,7 @@ function initSweetAlertConfirms() {
                 title: 'm3-dialog-title',
                 htmlContainer: 'm3-dialog-content',
                 actions: 'm3-dialog-actions',
-                confirmButton: 'm3-dialog-btn-confirm',
+                confirmButton: isDestructive ? 'm3-dialog-btn-confirm m3-btn-destructive' : 'm3-dialog-btn-confirm',
                 cancelButton: 'm3-dialog-btn-cancel'
             }
         }).then((result) => {

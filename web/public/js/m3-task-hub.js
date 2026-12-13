@@ -415,7 +415,7 @@
             : (isCompleted ? 'Selesai' : 'Gagal');
 
         const actions = [];
-        if (task.type === 'panel_remote_update') {
+        if (task.type === 'panel_remote_update' || task.type === 'vps_ops_task') {
             actions.push(
                 `<button type="button" class="m3-task-action-btn is-primary" data-m3-task-open="${escapeHtml(task.id)}">` +
                 `<i class="fas fa-terminal"></i><span>Buka Log</span></button>`
@@ -1185,9 +1185,17 @@
                 showToast({
                     type: ok ? 'success' : 'error',
                     title: form.dataset.m3SoftTitle || (ok ? 'Berhasil' : 'Gagal'),
-                    message: json.message || (ok ? 'Perubahan berhasil disimpan.' : 'Terjadi kesalahan.'),
+                    message: ok
+                        ? (json.message || 'Perubahan berhasil disimpan.')
+                        : extractFirstError(json, 'Terjadi kesalahan saat memproses permintaan.'),
                 });
                 if (ok) {
+                    if (form.dataset.m3ResetOnSuccess === 'true') {
+                        form.reset();
+                    }
+                    document.dispatchEvent(new CustomEvent('m3:soft-form-success', {
+                        detail: { form: form, data: json },
+                    }));
                     await refreshPageRegions();
                     pollLivePulse(true);
                 }
@@ -1308,9 +1316,10 @@
             window.hideM3PageLoader();
         }
 
-        // Close containing Bootstrap modal immediately so user isn't blocked
+        // Close containing Bootstrap modal immediately unless form prefers keeping modal open until validated
         const parentModal = form.closest('.modal');
-        if (parentModal && window.bootstrap && window.bootstrap.Modal) {
+        const keepModalUntilOk = form.dataset.bgKeepModal === 'true';
+        if (parentModal && !keepModalUntilOk && window.bootstrap && window.bootstrap.Modal) {
             const modalInst = window.bootstrap.Modal.getInstance(parentModal);
             if (modalInst) {
                 modalInst.hide();
@@ -1400,28 +1409,56 @@
             }
 
             if (res.ok && (!json || json.success !== false)) {
-                state.lastTaskFinishedAt = Date.now();
-                const doneMsg = (json && json.message) || 'Proses berhasil diselesaikan.';
+                if (parentModal && keepModalUntilOk && window.bootstrap && window.bootstrap.Modal) {
+                    const modalInst = window.bootstrap.Modal.getInstance(parentModal);
+                    if (modalInst) modalInst.hide();
+                }
+                if (form.dataset.m3ResetOnSuccess === 'true') {
+                    form.reset();
+                }
+
+                const isStillRunning = Boolean(
+                    json && json.task && (json.task.status === 'running' || json.task.status === 'pending')
+                );
+                const doneMsg = (json && json.message) || (isStillRunning
+                    ? 'Tugas sedang berjalan di latar belakang. Pantau lewat ikon lonceng.'
+                    : 'Proses berhasil diselesaikan.');
                 const redirectUrl = (json && json.redirect_url) || '';
                 const needsPageNav = Boolean(redirectUrl && !isSamePagePath(redirectUrl));
                 const actionLabel = needsPageNav
                     ? ((json && json.task && json.task.action_label) || 'Lihat Detail')
                     : '';
 
-                triggerCompletePulse();
-
-                // Morph existing running toast in-place (or show 1 fresh toast if long-running toast already disappeared)
-                showToast({
-                    key: finalToastKey,
-                    type: 'success',
-                    title: title,
-                    message: doneMsg,
-                    actionLabel: actionLabel,
-                    actionUrl: needsPageNav ? redirectUrl : '',
-                    duration: 3400,
-                });
+                if (isStillRunning) {
+                    showToast({
+                        key: finalToastKey,
+                        type: 'running',
+                        title: title,
+                        message: doneMsg,
+                        actionLabel: 'Pantau',
+                        onAction: openHub,
+                        duration: 4800,
+                    });
+                } else {
+                    state.lastTaskFinishedAt = Date.now();
+                    triggerCompletePulse();
+                    // Morph existing running toast in-place (or show 1 fresh toast if long-running toast already disappeared)
+                    showToast({
+                        key: finalToastKey,
+                        type: 'success',
+                        title: title,
+                        message: doneMsg,
+                        actionLabel: actionLabel,
+                        actionUrl: needsPageNav ? redirectUrl : '',
+                        duration: 3400,
+                    });
+                }
 
                 await syncNow();
+
+                document.dispatchEvent(new CustomEvent('m3:bg-task-result', {
+                    detail: { form: form, ok: true, running: isStillRunning, data: json },
+                }));
 
                 if (removeSelector) {
                     document.querySelectorAll(removeSelector).forEach((el) => {
@@ -1436,11 +1473,11 @@
                     opts.onSuccess(json);
                 }
 
-                if (needsPageNav && autoRedirect && window.location.href === startHref) {
+                if (!isStillRunning && needsPageNav && autoRedirect && window.location.href === startHref) {
                     setTimeout(() => {
                         window.location.href = redirectUrl;
                     }, 600);
-                } else if (shouldRefresh && !removeSelector && window.location.href === startHref) {
+                } else if (!isStillRunning && shouldRefresh && !removeSelector && window.location.href === startHref) {
                     // Targeted soft island DOM update — NO full-page reload!
                     await refreshPageRegions(redirectUrl && isSamePagePath(redirectUrl) ? redirectUrl : window.location.href);
                 }
@@ -1456,6 +1493,9 @@
                 duration: 5200,
             });
             await syncNow();
+            document.dispatchEvent(new CustomEvent('m3:bg-task-result', {
+                detail: { form: form, ok: false, running: false, data: json, error: errMsg },
+            }));
             if (typeof opts.onError === 'function') {
                 opts.onError(json, errMsg);
             }

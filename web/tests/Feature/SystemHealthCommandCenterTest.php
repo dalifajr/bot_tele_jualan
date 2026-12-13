@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\BackgroundTask;
 use App\Models\BotSetting;
 use App\Models\User;
+use App\Services\BackgroundTaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -230,5 +232,99 @@ class SystemHealthCommandCenterTest extends TestCase
             ->assertRedirect(route('admin.system.health', ['tab' => 'layanan']))
             ->assertSessionHas('success');
         $this->assertTrue(AuditLog::where('action', 'vps_task_repair_laravel')->exists());
+    }
+
+    public function test_health_command_center_uses_m3_islands_zero_reload_and_task_hub(): void
+    {
+        $admin = $this->makeUser('sys_admin_m3', 'admin', 'AdminM3Pass!99');
+
+        // 1. Rendered page contains granular M3 islands, soft-forms, bg-tasks, and no legacy pingResultBox
+        $this->actingAs($admin)->get(route('admin.system.health'))
+            ->assertOk()
+            ->assertSee('data-m3-island="sys-health-header-badges"', false)
+            ->assertSee('data-m3-island="sys-health-kpis"', false)
+            ->assertSee('data-m3-island="sys-health-overview"', false)
+            ->assertSee('data-m3-island="sys-health-services"', false)
+            ->assertSee('data-m3-island="sys-health-maintenance"', false)
+            ->assertSee('data-m3-island="sys-health-git-meta"', false)
+            ->assertSee('data-m3-island="sys-health-log-size"', false)
+            ->assertSee('data-m3-soft-form="true"', false)
+            ->assertSee('data-bg-task="true"', false)
+            ->assertSee('data-confirm-destructive="true"', false)
+            ->assertDontSee('id="pingResultBox"', false);
+
+        // 2. Soft-form endpoints return clean JSON when called with X-M3-Partial-Refresh
+        $this->actingAs($admin)
+            ->withHeaders(['X-M3-Partial-Refresh' => '1'])
+            ->post(route('admin.system.health.flush-cache'))
+            ->assertOk()
+            ->assertJson(['success' => true, 'ok' => true]);
+
+        $this->actingAs($admin)
+            ->withHeaders(['X-M3-Partial-Refresh' => '1'])
+            ->post(route('admin.system.health.maintenance'))
+            ->assertOk()
+            ->assertJson(['success' => true, 'maintenance_active' => true]);
+
+        $this->actingAs($admin)
+            ->withHeaders(['X-M3-Partial-Refresh' => '1'])
+            ->post(route('admin.system.health.rollback'), ['current_password' => 'WrongPass'])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // 3. Background task endpoints log to BackgroundTask ledger and return task payload
+        $this->actingAs($admin)
+            ->withHeaders(['X-M3-Background-Task' => '1'])
+            ->post(route('admin.system.health.artisan'), ['action' => 'optimize_clear'])
+            ->assertOk()
+            ->assertJson(['success' => true, 'ok' => true, 'command' => 'optimize:clear'])
+            ->assertJsonStructure(['output', 'executed_at', 'task' => ['id', 'type', 'status']]);
+
+        $this->assertDatabaseHas('background_tasks', [
+            'user_id' => $admin->id,
+            'type' => 'system_artisan',
+            'status' => BackgroundTask::STATUS_COMPLETED,
+        ]);
+
+        // 4. Live reconciliation of running vps_ops_task in GET /tasks/active
+        $taskLogPath = storage_path('logs/vps_ops_task.log');
+        $backupContent = File::exists($taskLogPath) ? File::get($taskLogPath) : null;
+
+        try {
+            $tasks = app(BackgroundTaskService::class);
+            $vpsTask = $tasks->start(
+                $admin->id,
+                'vps_ops_task',
+                'Terapkan Update GitHub',
+                'Memulai tugas update...',
+                route('admin.system.health', ['tab' => 'pembaruan']),
+                'Buka Log',
+                ['task_name' => 'update', 'started_epoch' => time()],
+                12
+            );
+
+            File::put($taskLogPath, "[TASK_STATUS:RUNNING]\n[TASK_NAME:update]\nMenjalankan composer install...\n");
+            $this->actingAs($admin)->getJson(route('tasks.active'))
+                ->assertOk()
+                ->assertJsonPath('active_count', 1);
+
+            $vpsTask->refresh();
+            $this->assertSame(BackgroundTask::STATUS_RUNNING, $vpsTask->status);
+            $this->assertStringContainsString('composer install', (string) $vpsTask->step_message);
+
+            File::put($taskLogPath, "[TASK_STATUS:RUNNING]\n[TASK_NAME:update]\nMigrasi dan restart layanan selesai.\n[TASK_STATUS:DONE]\n");
+            $this->actingAs($admin)->getJson(route('tasks.active'))
+                ->assertOk()
+                ->assertJsonPath('active_count', 0);
+
+            $vpsTask->refresh();
+            $this->assertSame(BackgroundTask::STATUS_COMPLETED, $vpsTask->status);
+        } finally {
+            if ($backupContent !== null) {
+                File::put($taskLogPath, $backupContent);
+            } else {
+                File::delete($taskLogPath);
+            }
+        }
     }
 }

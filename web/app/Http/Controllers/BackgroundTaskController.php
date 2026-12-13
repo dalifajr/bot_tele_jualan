@@ -7,25 +7,40 @@ use App\Models\BroadcastJob;
 use App\Models\PanelLicense;
 use App\Services\BackgroundTaskService;
 use App\Services\PanelLicense\PanelLicenseService;
+use App\Services\SystemHealthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class BackgroundTaskController extends Controller
 {
-    public function active(Request $request, BackgroundTaskService $tasks, PanelLicenseService $licenseService): JsonResponse
+    public function active(Request $request, BackgroundTaskService $tasks, PanelLicenseService $licenseService, SystemHealthService $healthService): JsonResponse
     {
         $userId = (int) Auth::id();
         $data = $tasks->listForUser($userId);
 
-        // Live-sync running PanelXray remote-update & Broadcast tasks so progress stays accurate across pages
+        // Live-sync running PanelXray remote-update, Broadcast & VPS Ops tasks so progress stays accurate across pages
         $syncedAny = false;
+        $cachedVpsTaskStatus = null;
         foreach ($data['tasks'] as $item) {
             if (($item['status'] ?? '') !== BackgroundTask::STATUS_RUNNING) {
                 continue;
             }
 
             $taskType = (string) ($item['type'] ?? '');
+
+            if ($taskType === 'vps_ops_task') {
+                if ($cachedVpsTaskStatus === null) {
+                    $cachedVpsTaskStatus = $healthService->readTaskStatus();
+                }
+                $taskModel = BackgroundTask::where('user_id', $userId)->where('public_id', $item['id'])->first();
+                if ($taskModel) {
+                    self::applyVpsOpsTaskStatus($tasks, $taskModel, $cachedVpsTaskStatus);
+                    $syncedAny = true;
+                }
+                continue;
+            }
 
             if ($taskType === 'broadcast_send') {
                 $broadcastJobId = (int) ($item['meta']['broadcast_job_id'] ?? 0);
@@ -197,6 +212,65 @@ class BackgroundTaskController extends Controller
             );
         } else {
             $tasks->updateProgress($task, $progress, $stepMsg);
+        }
+    }
+
+    public static function applyVpsOpsTaskStatus(BackgroundTaskService $tasks, BackgroundTask $task, array $taskStatus): void
+    {
+        $meta = is_array($task->meta) ? $task->meta : [];
+        $expectedName = trim((string) ($meta['task_name'] ?? ''));
+        $startedEpoch = (int) ($meta['started_epoch'] ?? 0);
+        $logName = trim((string) ($taskStatus['task_name'] ?? ''));
+        $logEpoch = (int) ($taskStatus['updated_epoch'] ?? 0);
+        $status = strtolower((string) ($taskStatus['status'] ?? 'idle'));
+
+        // Ignore stale log left over from an earlier or different task
+        if ($expectedName !== '' && $logName !== '' && $logName !== $expectedName && !str_starts_with($logName, $expectedName)) {
+            return;
+        }
+        if ($startedEpoch > 0 && $logEpoch > 0 && $logEpoch < ($startedEpoch - 5)) {
+            return;
+        }
+
+        $output = (string) ($taskStatus['output'] ?? '');
+        $lastLine = '';
+        if ($output !== '') {
+            $lines = array_values(array_filter(
+                array_map('trim', explode("\n", str_replace(["\r\n", "\r"], "\n", $output))),
+                static fn (string $line): bool => $line !== '' && !preg_match('/^\[TASK_[A-Z]+:/', $line)
+            ));
+            if (!empty($lines)) {
+                $lastLine = (string) end($lines);
+            }
+        }
+
+        $actionUrl = route('admin.system.health', ['tab' => 'pembaruan']);
+
+        if ($status === 'done') {
+            $msg = $lastLine !== ''
+                ? __('Tugas VPS selesai: :line', ['line' => Str::limit($lastLine, 160)])
+                : __('Tugas VPS berhasil diselesaikan.');
+            $tasks->complete($task, $msg, $actionUrl, __('Buka Log'));
+            return;
+        }
+
+        if ($status === 'failed') {
+            $msg = $lastLine !== ''
+                ? __('Tugas VPS gagal: :line', ['line' => Str::limit($lastLine, 160)])
+                : __('Tugas VPS gagal dijalankan. Buka konsol untuk detail.');
+            $tasks->fail($task, $msg);
+            return;
+        }
+
+        if ($status === 'running') {
+            $elapsed = $task->started_at ? max(0, (int) $task->started_at->diffInSeconds(now())) : 0;
+            $progress = min(92, max((int) ($task->progress ?? 12), 15 + (int) floor($elapsed * 2)));
+            $stepMsg = $lastLine !== ''
+                ? Str::limit($lastLine, 200)
+                : ($task->step_message ?: __('Menjalankan tugas VPS di latar belakang...'));
+            if ((int) ($task->progress ?? 0) !== $progress || (string) ($task->step_message ?? '') !== $stepMsg) {
+                $tasks->updateProgress($task, $progress, $stepMsg);
+            }
         }
     }
 }
