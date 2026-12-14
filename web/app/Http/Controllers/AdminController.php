@@ -2430,6 +2430,16 @@ class AdminController extends Controller
 
         if ($request->boolean('block_ip') && $request->ip_address) {
             \Illuminate\Support\Facades\Cache::put('blocked_ip:' . $request->ip_address, true, $expire);
+            \App\Models\FirewallRule::updateOrCreate(
+                ['type' => 'ip', 'value' => $request->ip_address],
+                [
+                    'reason' => __('Diblokir melalui Pusat Keamanan (Riwayat Login)'),
+                    'expires_at' => $expire,
+                    'created_by' => auth()->id(),
+                    'is_active' => true,
+                ]
+            );
+            \Illuminate\Support\Facades\Cache::forget('firewall:effective_rules');
             $actionsDone[] = "IP {$request->ip_address}";
         }
 
@@ -2446,7 +2456,11 @@ class AdminController extends Controller
 
         if ($request->boolean('suspend_account') && $request->user_id) {
             if ((int)$request->user_id === (int)auth()->id()) {
-                return back()->with('error', __('Anda tidak dapat menangguhkan akun Admin Anda sendiri.'));
+                $errMsg = __('Anda tidak dapat menangguhkan akun Admin Anda sendiri.');
+                if ($request->expectsJson() || $request->header('X-M3-Partial-Refresh') === '1') {
+                    return response()->json(['success' => false, 'ok' => false, 'message' => $errMsg], 422);
+                }
+                return back()->with('error', $errMsg);
             }
             $user = User::find($request->user_id);
             if ($user && !$user->is_suspended) {
@@ -2457,11 +2471,16 @@ class AdminController extends Controller
             }
         }
 
-        $msg = empty($actionsDone) 
-            ? __('Pilih minimal satu opsi yang ingin diblokir.') 
+        $ok = !empty($actionsDone);
+        $msg = !$ok
+            ? __('Pilih minimal satu opsi yang ingin diblokir.')
             : __('Tindakan pemblokiran berhasil diterapkan untuk: ') . implode(', ', $actionsDone);
 
-        return back()->with(empty($actionsDone) ? 'error' : 'success', $msg);
+        if ($request->expectsJson() || $request->header('X-M3-Partial-Refresh') === '1') {
+            return response()->json(['success' => $ok, 'ok' => $ok, 'message' => $msg], $ok ? 200 : 422);
+        }
+
+        return back()->with($ok ? 'success' : 'error', $msg);
     }
 
     public function unifiedUnblock(Request $request)
@@ -2480,6 +2499,10 @@ class AdminController extends Controller
 
         if ($request->boolean('unblock_ip') && $request->ip_address) {
             \Illuminate\Support\Facades\Cache::forget('blocked_ip:' . $request->ip_address);
+            \App\Models\FirewallRule::where('type', 'ip')
+                ->where('value', $request->ip_address)
+                ->update(['is_active' => false]);
+            \Illuminate\Support\Facades\Cache::forget('firewall:effective_rules');
             $actionsDone[] = "IP {$request->ip_address}";
         }
 
@@ -2540,18 +2563,29 @@ class AdminController extends Controller
             }
         }
 
-        $msg = empty($actionsDone) 
-            ? __('Pilih minimal satu opsi yang ingin dibuka blokirnya.') 
+        $ok = !empty($actionsDone);
+        $msg = !$ok
+            ? __('Pilih minimal satu opsi yang ingin dibuka blokirnya.')
             : __('Buka blokir berhasil dilakukan untuk: ') . implode(', ', $actionsDone);
 
-        return back()->with(empty($actionsDone) ? 'error' : 'success', $msg);
+        if ($request->expectsJson() || $request->header('X-M3-Partial-Refresh') === '1') {
+            return response()->json(['success' => $ok, 'ok' => $ok, 'message' => $msg], $ok ? 200 : 422);
+        }
+
+        return back()->with($ok ? 'success' : 'error', $msg);
     }
 
     public function unblockAllDevices(Request $request)
     {
         \Illuminate\Support\Facades\Cache::flush();
 
-        return back()->with('success', __('Seluruh pemblokiran IP, Perangkat, dan Cache sistem berhasil direset/dibuka secara total.'));
+        $msg = __('Seluruh pemblokiran IP, Perangkat, dan Cache sistem berhasil direset/dibuka secara total.');
+
+        if ($request->expectsJson() || $request->header('X-M3-Partial-Refresh') === '1') {
+            return response()->json(['success' => true, 'ok' => true, 'message' => $msg]);
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function notifications()

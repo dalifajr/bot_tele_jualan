@@ -3,29 +3,33 @@
     $showTelegramSubTab = request()->filled('tg_page') && !request()->filled('log_page');
 @endphp
 
-{{-- Filter Pencarian Log Login --}}
-<div class="card mb-4 overflow-hidden">
+{{-- Filter Pencarian Log Login (Zero-Reload Soft Filter) --}}
+<div class="card sec-card mb-4 overflow-hidden">
     <div class="sd-dashboard-filter-bar border-bottom-0 p-3">
-        <form action="{{ route('admin.logins.index') }}" method="GET" class="row g-2 align-items-end w-100 m-0">
+        <form action="{{ route('admin.logins.index') }}"
+              method="GET"
+              class="row g-2 align-items-end w-100 m-0 no-loader"
+              data-sec-soft-filter="true"
+              data-sec-target-island="admin-security-logs-table">
             <input type="hidden" name="tab" value="riwayat">
             <div class="col-lg-5 col-md-12">
-                <label class="form-label text-secondary small fw-bold mb-1">{{ __('Cari User / IP / Lokasi / Browser') }}</label>
+                <label class="form-label text-secondary small fw-bold mb-1" for="secLogSearchInput">{{ __('Cari User / IP / Lokasi / Browser') }}</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="fas fa-filter text-muted"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="{{ __('Ketik username, email, IP address, atau lokasi...') }}" value="{{ request('search') }}">
+                    <input type="text" id="secLogSearchInput" name="search" class="form-control" placeholder="{{ __('Ketik username, email, IP address, atau lokasi...') }}" value="{{ request('search') }}">
                 </div>
             </div>
-            <div class="col-lg-3 col-md-6">
-                <label class="form-label text-secondary small fw-bold mb-1">{{ __('Status Autentikasi') }}</label>
-                <select name="status" class="form-select form-select-sm">
+            <div class="col-6 col-lg-3 col-md-6">
+                <label class="form-label text-secondary small fw-bold mb-1" for="secLogStatusSelect">{{ __('Status Autentikasi') }}</label>
+                <select id="secLogStatusSelect" name="status" class="form-select form-select-sm" data-sec-auto-submit="true">
                     <option value="">{{ __('Semua Status') }}</option>
                     <option value="success" {{ request('status') === 'success' ? 'selected' : '' }}>{{ __('Berhasil Login') }}</option>
                     <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>{{ __('Gagal / Ditolak') }}</option>
                 </select>
             </div>
-            <div class="col-lg-3 col-md-6">
-                <label class="form-label text-secondary small fw-bold mb-1">{{ __('Tipe Perangkat') }}</label>
-                <select name="device_type" class="form-select form-select-sm">
+            <div class="col-6 col-lg-3 col-md-6">
+                <label class="form-label text-secondary small fw-bold mb-1" for="secLogDeviceSelect">{{ __('Tipe Perangkat') }}</label>
+                <select id="secLogDeviceSelect" name="device_type" class="form-select form-select-sm" data-sec-auto-submit="true">
                     <option value="">{{ __('Semua Perangkat') }}</option>
                     @foreach(($deviceLabels ?? []) as $dl)
                         <option value="{{ $dl }}" {{ request('device_type') === $dl ? 'selected' : '' }}>{{ $dl }}</option>
@@ -34,10 +38,13 @@
             </div>
             <div class="col-lg-1 col-md-12">
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-primary w-100" title="{{ __('Terapkan Filter') }}"><i class="fas fa-search"></i></button>
-                    @if(request()->filled('search') || request()->filled('status') || request()->filled('device_type'))
-                        <a href="{{ route('admin.logins.index', ['tab' => 'riwayat']) }}" class="btn btn-sm btn-light px-2.5" title="{{ __('Reset Filter') }}"><i class="fas fa-undo"></i></a>
-                    @endif
+                    <button type="submit" class="btn btn-sm btn-primary w-100 rounded-pill" title="{{ __('Terapkan Filter') }}"><i class="fas fa-search"></i></button>
+                    <a href="{{ route('admin.logins.index', ['tab' => 'riwayat']) }}"
+                       class="btn btn-sm btn-light px-2.5 rounded-pill no-loader"
+                       data-sec-soft-reset="admin-security-logs-table"
+                       title="{{ __('Reset Filter') }}">
+                        <i class="fas fa-undo"></i>
+                    </a>
                 </div>
             </div>
         </form>
@@ -48,24 +55,37 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <ul class="nav nav-pills gap-2 mb-0" id="loginSubTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link {{ !$showTelegramSubTab ? 'active' : '' }} rounded-pill px-4 fw-medium" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs-pane" type="button" role="tab" aria-selected="{{ !$showTelegramSubTab ? 'true' : 'false' }}">
-                <i class="fas fa-shield-alt me-2"></i>{{ __('Semua Percobaan Web') }}
-                <span class="badge bg-secondary-subtle text-body rounded-pill ms-1" style="font-size: 0.7rem;">{{ number_format($loginLogs->total(), 0, ',', '.') }}</span>
+            <button class="nav-link {{ !$showTelegramSubTab ? 'active' : '' }} rounded-pill px-3.5 fw-medium" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs-pane" type="button" role="tab" aria-selected="{{ !$showTelegramSubTab ? 'true' : 'false' }}">
+                <i class="fas fa-shield-alt me-1.5"></i>{{ __('Semua Percobaan Web') }}
+                <span data-m3-island="sec-hub-logs-total">
+                    <span class="badge bg-secondary-subtle text-body rounded-pill ms-1 sec-tabular" style="font-size: 0.7rem;">{{ number_format($loginLogs->total(), 0, ',', '.') }}</span>
+                </span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $showTelegramSubTab ? 'active' : '' }} rounded-pill px-4 fw-medium" id="tg-tab" data-bs-toggle="tab" data-bs-target="#tg-pane" type="button" role="tab" aria-selected="{{ $showTelegramSubTab ? 'true' : 'false' }}">
-                <i class="fab fa-telegram me-2"></i>{{ __('Login Telegram') }}
-                @if(($tgPendingTokens ?? 0) > 0)
-                    <span class="badge bg-warning text-dark rounded-pill ms-1" style="font-size: 0.7rem;">{{ $tgPendingTokens }}</span>
-                @endif
+            <button class="nav-link {{ $showTelegramSubTab ? 'active' : '' }} rounded-pill px-3.5 fw-medium" id="tg-tab" data-bs-toggle="tab" data-bs-target="#tg-pane" type="button" role="tab" aria-selected="{{ $showTelegramSubTab ? 'true' : 'false' }}">
+                <i class="fab fa-telegram me-1.5"></i>{{ __('Login Telegram') }}
+                <span data-m3-island="sec-hub-tg-pending">
+                    @if(($tgPendingTokens ?? 0) > 0)
+                        <span class="badge bg-warning text-dark rounded-pill ms-1 sec-tabular" style="font-size: 0.7rem;">{{ $tgPendingTokens }}</span>
+                    @endif
+                </span>
             </button>
         </li>
     </ul>
 
-    <form action="{{ route('admin.logins.unblock-all-devices') }}" method="POST" class="d-inline" onclick="confirmAction(event, '{{ __('Reset seluruh pemblokiran IP dan Perangkat di sistem?') }}')">
+    <form action="{{ route('admin.logins.unblock-all-devices') }}"
+          method="POST"
+          class="d-inline m-0"
+          data-m3-soft-form="true"
+          data-m3-soft-title="{{ __('Reset Semua Pemblokiran') }}">
         @csrf
-        <button type="submit" class="btn btn-outline-warning btn-sm rounded-pill px-3 py-2 fw-medium">
+        <button type="submit"
+                class="btn btn-outline-warning btn-sm rounded-pill px-3 py-2 fw-semibold"
+                data-confirm="{{ __('Reset seluruh pemblokiran IP, Perangkat, dan cache blokir di sistem? Semua akses terblokir akan dibuka.') }}"
+                data-confirm-title="{{ __('Reset Semua Pemblokiran') }}"
+                data-confirm-destructive="true"
+                data-confirm-btn="{{ __('Reset Total') }}">
             <i class="fas fa-sync-alt me-1"></i>{{ __('Reset Semua Pemblokiran') }}
         </button>
     </form>
@@ -74,7 +94,7 @@
 <div class="tab-content" id="loginSubTabsContent">
     {{-- Sub-tab 1: Semua Percobaan Login Web --}}
     <div class="tab-pane fade {{ !$showTelegramSubTab ? 'show active' : '' }}" id="logs-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden" data-m3-island="admin-security-logs-table">
+        <div class="card sec-card overflow-hidden" data-m3-island="admin-security-logs-table">
             <div class="card-body p-0">
                 @if($loginLogs->count() > 0)
                 {{-- Desktop Table --}}
@@ -156,12 +176,29 @@
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
                                             <li>
-                                                <button type="button" class="dropdown-item text-danger py-2" onclick="openUnifiedBlockModal('{{ $log->ip_address }}', '{{ $effectiveFp }}', '{{ $effectiveDevId }}', '{{ $log->user_id }}', '{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}')">
+                                                <button type="button"
+                                                        class="dropdown-item text-danger py-2"
+                                                        data-sec-block-trigger="1"
+                                                        data-ip="{{ $log->ip_address }}"
+                                                        data-fp="{{ $effectiveFp }}"
+                                                        data-dev-id="{{ $effectiveDevId }}"
+                                                        data-user-id="{{ $log->user_id }}"
+                                                        data-username="{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}">
                                                     <i class="fas fa-ban me-2 text-danger"></i>{{ __('Blokir Akses') }}
                                                 </button>
                                             </li>
                                             <li>
-                                                <button type="button" class="dropdown-item text-success py-2" onclick="openUnifiedUnblockModal('{{ $log->ip_address }}', '{{ $effectiveFp }}', '{{ $effectiveDevId }}', '{{ $log->user_id }}', '{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}', {{ $isIpBlocked ? 'true' : 'false' }}, {{ $isDeviceBlocked ? 'true' : 'false' }}, {{ $isAccountSuspended ? 'true' : 'false' }})">
+                                                <button type="button"
+                                                        class="dropdown-item text-success py-2"
+                                                        data-sec-unblock-trigger="1"
+                                                        data-ip="{{ $log->ip_address }}"
+                                                        data-fp="{{ $effectiveFp }}"
+                                                        data-dev-id="{{ $effectiveDevId }}"
+                                                        data-user-id="{{ $log->user_id }}"
+                                                        data-username="{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}"
+                                                        data-ip-blocked="{{ $isIpBlocked ? '1' : '0' }}"
+                                                        data-dev-blocked="{{ $isDeviceBlocked ? '1' : '0' }}"
+                                                        data-acct-suspended="{{ $isAccountSuspended ? '1' : '0' }}">
                                                     <i class="fas fa-unlock me-2 text-success"></i>{{ __('Buka Blokir (Unblock)') }}
                                                 </button>
                                             </li>
@@ -236,12 +273,27 @@
                                     @endif
                                 </div>
                                 <div class="d-flex gap-1.5">
-                                    <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn flex-grow-1"
-                                            onclick="openUnifiedBlockModal('{{ $log->ip_address }}', '{{ $effectiveFp }}', '{{ $effectiveDevId }}', '{{ $log->user_id }}', '{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}')">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger m3-compact-action-btn flex-grow-1"
+                                            data-sec-block-trigger="1"
+                                            data-ip="{{ $log->ip_address }}"
+                                            data-fp="{{ $effectiveFp }}"
+                                            data-dev-id="{{ $effectiveDevId }}"
+                                            data-user-id="{{ $log->user_id }}"
+                                            data-username="{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}">
                                         <i class="fas fa-ban"></i><span>{{ __('Blokir') }}</span>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-success m3-compact-action-btn flex-grow-1"
-                                            onclick="openUnifiedUnblockModal('{{ $log->ip_address }}', '{{ $effectiveFp }}', '{{ $effectiveDevId }}', '{{ $log->user_id }}', '{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}', {{ $isIpBlocked ? 'true' : 'false' }}, {{ $isDeviceBlocked ? 'true' : 'false' }}, {{ $isAccountSuspended ? 'true' : 'false' }})">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success m3-compact-action-btn flex-grow-1"
+                                            data-sec-unblock-trigger="1"
+                                            data-ip="{{ $log->ip_address }}"
+                                            data-fp="{{ $effectiveFp }}"
+                                            data-dev-id="{{ $effectiveDevId }}"
+                                            data-user-id="{{ $log->user_id }}"
+                                            data-username="{{ $log->user ? $log->user->username : ($log->username_or_email ?? '') }}"
+                                            data-ip-blocked="{{ $isIpBlocked ? '1' : '0' }}"
+                                            data-dev-blocked="{{ $isDeviceBlocked ? '1' : '0' }}"
+                                            data-acct-suspended="{{ $isAccountSuspended ? '1' : '0' }}">
                                         <i class="fas fa-unlock"></i><span>{{ __('Unblock') }}</span>
                                     </button>
                                 </div>
@@ -266,7 +318,7 @@
 
     {{-- Sub-tab 2: Token Login Telegram --}}
     <div class="tab-pane fade {{ $showTelegramSubTab ? 'show active' : '' }}" id="tg-pane" role="tabpanel" tabindex="0">
-        <div class="card overflow-hidden" data-m3-island="admin-security-tokens-table">
+        <div class="card sec-card overflow-hidden" data-m3-island="admin-security-tokens-table">
             <div class="card-body p-0">
                 @if($loginTokens->count() > 0)
                 {{-- Desktop Table --}}

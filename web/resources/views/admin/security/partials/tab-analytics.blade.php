@@ -1,59 +1,59 @@
 {{-- Tab 2: Analitik Login & Evaluasi Risiko Autentikasi --}}
 
 {{-- 4 KPI Metric Cards Login --}}
-<div class="row g-3 mb-4">
+<div class="row g-2.5 g-md-3 mb-4">
     <div class="col-6 col-lg-3">
-        <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
-                <div class="m3-metric-icon bg-primary-subtle text-primary">
+        <div class="card sec-card m3-metric-card h-100">
+            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-2.5 gap-md-3">
+                <div class="m3-metric-icon bg-primary-subtle text-primary flex-shrink-0">
                     <i class="fas fa-sign-in-alt"></i>
                 </div>
-                <div class="overflow-hidden">
-                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.04em;">{{ __('Total Percobaan') }}</span>
-                    <h4 class="fw-bold mb-0 text-body">{{ number_format($totalLoginAttempts ?? 0, 0, ',', '.') }}</h4>
-                    <small class="text-muted" style="font-size: 0.7rem;">{{ __('Hari ini:') }} <span class="fw-semibold text-primary">{{ number_format($todayLoginCount ?? 0, 0, ',', '.') }}</span> · <span class="fw-semibold">{{ number_format($uniqueIpCount ?? 0, 0, ',', '.') }}</span> IP</small>
+                <div class="overflow-hidden min-w-0">
+                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.7rem; letter-spacing: 0.04em;">{{ __('Total Percobaan') }}</span>
+                    <h4 class="fw-bold mb-0 text-body sec-tabular">{{ number_format($totalLoginAttempts ?? 0, 0, ',', '.') }}</h4>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.7rem;">{{ __('Hari ini:') }} <span class="fw-semibold text-primary">{{ number_format($todayLoginCount ?? 0, 0, ',', '.') }}</span> · <span class="fw-semibold">{{ number_format($uniqueIpCount ?? 0, 0, ',', '.') }}</span> IP</small>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
-                <div class="m3-metric-icon bg-success-subtle text-success">
+        <div class="card sec-card m3-metric-card h-100">
+            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-2.5 gap-md-3">
+                <div class="m3-metric-icon bg-success-subtle text-success flex-shrink-0">
                     <i class="fas fa-check-circle"></i>
                 </div>
-                <div class="overflow-hidden">
-                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.04em;">{{ __('Login Berhasil') }}</span>
-                    <h4 class="fw-bold mb-0 text-success">{{ number_format($successLoginCount ?? 0, 0, ',', '.') }}</h4>
-                    <small class="text-muted" style="font-size: 0.7rem;">{{ __('Token TG:') }} <span class="fw-semibold text-success">{{ $tgUsedTokens ?? 0 }}/{{ $tgTotalTokens ?? 0 }}</span> ({{ $tgConversionRate ?? 0 }}%)</small>
+                <div class="overflow-hidden min-w-0">
+                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.7rem; letter-spacing: 0.04em;">{{ __('Login Berhasil') }}</span>
+                    <h4 class="fw-bold mb-0 text-success sec-tabular">{{ number_format($successLoginCount ?? 0, 0, ',', '.') }}</h4>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.7rem;">{{ __('Token TG:') }} <span class="fw-semibold text-success">{{ $tgUsedTokens ?? 0 }}/{{ $tgTotalTokens ?? 0 }}</span> ({{ $tgConversionRate ?? 0 }}%)</small>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
-                <div class="m3-metric-icon bg-danger-subtle text-danger">
+        <div class="card sec-card m3-metric-card h-100">
+            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-2.5 gap-md-3">
+                <div class="m3-metric-icon bg-danger-subtle text-danger flex-shrink-0">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
-                <div class="overflow-hidden">
-                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.04em;">{{ __('Login Gagal / Ditolak') }}</span>
-                    <h4 class="fw-bold mb-0 text-danger">{{ number_format($failedLoginCount ?? 0, 0, ',', '.') }}</h4>
-                    <small class="text-muted" style="font-size: 0.7rem;">{{ __('Hari ini:') }} <span class="fw-semibold text-danger">{{ $todayFailedCount ?? 0 }}</span> · <span class="fw-semibold">{{ $uniqueFailedIpCount ?? 0 }}</span> {{ __('IP Gagal') }}</small>
+                <div class="overflow-hidden min-w-0">
+                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.7rem; letter-spacing: 0.04em;">{{ __('Login Gagal / Ditolak') }}</span>
+                    <h4 class="fw-bold mb-0 text-danger sec-tabular">{{ number_format($failedLoginCount ?? 0, 0, ',', '.') }}</h4>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.7rem;">{{ __('Hari ini:') }} <span class="fw-semibold text-danger">{{ $todayFailedCount ?? 0 }}</span> · <span class="fw-semibold">{{ $uniqueFailedIpCount ?? 0 }}</span> {{ __('IP Gagal') }}</small>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card m3-metric-card h-100">
-            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
-                <div class="m3-metric-icon bg-info-subtle text-info">
+        <div class="card sec-card m3-metric-card h-100">
+            <div class="card-body p-3 p-md-4 d-flex align-items-center gap-2.5 gap-md-3">
+                <div class="m3-metric-icon bg-info-subtle text-info flex-shrink-0">
                     <i class="fas fa-shield-alt"></i>
                 </div>
-                <div class="overflow-hidden">
-                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.04em;">{{ __('Tingkat Keberhasilan') }}</span>
-                    <h4 class="fw-bold mb-0 text-body">{{ $successRate ?? 0 }}%</h4>
-                    <small class="text-muted" style="font-size: 0.7rem;">{{ __('Skor Keamanan:') }} <span class="fw-bold text-{{ $securityBadgeColor ?? 'success' }}">{{ $securityScore ?? 100 }}/100</span></small>
+                <div class="overflow-hidden min-w-0">
+                    <span class="text-muted small fw-bold text-uppercase d-block text-truncate" style="font-size: 0.7rem; letter-spacing: 0.04em;">{{ __('Tingkat Keberhasilan') }}</span>
+                    <h4 class="fw-bold mb-0 text-body sec-tabular">{{ $successRate ?? 0 }}%</h4>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.7rem;">{{ __('Skor Keamanan:') }} <span class="fw-bold text-{{ $securityBadgeColor ?? 'success' }}">{{ $securityScore ?? 100 }}/100</span></small>
                 </div>
             </div>
         </div>
@@ -61,7 +61,7 @@
 </div>
 
 {{-- Panel Hasil Analisis Keamanan & Evaluasi Risiko Login --}}
-<div class="card mb-4">
+<div class="card sec-card mb-4">
     <div class="card-header bg-transparent pt-3 pb-2 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <h5 class="fw-bold mb-1 text-body"><i class="fas fa-user-shield text-primary me-2"></i>{{ __('Hasil Analisis Keamanan & Evaluasi Risiko Login') }}</h5>
@@ -93,7 +93,7 @@
 {{-- Analytics Charts Row 1: Tren Harian & Pola Jam Akses --}}
 <div class="row g-3 mb-4">
     <div class="col-12 col-lg-7">
-        <div class="card h-100">
+        <div class="card sec-card h-100">
             <div class="card-header bg-transparent pt-3 pb-2 px-4">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-chart-line text-primary me-2"></i>{{ __('Tren Percobaan Login (7 Hari Terakhir)') }}</h5>
                 <span class="text-muted small">{{ __('Perbandingan frekuensi login berhasil vs gagal dari hari ke hari') }}</span>
@@ -105,7 +105,7 @@
     </div>
 
     <div class="col-12 col-lg-5">
-        <div class="card h-100">
+        <div class="card sec-card h-100">
             <div class="card-header bg-transparent pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
                 <div>
                     <h5 class="fw-bold mb-1 text-body"><i class="fas fa-clock text-warning me-2"></i>{{ __('Pola Jam Akses & Serangan') }}</h5>
@@ -122,7 +122,7 @@
 {{-- Analytics Charts Row 2: Distribusi Perangkat & Browser --}}
 <div class="row g-3">
     <div class="col-12 col-lg-6">
-        <div class="card h-100">
+        <div class="card sec-card h-100">
             <div class="card-header bg-transparent pt-3 pb-2 px-4">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-laptop text-info me-2"></i>{{ __('Distribusi Perangkat Pengguna') }}</h5>
                 <span class="text-muted small">{{ __('Persentase platform perangkat yang mengakses sistem') }}</span>
@@ -141,7 +141,7 @@
     </div>
 
     <div class="col-12 col-lg-6">
-        <div class="card h-100">
+        <div class="card sec-card h-100">
             <div class="card-header bg-transparent pt-3 pb-2 px-4">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-globe text-success me-2"></i>{{ __('Distribusi Peramban (Browser) Terpopuler') }}</h5>
                 <span class="text-muted small">{{ __('Perbandingan browser dan klien yang digunakan saat login') }}</span>

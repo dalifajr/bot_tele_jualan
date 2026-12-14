@@ -6,12 +6,35 @@
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <style>
-    /* Unified Security Hub — M3 Scrollable Pill Tab Bar */
+    /* Unified Security Hub — Flat Material You Cards & M3 Scrollable Pill Tab Bar */
+    .sec-card {
+        background: var(--surface-container-lowest, #ffffff);
+        border: 1px solid var(--outline-variant, #cac4d0) !important;
+        border-radius: 20px !important;
+        box-shadow: none !important;
+    }
+    .sec-sub-surface {
+        background: var(--surface-container-low, #f3edf7);
+        border: 1px solid var(--outline-variant, #cac4d0) !important;
+    }
+    .sec-tabular {
+        font-variant-numeric: tabular-nums;
+    }
+    .sec-kpi-value {
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.05rem, 2.8vw, 1.45rem);
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+    }
+    .sec-hub-tabs-wrap {
+        position: relative;
+    }
     .sec-hub-tabs-scroll {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         padding-bottom: 2px;
+        scroll-behavior: smooth;
     }
     .sec-hub-tabs-scroll::-webkit-scrollbar {
         display: none;
@@ -21,7 +44,7 @@
         flex-wrap: nowrap;
         align-items: center;
         gap: 6px;
-        padding: 6px;
+        padding: 5px;
         border-radius: 9999px;
         background: var(--surface-container-low, #f3edf7);
         border: 1px solid var(--outline-variant, #cac4d0);
@@ -30,15 +53,16 @@
     .sec-hub-tabbar .nav-link {
         border: none !important;
         border-radius: 9999px !important;
-        padding: 9px 16px;
-        font-size: 0.84rem;
+        padding: 9px 15px;
+        font-size: 0.83rem;
         font-weight: 600;
         color: var(--on-surface-variant, #49454f);
         background: transparent;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         white-space: nowrap;
+        min-height: 38px;
         transition: background-color 0.18s ease, color 0.18s ease;
     }
     .sec-hub-tabbar .nav-link:hover:not(.active) {
@@ -59,6 +83,7 @@
         padding: 2px 7px;
         border-radius: 9999px;
         line-height: 1.2;
+        font-variant-numeric: tabular-nums;
     }
 
     /* Map & Geo Controls */
@@ -274,6 +299,50 @@
         top: 8px !important;
         right: 8px !important;
     }
+    @media (max-width: 767.98px) {
+        .sec-card .card-body {
+            padding: 1rem !important;
+        }
+        .geo-stat-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+        }
+        .sec-hub-tabs-wrap::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 2px;
+            width: 28px;
+            pointer-events: none;
+            background: linear-gradient(90deg, transparent, var(--surface, #fef7ff));
+        }
+        .sec-hub-tabbar .nav-link {
+            padding: 8px 13px;
+            font-size: 0.8rem;
+        }
+        .geo-segmented-bar {
+            max-width: 100%;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            scrollbar-width: none;
+        }
+        .geo-segmented-bar::-webkit-scrollbar {
+            display: none;
+        }
+        .geo-seg-btn {
+            height: 34px;
+            padding: 0 12px;
+            font-size: 0.76rem;
+        }
+        .geo-focus-btn {
+            height: 36px;
+            padding: 0 12px;
+            font-size: 0.76rem;
+        }
+    }
 </style>
 @endpush
 
@@ -297,44 +366,55 @@
 @endphp
 
 {{-- Header Komando Pusat Keamanan & Firewall --}}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
     <div>
         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <h4 class="fw-bold mb-0 text-body">
                 <i class="fas fa-shield-halved text-primary me-1.5"></i>{{ __('Pusat Keamanan & Firewall') }}
             </h4>
-            <span class="badge {{ $threatBadgeClass }} rounded-pill px-3 py-1.5 fw-bold">
-                <i class="fas fa-circle me-1" style="font-size: 0.5rem; vertical-align: middle;"></i>{{ $threatLabel }}
-            </span>
-            <span class="badge bg-{{ $securityBadgeColor ?? 'success' }}-subtle text-{{ $securityBadgeColor ?? 'success' }} rounded-pill px-3 py-1.5 fw-semibold">
-                <i class="fas fa-heartbeat me-1"></i>{{ __('Skor') }} {{ $securityScore ?? 100 }}/100
+            <span class="d-inline-flex align-items-center gap-1.5 flex-wrap" data-m3-island="sec-hub-header-badges">
+                <span class="badge {{ $threatBadgeClass }} rounded-pill px-2.5 py-1.5 fw-bold">
+                    <i class="fas fa-circle me-1" style="font-size: 0.48rem; vertical-align: middle;"></i>{{ $threatLabel }}
+                </span>
+                <span class="badge bg-{{ $securityBadgeColor ?? 'success' }}-subtle text-{{ $securityBadgeColor ?? 'success' }} rounded-pill px-2.5 py-1.5 fw-semibold sec-tabular">
+                    <i class="fas fa-heartbeat me-1"></i>{{ __('Skor') }} {{ $securityScore ?? 100 }}/100
+                </span>
             </span>
         </div>
-        <small class="text-secondary">{{ __('Satu pusat kendali terpadu untuk peta geografis, analitik login, riwayat token, aturan firewall IP/CIDR, deteksi anti-fraud, dan sesi aktif.') }}</small>
+        <small class="text-secondary d-block">{{ __('Satu pusat kendali terpadu untuk peta geografis, analitik login, riwayat token, aturan firewall IP/CIDR, deteksi anti-fraud, dan sesi aktif.') }}</small>
     </div>
 
     <div class="d-flex flex-wrap gap-2">
-        <form action="{{ route('admin.security.firewall.auto-block') }}" method="POST" class="m-0">
+        <form action="{{ route('admin.security.firewall.auto-block') }}"
+              method="POST"
+              class="m-0 w-100 w-lg-auto"
+              data-m3-soft-form="true"
+              data-m3-soft-title="{{ __('Auto-Blokir Firewall') }}">
             @csrf
-            <input type="hidden" name="active_tab" value="{{ $activeTab }}">
+            <input type="hidden" name="active_tab" id="secHeaderAutoBlockTab" value="{{ $activeTab }}">
             <input type="hidden" name="threshold" value="5">
             <input type="hidden" name="duration_days" value="7">
-            <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 py-2 fw-semibold">
+            <button type="submit"
+                    class="btn btn-sm btn-danger rounded-pill px-3 py-2 fw-semibold w-100 w-lg-auto"
+                    data-confirm="{{ __('Blokir otomatis seluruh IP yang gagal login ≥5 kali dalam 24 jam terakhir selama 7 hari?') }}"
+                    data-confirm-title="{{ __('Auto-Blokir IP Agresif') }}"
+                    data-confirm-destructive="true"
+                    data-confirm-btn="{{ __('Blokir Sekarang') }}">
                 <i class="fas fa-bolt me-1"></i>{{ __('Auto-Blokir IP Agresif (≥5 Gagal)') }}
             </button>
         </form>
     </div>
 </div>
 
-{{-- Ringkasan Global 4 KPI Keamanan --}}
-<div class="row g-3 mb-4">
+{{-- Ringkasan Global 4 KPI Keamanan (Granular Island) --}}
+<div class="row g-2.5 g-md-3 mb-4" data-m3-island="sec-hub-kpis">
     <div class="col-6 col-xl-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3 d-flex align-items-center justify-content-between gap-2">
-                <div class="overflow-hidden">
+        <div class="card sec-card h-100">
+            <div class="card-body p-3 d-flex align-items-start align-items-md-center justify-content-between gap-2">
+                <div class="overflow-hidden min-w-0">
                     <small class="text-secondary fw-semibold d-block text-truncate">{{ __('Aturan Firewall Aktif') }}</small>
-                    <div class="fs-4 fw-bold text-primary mt-0.5">{{ number_format($activeRulesCount) }}</div>
-                    <small class="text-muted" style="font-size: 0.72rem;">{{ __(':hits blokir tertahan', ['hits' => number_format($totalBlockedHits)]) }}</small>
+                    <div class="fw-bold text-primary mt-0.5 sec-kpi-value">{{ number_format($activeRulesCount) }}</div>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.72rem;">{{ __(':hits blokir tertahan', ['hits' => number_format($totalBlockedHits)]) }}</small>
                 </div>
                 <div class="geo-stat-icon bg-primary-subtle text-primary">
                     <i class="fas fa-shield-virus"></i>
@@ -343,12 +423,12 @@
         </div>
     </div>
     <div class="col-6 col-xl-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3 d-flex align-items-center justify-content-between gap-2">
-                <div class="overflow-hidden">
+        <div class="card sec-card h-100">
+            <div class="card-body p-3 d-flex align-items-start align-items-md-center justify-content-between gap-2">
+                <div class="overflow-hidden min-w-0">
                     <small class="text-secondary fw-semibold d-block text-truncate">{{ __('Login Gagal (24j)') }}</small>
-                    <div class="fs-4 fw-bold text-danger mt-0.5">{{ number_format($failedLogins24h) }}</div>
-                    <small class="text-muted" style="font-size: 0.72rem;">{{ __('Rasio gagal :rate%', ['rate' => $failRate24h]) }} · {{ $successLogins24h }} {{ __('sukses') }}</small>
+                    <div class="fw-bold text-danger mt-0.5 sec-kpi-value">{{ number_format($failedLogins24h) }}</div>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.72rem;">{{ __('Rasio :rate%', ['rate' => $failRate24h]) }} · {{ $successLogins24h }} {{ __('sukses') }}</small>
                 </div>
                 <div class="geo-stat-icon bg-danger-subtle text-danger">
                     <i class="fas fa-triangle-exclamation"></i>
@@ -357,12 +437,12 @@
         </div>
     </div>
     <div class="col-6 col-xl-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3 d-flex align-items-center justify-content-between gap-2">
-                <div class="overflow-hidden">
+        <div class="card sec-card h-100">
+            <div class="card-body p-3 d-flex align-items-start align-items-md-center justify-content-between gap-2">
+                <div class="overflow-hidden min-w-0">
                     <small class="text-secondary fw-semibold d-block text-truncate">{{ __('Sesi Aktif (24j)') }}</small>
-                    <div class="fs-4 fw-bold text-body mt-0.5">{{ number_format($activeSessionsCount) }}</div>
-                    <small class="text-muted" style="font-size: 0.72rem;">{{ __('Perangkat online terpantau') }}</small>
+                    <div class="fw-bold text-body mt-0.5 sec-kpi-value">{{ number_format($activeSessionsCount) }}</div>
+                    <small class="text-muted text-truncate d-block" style="font-size: 0.72rem;">{{ __('Perangkat online terpantau') }}</small>
                 </div>
                 <div class="geo-stat-icon bg-info-subtle text-info">
                     <i class="fas fa-laptop-medical"></i>
@@ -371,12 +451,12 @@
         </div>
     </div>
     <div class="col-6 col-xl-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3 d-flex align-items-center justify-content-between gap-2">
-                <div class="overflow-hidden">
+        <div class="card sec-card h-100">
+            <div class="card-body p-3 d-flex align-items-start align-items-md-center justify-content-between gap-2">
+                <div class="overflow-hidden min-w-0">
                     <small class="text-secondary fw-semibold d-block text-truncate">{{ __('Adopsi 2FA & Suspended') }}</small>
-                    <div class="fs-4 fw-bold text-success mt-0.5">{{ $twoFactorAdoptionRate }}%</div>
-                    <small class="text-muted" style="font-size: 0.72rem;">{{ __(':count akun 2FA', ['count' => $twoFactorUsersCount]) }} · <span class="text-warning fw-semibold">{{ $suspendedUsersCount }} {{ __('suspended') }}</span></small>
+                    <div class="fw-bold text-success mt-0.5 sec-kpi-value">{{ $twoFactorAdoptionRate }}%</div>
+                    <small class="text-muted text-truncate d-block sec-tabular" style="font-size: 0.72rem;">{{ __(':count 2FA', ['count' => $twoFactorUsersCount]) }} · <span class="text-warning fw-semibold">{{ $suspendedUsersCount }} {{ __('suspended') }}</span></small>
                 </div>
                 <div class="geo-stat-icon bg-success-subtle text-success">
                     <i class="fas fa-user-lock"></i>
@@ -386,107 +466,117 @@
     </div>
 </div>
 
-{{-- Navigasi 6 Tab Fokus (Material You Scrollable Pill Bar) --}}
-<div class="sec-hub-tabs-scroll mb-4">
-    <ul class="nav sec-hub-tabbar" id="securityHubTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'peta' ? 'active' : '' }}"
-                    id="sec-tab-peta"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-peta"
-                    data-tab-slug="peta"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-peta"
-                    aria-selected="{{ $activeTab === 'peta' ? 'true' : 'false' }}">
-                <i class="fas fa-map-location-dot"></i>
-                <span>{{ __('Peta Sebaran') }}</span>
-                @if(($geoMapSummary['mapped_locations'] ?? 0) > 0)
-                    <span class="sec-tab-badge bg-primary-subtle text-primary">{{ $geoMapSummary['mapped_locations'] }}</span>
-                @endif
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'analitik' ? 'active' : '' }}"
-                    id="sec-tab-analitik"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-analitik"
-                    data-tab-slug="analitik"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-analitik"
-                    aria-selected="{{ $activeTab === 'analitik' ? 'true' : 'false' }}">
-                <i class="fas fa-chart-line"></i>
-                <span>{{ __('Analitik Login') }}</span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'riwayat' ? 'active' : '' }}"
-                    id="sec-tab-riwayat"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-riwayat"
-                    data-tab-slug="riwayat"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-riwayat"
-                    aria-selected="{{ $activeTab === 'riwayat' ? 'true' : 'false' }}">
-                <i class="fas fa-right-to-bracket"></i>
-                <span>{{ __('Riwayat Login & Token') }}</span>
-                @if(($tgPendingTokens ?? 0) > 0)
-                    <span class="sec-tab-badge bg-warning text-dark">{{ $tgPendingTokens }}</span>
-                @endif
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'firewall' ? 'active' : '' }}"
-                    id="sec-tab-firewall"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-firewall"
-                    data-tab-slug="firewall"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-firewall"
-                    aria-selected="{{ $activeTab === 'firewall' ? 'true' : 'false' }}">
-                <i class="fas fa-shield-virus"></i>
-                <span>{{ __('Firewall & Blokir') }}</span>
-                <span class="sec-tab-badge bg-danger-subtle text-danger">{{ $activeRulesCount }}</span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'ancaman' ? 'active' : '' }}"
-                    id="sec-tab-ancaman"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-ancaman"
-                    data-tab-slug="ancaman"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-ancaman"
-                    aria-selected="{{ $activeTab === 'ancaman' ? 'true' : 'false' }}">
-                <i class="fas fa-crosshairs"></i>
-                <span>{{ __('Intelijen Ancaman') }}</span>
-                @if($topSuspiciousIps->count() > 0)
-                    <span class="sec-tab-badge bg-warning-subtle text-warning-emphasis">{{ $topSuspiciousIps->count() }}</span>
-                @endif
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link {{ $activeTab === 'sesi-audit' ? 'active' : '' }}"
-                    id="sec-tab-sesi-audit"
-                    data-bs-toggle="tab"
-                    data-bs-target="#sec-pane-sesi-audit"
-                    data-tab-slug="sesi-audit"
-                    type="button"
-                    role="tab"
-                    aria-controls="sec-pane-sesi-audit"
-                    aria-selected="{{ $activeTab === 'sesi-audit' ? 'true' : 'false' }}">
-                <i class="fas fa-laptop-medical"></i>
-                <span>{{ __('Sesi, Postur & Audit') }}</span>
-                @if($activeSessionsCount > 0)
-                    <span class="sec-tab-badge bg-info-subtle text-info">{{ $activeSessionsCount }}</span>
-                @endif
-            </button>
-        </li>
-    </ul>
+{{-- Navigasi 6 Tab Fokus (Material You Scrollable Pill Bar — Persistent outside islands) --}}
+<div class="sec-hub-tabs-wrap mb-4">
+    <div class="sec-hub-tabs-scroll" id="secHubTabsScroll">
+        <ul class="nav sec-hub-tabbar" id="securityHubTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'peta' ? 'active' : '' }}"
+                        id="sec-tab-peta"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-peta"
+                        data-tab-slug="peta"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-peta"
+                        aria-selected="{{ $activeTab === 'peta' ? 'true' : 'false' }}">
+                    <i class="fas fa-map-location-dot"></i>
+                    <span>{{ __('Peta Sebaran') }}</span>
+                    @if(($geoMapSummary['mapped_locations'] ?? 0) > 0)
+                        <span class="sec-tab-badge bg-primary-subtle text-primary">{{ $geoMapSummary['mapped_locations'] }}</span>
+                    @endif
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'analitik' ? 'active' : '' }}"
+                        id="sec-tab-analitik"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-analitik"
+                        data-tab-slug="analitik"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-analitik"
+                        aria-selected="{{ $activeTab === 'analitik' ? 'true' : 'false' }}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>{{ __('Analitik Login') }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'riwayat' ? 'active' : '' }}"
+                        id="sec-tab-riwayat"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-riwayat"
+                        data-tab-slug="riwayat"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-riwayat"
+                        aria-selected="{{ $activeTab === 'riwayat' ? 'true' : 'false' }}">
+                    <i class="fas fa-right-to-bracket"></i>
+                    <span>{{ __('Riwayat Login & Token') }}</span>
+                    <span data-m3-island="sec-hub-badge-riwayat">
+                        @if(($tgPendingTokens ?? 0) > 0)
+                            <span class="sec-tab-badge bg-warning text-dark">{{ $tgPendingTokens }}</span>
+                        @endif
+                    </span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'firewall' ? 'active' : '' }}"
+                        id="sec-tab-firewall"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-firewall"
+                        data-tab-slug="firewall"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-firewall"
+                        aria-selected="{{ $activeTab === 'firewall' ? 'true' : 'false' }}">
+                    <i class="fas fa-shield-virus"></i>
+                    <span>{{ __('Firewall & Blokir') }}</span>
+                    <span data-m3-island="sec-hub-badge-firewall">
+                        <span class="sec-tab-badge bg-danger-subtle text-danger">{{ $activeRulesCount }}</span>
+                    </span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'ancaman' ? 'active' : '' }}"
+                        id="sec-tab-ancaman"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-ancaman"
+                        data-tab-slug="ancaman"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-ancaman"
+                        aria-selected="{{ $activeTab === 'ancaman' ? 'true' : 'false' }}">
+                    <i class="fas fa-crosshairs"></i>
+                    <span>{{ __('Intelijen Ancaman') }}</span>
+                    <span data-m3-island="sec-hub-badge-ancaman">
+                        @if($topSuspiciousIps->count() > 0)
+                            <span class="sec-tab-badge bg-warning-subtle text-warning-emphasis">{{ $topSuspiciousIps->count() }}</span>
+                        @endif
+                    </span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeTab === 'sesi-audit' ? 'active' : '' }}"
+                        id="sec-tab-sesi-audit"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sec-pane-sesi-audit"
+                        data-tab-slug="sesi-audit"
+                        type="button"
+                        role="tab"
+                        aria-controls="sec-pane-sesi-audit"
+                        aria-selected="{{ $activeTab === 'sesi-audit' ? 'true' : 'false' }}">
+                    <i class="fas fa-laptop-medical"></i>
+                    <span>{{ __('Sesi, Postur & Audit') }}</span>
+                    <span data-m3-island="sec-hub-badge-sesi">
+                        @if($activeSessionsCount > 0)
+                            <span class="sec-tab-badge bg-info-subtle text-info">{{ $activeSessionsCount }}</span>
+                        @endif
+                    </span>
+                </button>
+            </li>
+        </ul>
+    </div>
 </div>
 
 {{-- Konten 6 Tab --}}
@@ -514,9 +604,91 @@
 
 @push('scripts')
 <script>
+    function escapeSecHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function switchSecurityTab(slug) {
+        const btn = document.getElementById('sec-tab-' + slug);
+        if (btn && typeof bootstrap !== 'undefined') {
+            bootstrap.Tab.getOrCreateInstance(btn).show();
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    }
+
+    async function submitUnifiedSecurityAction(url, payload, toastKey, title) {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+        if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+            window.M3TaskHub.showToast({
+                key: toastKey,
+                type: 'running',
+                title: title,
+                message: @json(__('Menerapkan perubahan keamanan...')),
+                duration: 10000,
+            });
+        }
+
+        try {
+            const fd = new FormData();
+            fd.append('_token', csrfToken);
+            Object.entries(payload).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && v !== '') {
+                    fd.append(k, String(v));
+                }
+            });
+
+            const res = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-M3-Partial-Refresh': '1',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: fd,
+            });
+
+            const json = await res.json().catch(() => ({ success: false, message: @json(__('Respons server tidak valid.')) }));
+            const ok = res.ok && json.success !== false;
+
+            if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+                window.M3TaskHub.showToast({
+                    key: toastKey,
+                    type: ok ? 'success' : 'error',
+                    title: title,
+                    message: json.message || (ok ? @json(__('Tindakan keamanan berhasil diterapkan.')) : @json(__('Gagal memproses tindakan keamanan.'))),
+                    duration: ok ? 3600 : 5200,
+                });
+            }
+
+            if (ok && window.M3TaskHub && typeof window.M3TaskHub.refreshPageRegions === 'function') {
+                await window.M3TaskHub.refreshPageRegions(window.location.href);
+            }
+        } catch (err) {
+            if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+                window.M3TaskHub.showToast({
+                    key: toastKey,
+                    type: 'error',
+                    title: title,
+                    message: @json(__('Gagal menghubungi server. Silakan coba lagi.')),
+                    duration: 5000,
+                });
+            }
+        }
+    }
+
     function openUnifiedBlockModal(ip, deviceFp, deviceId, userId, username) {
+        const safeIp = escapeSecHtml(ip);
+        const safeUser = escapeSecHtml(username);
+
         Swal.fire({
-            title: '{{ __("Kelola Pemblokiran Akses") }}',
+            title: @json(__('Kelola Pemblokiran Akses')),
             html: `
                 <div class="text-start fs-6 p-2">
                     <p class="text-muted small mb-3">{{ __("Centang opsi pemblokiran yang ingin diterapkan dan tentukan durasinya:") }}</p>
@@ -525,15 +697,15 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="swal_block_ip" checked>
                         <label class="form-check-label fw-bold" for="swal_block_ip">
-                            <i class="fas fa-network-wired text-danger me-1"></i> {{ __("Blokir IP Address") }} (${ip})
+                            <i class="fas fa-network-wired text-danger me-1"></i> {{ __("Blokir IP Address") }} (${safeIp})
                         </label>
                     </div>
                     ` : ''}
 
                     <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="swal_block_device" checked>
+                        <input class="form-check-input" type="checkbox" id="swal_block_device" ${(deviceFp || deviceId) ? 'checked' : ''}>
                         <label class="form-check-label fw-bold" for="swal_block_device">
-                            <i class="fas fa-laptop text-dark me-1"></i> {{ __("Blokir Perangkat (Fingerprint & Cookie)") }}
+                            <i class="fas fa-laptop text-body me-1"></i> {{ __("Blokir Perangkat (Fingerprint & Cookie)") }}
                         </label>
                         <div class="text-muted small ms-4">{{ __("Perangkat tetap diblokir meskipun pengguna berganti IP publik / VPN.") }}</div>
                     </div>
@@ -542,7 +714,7 @@
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" id="swal_suspend_account">
                         <label class="form-check-label fw-bold text-danger" for="swal_suspend_account">
-                            <i class="fas fa-user-slash me-1"></i> {{ __("Tangguhkan Akun User") }} (@${username})
+                            <i class="fas fa-user-slash me-1"></i> {{ __("Tangguhkan Akun User") }} (@${safeUser})
                         </label>
                     </div>
                     ` : ''}
@@ -570,7 +742,7 @@
                 const duration = document.getElementById('swal_duration').value;
 
                 if (!blockIp && !blockDevice && !suspendAccount) {
-                    Swal.showValidationMessage('{{ __("Pilih minimal satu opsi yang ingin diblokir!") }}');
+                    Swal.showValidationMessage(@json(__('Pilih minimal satu opsi yang ingin diblokir!')));
                     return false;
                 }
 
@@ -578,39 +750,31 @@
             }
         }).then((result) => {
             if (result.isConfirmed) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '{{ route("admin.logins.unified-block") }}';
-
-                const addHidden = (name, value) => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = name;
-                    input.value = value;
-                    form.appendChild(input);
-                };
-
-                addHidden('_token', '{{ csrf_token() }}');
-                if (ip) addHidden('ip_address', ip);
-                if (deviceFp) addHidden('device_fingerprint', deviceFp);
-                if (deviceId) addHidden('device_id', deviceId);
-                if (userId) addHidden('user_id', userId);
-                addHidden('block_ip', result.value.blockIp ? '1' : '0');
-                addHidden('block_device', result.value.blockDevice ? '1' : '0');
-                addHidden('suspend_account', result.value.suspendAccount ? '1' : '0');
-                addHidden('duration', result.value.duration);
-
-                document.body.appendChild(form);
-                const loader = document.getElementById('pageLoader');
-                if (loader) loader.classList.remove('fade-out');
-                form.submit();
+                submitUnifiedSecurityAction(
+                    @json(route('admin.logins.unified-block')),
+                    {
+                        ip_address: ip || '',
+                        device_fingerprint: deviceFp || '',
+                        device_id: deviceId || '',
+                        user_id: userId || '',
+                        block_ip: result.value.blockIp ? '1' : '0',
+                        block_device: result.value.blockDevice ? '1' : '0',
+                        suspend_account: result.value.suspendAccount ? '1' : '0',
+                        duration: result.value.duration,
+                    },
+                    'sec_unified_block',
+                    @json(__('Blokir Akses'))
+                );
             }
         });
     }
 
     function openUnifiedUnblockModal(ip, deviceFp, deviceId, userId, username, isIpBlocked, isDeviceBlocked, isAccountSuspended) {
+        const safeIp = escapeSecHtml(ip);
+        const safeUser = escapeSecHtml(username);
+
         Swal.fire({
-            title: '{{ __("Buka Pemblokiran (Unblock)") }}',
+            title: @json(__('Buka Pemblokiran (Unblock)')),
             html: `
                 <div class="text-start fs-6 p-2">
                     <p class="text-muted small mb-3">{{ __("Centang opsi pemblokiran yang ingin dibuka:") }}</p>
@@ -619,7 +783,7 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="swal_unblock_ip" ${isIpBlocked ? 'checked' : ''}>
                         <label class="form-check-label fw-bold" for="swal_unblock_ip">
-                            <i class="fas fa-network-wired text-success me-1"></i> {{ __("Buka Blokir IP Address") }} (${ip})
+                            <i class="fas fa-network-wired text-success me-1"></i> {{ __("Buka Blokir IP Address") }} (${safeIp})
                         </label>
                     </div>
                     ` : ''}
@@ -635,7 +799,7 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="swal_unsuspend_account" ${isAccountSuspended ? 'checked' : ''}>
                         <label class="form-check-label fw-bold text-success" for="swal_unsuspend_account">
-                            <i class="fas fa-user-check me-1"></i> {{ __("Aktifkan Kembali Akun User") }} (@${username})
+                            <i class="fas fa-user-check me-1"></i> {{ __("Aktifkan Kembali Akun User") }} (@${safeUser})
                         </label>
                     </div>
                     ` : ''}
@@ -652,7 +816,7 @@
                 const unsuspendAccount = document.getElementById('swal_unsuspend_account') ? document.getElementById('swal_unsuspend_account').checked : false;
 
                 if (!unblockIp && !unblockDevice && !unsuspendAccount) {
-                    Swal.showValidationMessage('{{ __("Pilih minimal satu opsi yang ingin dibuka!") }}');
+                    Swal.showValidationMessage(@json(__('Pilih minimal satu opsi yang ingin dibuka!')));
                     return false;
                 }
 
@@ -660,31 +824,20 @@
             }
         }).then((result) => {
             if (result.isConfirmed) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '{{ route("admin.logins.unified-unblock") }}';
-
-                const addHidden = (name, value) => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = name;
-                    input.value = value;
-                    form.appendChild(input);
-                };
-
-                addHidden('_token', '{{ csrf_token() }}');
-                if (ip) addHidden('ip_address', ip);
-                if (deviceFp) addHidden('device_fingerprint', deviceFp);
-                if (deviceId) addHidden('device_id', deviceId);
-                if (userId) addHidden('user_id', userId);
-                addHidden('unblock_ip', result.value.unblockIp ? '1' : '0');
-                addHidden('unblock_device', result.value.unblockDevice ? '1' : '0');
-                addHidden('unsuspend_account', result.value.unsuspendAccount ? '1' : '0');
-
-                document.body.appendChild(form);
-                const loader = document.getElementById('pageLoader');
-                if (loader) loader.classList.remove('fade-out');
-                form.submit();
+                submitUnifiedSecurityAction(
+                    @json(route('admin.logins.unified-unblock')),
+                    {
+                        ip_address: ip || '',
+                        device_fingerprint: deviceFp || '',
+                        device_id: deviceId || '',
+                        user_id: userId || '',
+                        unblock_ip: result.value.unblockIp ? '1' : '0',
+                        unblock_device: result.value.unblockDevice ? '1' : '0',
+                        unsuspend_account: result.value.unsuspendAccount ? '1' : '0',
+                    },
+                    'sec_unified_unblock',
+                    @json(__('Buka Pemblokiran'))
+                );
             }
         });
     }
@@ -831,7 +984,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                 <strong>${Number(p.unique_ips || 0)}</strong>
                             </div>
                         </div>
-                        <a href="${escapeGeoHtml(filterUrl)}" class="btn btn-sm btn-primary rounded-pill w-100 py-1 fw-semibold text-white text-decoration-none" style="font-size: 0.74rem;">
+                        <a href="${escapeGeoHtml(filterUrl)}"
+                           data-sec-jump-log-search="${escapeGeoHtml(p.filter_query || p.city || p.country || '')}"
+                           class="btn btn-sm btn-primary rounded-pill w-100 py-1 fw-semibold text-white text-decoration-none no-loader"
+                           style="font-size: 0.74rem;">
                             <i class="fas fa-filter me-1"></i>{{ __('Filter Log Lokasi Ini') }}
                         </a>
                     </div>
@@ -1025,7 +1181,15 @@ document.addEventListener("DOMContentLoaded", function () {
         initSecurityAnalyticsChartsIfNeeded();
     }
 
-    // Bind Bootstrap tab switch events: URL sync + lazy init / resize fix
+    // Auto-scroll active pill tab into view on load (mobile ergonomics)
+    const initialActiveBtn = document.querySelector('#securityHubTabs .nav-link.active');
+    if (initialActiveBtn && window.innerWidth < 992) {
+        setTimeout(() => {
+            initialActiveBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }, 120);
+    }
+
+    // Bind Bootstrap tab switch events: URL sync + lazy init / resize fix + mobile center scroll
     document.querySelectorAll('#securityHubTabs button[data-bs-toggle="tab"]').forEach(tabBtn => {
         tabBtn.addEventListener('shown.bs.tab', function (event) {
             const slug = event.target.getAttribute('data-tab-slug');
@@ -1036,9 +1200,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     window.history.replaceState(null, '', url.toString());
                 } catch (e) {}
 
-                // Also sync header quick-action hidden active_tab input
-                const headerTabInput = document.querySelector('form[action*="auto-block"] input[name="active_tab"]');
+                const headerTabInput = document.getElementById('secHeaderAutoBlockTab');
                 if (headerTabInput) headerTabInput.value = slug;
+                event.target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
             }
 
             if (slug === 'peta') {
@@ -1047,6 +1211,141 @@ document.addEventListener("DOMContentLoaded", function () {
                 initSecurityAnalyticsChartsIfNeeded();
             }
         });
+    });
+
+    // Zero-Reload Soft Filter helper for Login Logs & Firewall tables
+    async function runSoftFilterUrl(urlStr, targetIslandName) {
+        if (!window.M3TaskHub || typeof window.M3TaskHub.refreshPageRegions !== 'function') {
+            window.location.href = urlStr;
+            return;
+        }
+        const targetEl = targetIslandName
+            ? document.querySelector(`[data-m3-island="${CSS.escape(targetIslandName)}"]`)
+            : null;
+        const ok = await window.M3TaskHub.refreshPageRegions(urlStr, { targetIsland: targetEl });
+        if (!ok) {
+            window.location.href = urlStr;
+            return;
+        }
+        try {
+            window.history.replaceState(null, '', urlStr);
+        } catch (e) {}
+    }
+
+    // Delegated handlers (100% resilient across all [data-m3-island] swaps!)
+    document.addEventListener('click', function (e) {
+        const target = e.target && typeof e.target.closest === 'function' ? e.target : null;
+        if (!target) return;
+
+        const blockBtn = target.closest('[data-sec-block-trigger]');
+        if (blockBtn) {
+            e.preventDefault();
+            openUnifiedBlockModal(
+                blockBtn.dataset.ip || '',
+                blockBtn.dataset.fp || '',
+                blockBtn.dataset.devId || '',
+                blockBtn.dataset.userId || '',
+                blockBtn.dataset.username || ''
+            );
+            return;
+        }
+
+        const unblockBtn = target.closest('[data-sec-unblock-trigger]');
+        if (unblockBtn) {
+            e.preventDefault();
+            openUnifiedUnblockModal(
+                unblockBtn.dataset.ip || '',
+                unblockBtn.dataset.fp || '',
+                unblockBtn.dataset.devId || '',
+                unblockBtn.dataset.userId || '',
+                unblockBtn.dataset.username || '',
+                unblockBtn.dataset.ipBlocked === '1',
+                unblockBtn.dataset.devBlocked === '1',
+                unblockBtn.dataset.acctSuspended === '1'
+            );
+            return;
+        }
+
+        const jumpLink = target.closest('[data-sec-jump-log-search]');
+        if (jumpLink && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            const q = jumpLink.getAttribute('data-sec-jump-log-search') || '';
+            const status = jumpLink.getAttribute('data-sec-jump-log-status') || '';
+            switchSecurityTab('riwayat');
+            const logsSubTab = document.getElementById('logs-tab');
+            if (logsSubTab && typeof bootstrap !== 'undefined') {
+                bootstrap.Tab.getOrCreateInstance(logsSubTab).show();
+            }
+            const searchInput = document.getElementById('secLogSearchInput');
+            const statusSelect = document.getElementById('secLogStatusSelect');
+            const deviceSelect = document.getElementById('secLogDeviceSelect');
+            if (searchInput) searchInput.value = q;
+            if (statusSelect) statusSelect.value = status;
+            if (deviceSelect) deviceSelect.value = '';
+
+            const url = new URL(@json(route('admin.logins.index')), window.location.origin);
+            url.searchParams.set('tab', 'riwayat');
+            if (q) url.searchParams.set('search', q);
+            if (status) url.searchParams.set('status', status);
+            runSoftFilterUrl(url.toString(), 'admin-security-logs-table');
+            return;
+        }
+
+        const resetLink = target.closest('[data-sec-soft-reset]');
+        if (resetLink && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            const islandName = resetLink.getAttribute('data-sec-soft-reset') || '';
+            const form = resetLink.closest('form');
+            if (form) {
+                form.querySelectorAll('input[type="text"], input[type="search"]').forEach(i => { i.value = ''; });
+                form.querySelectorAll('select').forEach(s => { s.selectedIndex = 0; });
+            }
+            runSoftFilterUrl(resetLink.href, islandName);
+        }
+    });
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (!form || form.tagName !== 'FORM' || form.dataset.secSoftFilter !== 'true') return;
+        e.preventDefault();
+        const url = new URL(form.action, window.location.origin);
+        const fd = new FormData(form);
+        for (const [k, v] of fd.entries()) {
+            const val = String(v).trim();
+            if (val !== '') {
+                url.searchParams.set(k, val);
+            }
+        }
+        runSoftFilterUrl(url.toString(), form.dataset.secTargetIsland || '');
+    });
+
+    document.addEventListener('change', function (e) {
+        const el = e.target;
+        if (!el) return;
+
+        // Dynamic placeholder on Firewall Rule target input
+        if (el.matches('[data-fw-type-select]')) {
+            const form = el.closest('form');
+            const valInput = form ? form.querySelector('input[name="value"]') : null;
+            if (valInput) {
+                if (el.value === 'subnet') {
+                    valInput.placeholder = '103.10.20.0/24';
+                } else if (el.value === 'telegram_id') {
+                    valInput.placeholder = '123456789';
+                } else {
+                    valInput.placeholder = '192.168.1.50';
+                }
+            }
+            return;
+        }
+
+        // Auto-submit zero-reload select filters
+        if (el.matches('[data-sec-auto-submit="true"]')) {
+            const form = el.closest('form[data-sec-soft-filter="true"]');
+            if (form) {
+                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            }
+        }
     });
 });
 </script>

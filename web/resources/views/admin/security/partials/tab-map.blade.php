@@ -1,5 +1,5 @@
 {{-- Tab 1: Peta Sebaran Geografis Pengunjung & Percobaan Login --}}
-<div class="card overflow-hidden">
+<div class="card sec-card overflow-hidden">
     <div class="card-header bg-transparent pt-4 pb-3 px-4">
         <div class="d-flex flex-column gap-3">
             <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
@@ -52,7 +52,7 @@
                 <div class="geo-stat-card">
                     <div class="overflow-hidden">
                         <div class="text-muted text-uppercase fw-bold text-truncate mb-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">{{ __('Pengunjung Hari Ini') }}</div>
-                        <div class="fw-bold text-body fs-5 lh-1">{{ number_format($geoMapSummary['visitors_today'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="fw-bold text-body fs-5 lh-1 sec-tabular">{{ number_format($geoMapSummary['visitors_today'] ?? 0, 0, ',', '.') }}</div>
                     </div>
                     <div class="geo-stat-icon bg-primary-subtle text-primary">
                         <i class="fas fa-users"></i>
@@ -63,7 +63,7 @@
                 <div class="geo-stat-card">
                     <div class="overflow-hidden">
                         <div class="text-muted text-uppercase fw-bold text-truncate mb-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">{{ __('Pengunjung (30 Hari)') }}</div>
-                        <div class="fw-bold text-body fs-5 lh-1">{{ number_format($geoMapSummary['visitors_30d'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="fw-bold text-body fs-5 lh-1 sec-tabular">{{ number_format($geoMapSummary['visitors_30d'] ?? 0, 0, ',', '.') }}</div>
                     </div>
                     <div class="geo-stat-icon bg-info-subtle text-info">
                         <i class="fas fa-chart-area"></i>
@@ -74,7 +74,7 @@
                 <div class="geo-stat-card">
                     <div class="overflow-hidden">
                         <div class="text-muted text-uppercase fw-bold text-truncate mb-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">{{ __('Titik Kota Terpetakan') }}</div>
-                        <div class="fw-bold text-body fs-5 lh-1">{{ number_format($geoMapSummary['mapped_locations'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="fw-bold text-body fs-5 lh-1 sec-tabular">{{ number_format($geoMapSummary['mapped_locations'] ?? 0, 0, ',', '.') }}</div>
                     </div>
                     <div class="geo-stat-icon bg-success-subtle text-success">
                         <i class="fas fa-map-pin"></i>
@@ -85,7 +85,7 @@
                 <div class="geo-stat-card">
                     <div class="overflow-hidden">
                         <div class="text-muted text-uppercase fw-bold text-truncate mb-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">{{ __('Negara Terdeteksi') }}</div>
-                        <div class="fw-bold text-body fs-5 lh-1">{{ number_format($geoMapSummary['unique_countries'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="fw-bold text-body fs-5 lh-1 sec-tabular">{{ number_format($geoMapSummary['unique_countries'] ?? 0, 0, ',', '.') }}</div>
                     </div>
                     <div class="geo-stat-icon bg-warning-subtle text-warning-emphasis">
                         <i class="fas fa-flag"></i>

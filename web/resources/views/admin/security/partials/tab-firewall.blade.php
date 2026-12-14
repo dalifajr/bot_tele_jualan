@@ -1,27 +1,36 @@
 {{-- Tab 4: Firewall & Aturan Blokir IP / Subnet CIDR / ID Telegram --}}
-<div class="row g-4">
+<div class="row g-3 g-md-4">
     {{-- Desktop Inline Form --}}
     <div class="col-lg-4 d-none d-lg-block">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card sec-card h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-ban text-danger me-1.5"></i>{{ __('Tambah Aturan Blokir Baru') }}</h6>
                 @include('admin.security.partials.firewall_rule_form', ['idPrefix' => 'hub_desktop'])
 
                 <hr class="my-4" style="border-color: var(--outline-variant);">
 
-                <div class="p-3 rounded-4 border" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                <div class="p-3 rounded-4 sec-sub-surface">
                     <div class="fw-bold small text-body mb-1">
                         <i class="fas fa-bolt text-danger me-1"></i>{{ __('Mitigasi Cepat Brute-Force') }}
                     </div>
                     <p class="text-muted mb-2" style="font-size: 0.75rem;">
                         {{ __('Blokir otomatis seluruh IP yang gagal login minimal 5 kali dalam 24 jam terakhir selama 7 hari.') }}
                     </p>
-                    <form action="{{ route('admin.security.firewall.auto-block') }}" method="POST" class="m-0">
+                    <form action="{{ route('admin.security.firewall.auto-block') }}"
+                          method="POST"
+                          class="m-0"
+                          data-m3-soft-form="true"
+                          data-m3-soft-title="{{ __('Auto-Blokir Firewall') }}">
                         @csrf
                         <input type="hidden" name="active_tab" value="firewall">
                         <input type="hidden" name="threshold" value="5">
                         <input type="hidden" name="duration_days" value="7">
-                        <button type="submit" class="btn btn-sm btn-outline-danger w-100 rounded-pill fw-semibold">
+                        <button type="submit"
+                                class="btn btn-sm btn-outline-danger w-100 rounded-pill fw-semibold"
+                                data-confirm="{{ __('Blokir otomatis seluruh IP dengan ≥5 kali gagal login dalam 24 jam terakhir?') }}"
+                                data-confirm-title="{{ __('Auto-Blokir IP Agresif') }}"
+                                data-confirm-destructive="true"
+                                data-confirm-btn="{{ __('Blokir Sekarang') }}">
                             <i class="fas fa-bolt me-1"></i>{{ __('Auto-Blokir IP Agresif (≥5 Gagal)') }}
                         </button>
                     </form>
@@ -31,21 +40,25 @@
     </div>
 
     <div class="col-12 col-lg-8" data-m3-island="admin-security-firewall-table">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card sec-card h-100">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center justify-content-between flex-grow-1 flex-lg-grow-0 gap-2">
                         <div>
                             <h6 class="fw-bold text-body mb-0"><i class="fas fa-list-check text-primary me-1.5"></i>{{ __('Daftar Aturan Firewall') }}</h6>
-                            <small class="text-muted">{{ __(':active aturan aktif · :hits total blokir tertahan', ['active' => $activeRulesCount, 'hits' => number_format($totalBlockedHits)]) }}</small>
+                            <small class="text-muted sec-tabular">{{ __(':active aturan aktif · :hits total blokir tertahan', ['active' => $activeRulesCount, 'hits' => number_format($totalBlockedHits)]) }}</small>
                         </div>
                         <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold d-lg-none d-inline-flex align-items-center gap-1 flex-shrink-0" style="min-height: 38px;" data-bs-toggle="modal" data-bs-target="#addFirewallRuleModal">
                             <i class="fas fa-plus"></i><span>{{ __('Blokir Baru') }}</span>
                         </button>
                     </div>
-                    <form action="{{ route('admin.security.firewall') }}" method="GET" class="d-flex flex-wrap gap-1.5 align-items-center w-100 w-lg-auto">
+                    <form action="{{ route('admin.security.firewall') }}"
+                          method="GET"
+                          class="d-flex flex-wrap gap-1.5 align-items-center w-100 w-lg-auto no-loader"
+                          data-sec-soft-filter="true"
+                          data-sec-target-island="admin-security-firewall-table">
                         <input type="hidden" name="tab" value="firewall">
-                        <select name="fw_type" class="form-select form-select-sm flex-grow-1 flex-sm-grow-0" style="width: auto;" onchange="this.form.submit()">
+                        <select name="fw_type" class="form-select form-select-sm flex-grow-1 flex-sm-grow-0" style="width: auto;" data-sec-auto-submit="true">
                             <option value="all" {{ ($fwTypeFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('Semua Tipe') }}</option>
                             <option value="ip" {{ ($fwTypeFilter ?? 'all') === 'ip' ? 'selected' : '' }}>IP</option>
                             <option value="subnet" {{ ($fwTypeFilter ?? 'all') === 'subnet' ? 'selected' : '' }}>Subnet CIDR</option>
@@ -54,7 +67,10 @@
                         <input type="text" name="fw_search" class="form-control form-control-sm flex-grow-1" style="min-width: 140px; max-width: 220px;" placeholder="{{ __('Cari target/alasan...') }}" value="{{ $fwSearch ?? '' }}">
                         <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">{{ __('Filter') }}</button>
                         @if(($fwTypeFilter ?? 'all') !== 'all' || !empty($fwSearch))
-                            <a href="{{ route('admin.security.firewall', ['tab' => 'firewall']) }}" class="btn btn-sm btn-light rounded-pill px-2.5" title="{{ __('Reset Filter') }}">
+                            <a href="{{ route('admin.security.firewall', ['tab' => 'firewall']) }}"
+                               class="btn btn-sm btn-light rounded-pill px-2.5 no-loader"
+                               data-sec-soft-reset="admin-security-firewall-table"
+                               title="{{ __('Reset Filter') }}">
                                 <i class="fas fa-undo"></i>
                             </a>
                         @endif
@@ -96,18 +112,32 @@
                                     <td class="text-end small fw-bold m3-tabular-nums">{{ number_format($rule->hit_count) }}</td>
                                     <td class="text-end text-nowrap">
                                         <div class="d-inline-flex gap-1">
-                                            <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="m-0">
+                                            <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}"
+                                                  method="POST"
+                                                  class="m-0"
+                                                  data-m3-soft-form="true"
+                                                  data-m3-soft-title="{{ __('Status Firewall') }}">
                                                 @csrf
                                                 <input type="hidden" name="active_tab" value="firewall">
                                                 <button type="submit" class="btn btn-sm {{ $rule->is_active ? 'btn-outline-secondary' : 'btn-outline-primary' }} rounded-pill px-2.5" title="{{ $rule->is_active ? __('Jeda Aturan') : __('Aktifkan Aturan') }}">
                                                     <i class="fas {{ $rule->is_active ? 'fa-pause' : 'fa-play' }}"></i>
                                                 </button>
                                             </form>
-                                            <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0">
+                                            <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}"
+                                                  method="POST"
+                                                  class="m-0"
+                                                  data-m3-soft-form="true"
+                                                  data-m3-soft-title="{{ __('Hapus Aturan Firewall') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <input type="hidden" name="active_tab" value="firewall">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Hapus Aturan') }}">
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger rounded-pill px-2.5"
+                                                        title="{{ __('Hapus Aturan') }}"
+                                                        data-confirm="{{ __('Hapus permanen aturan firewall untuk :val?', ['val' => $rule->value]) }}"
+                                                        data-confirm-title="{{ __('Hapus Aturan Firewall') }}"
+                                                        data-confirm-destructive="true"
+                                                        data-confirm-btn="{{ __('Hapus') }}">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
@@ -164,18 +194,32 @@
                                         <div class="mt-1"><i class="far fa-clock me-1"></i>{{ $rule->expires_at ? $rule->expires_at->format('d M Y H:i') : __('Permanen') }}</div>
                                     </div>
                                     <div class="d-flex gap-1.5">
-                                        <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}" method="POST" class="flex-grow-1 m-0">
+                                        <form action="{{ route('admin.security.firewall.toggle', $rule->id) }}"
+                                              method="POST"
+                                              class="flex-grow-1 m-0"
+                                              data-m3-soft-form="true"
+                                              data-m3-soft-title="{{ __('Status Firewall') }}">
                                             @csrf
                                             <input type="hidden" name="active_tab" value="firewall">
                                             <button type="submit" class="btn btn-sm {{ $rule->is_active ? 'btn-outline-secondary' : 'btn-outline-primary' }} m3-compact-action-btn w-100">
                                                 <i class="fas {{ $rule->is_active ? 'fa-pause' : 'fa-play' }}"></i><span>{{ $rule->is_active ? __('Jeda') : __('Aktifkan') }}</span>
                                             </button>
                                         </form>
-                                        <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}" method="POST" class="m-0">
+                                        <form action="{{ route('admin.security.firewall.destroy', $rule->id) }}"
+                                              method="POST"
+                                              class="m-0"
+                                              data-m3-soft-form="true"
+                                              data-m3-soft-title="{{ __('Hapus Aturan Firewall') }}">
                                             @csrf
                                             @method('DELETE')
                                             <input type="hidden" name="active_tab" value="firewall">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-3" title="{{ __('Hapus Aturan') }}">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger m3-compact-action-btn px-3"
+                                                    title="{{ __('Hapus Aturan') }}"
+                                                    data-confirm="{{ __('Hapus permanen aturan firewall untuk :val?', ['val' => $rule->value]) }}"
+                                                    data-confirm-title="{{ __('Hapus Aturan Firewall') }}"
+                                                    data-confirm-destructive="true"
+                                                    data-confirm-btn="{{ __('Hapus') }}">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>

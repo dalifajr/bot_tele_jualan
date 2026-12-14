@@ -1145,7 +1145,8 @@
         }
 
         const parentModal = form.closest('.modal');
-        if (parentModal && window.bootstrap && window.bootstrap.Modal) {
+        const keepModalUntilOk = form.dataset.m3KeepModal === 'true';
+        if (parentModal && !keepModalUntilOk && window.bootstrap && window.bootstrap.Modal) {
             const modalInst = window.bootstrap.Modal.getInstance(parentModal);
             if (modalInst) modalInst.hide();
         }
@@ -1190,6 +1191,10 @@
                         : extractFirstError(json, 'Terjadi kesalahan saat memproses permintaan.'),
                 });
                 if (ok) {
+                    if (parentModal && keepModalUntilOk && window.bootstrap && window.bootstrap.Modal) {
+                        const modalInst = window.bootstrap.Modal.getInstance(parentModal);
+                        if (modalInst) modalInst.hide();
+                    }
                     if (form.dataset.m3ResetOnSuccess === 'true') {
                         form.reset();
                     }

@@ -17,6 +17,40 @@ use Illuminate\Support\Facades\Schema;
 
 class FirewallController extends Controller
 {
+    protected function wantsJsonResponse(Request $request): bool
+    {
+        return $request->expectsJson()
+            || $request->header('X-M3-Partial-Refresh') === '1'
+            || $request->header('X-M3-Background-Task') === '1';
+    }
+
+    protected function validationFailureResponse(Request $request, string $field, string $message)
+    {
+        if ($this->wantsJsonResponse($request)) {
+            return response()->json([
+                'success' => false,
+                'ok' => false,
+                'message' => $message,
+                'errors' => [$field => [$message]],
+            ], 422);
+        }
+
+        return redirect()->back()->withErrors([$field => $message])->withInput();
+    }
+
+    protected function actionSuccessResponse(Request $request, string $message, array $extra = [])
+    {
+        if ($this->wantsJsonResponse($request)) {
+            return response()->json(array_merge([
+                'success' => true,
+                'ok' => true,
+                'message' => $message,
+            ], $extra));
+        }
+
+        return $this->redirectBackToTab($request)->with('success', $message);
+    }
+
     protected function redirectBackToTab(Request $request)
     {
         $tab = trim((string) $request->input('active_tab', ''));
@@ -46,21 +80,21 @@ class FirewallController extends Controller
         $value = trim((string) $request->input('value'));
 
         if ($type === 'ip' && !filter_var($value, FILTER_VALIDATE_IP)) {
-            return redirect()->back()->withErrors(['value' => __('Format alamat IP tidak valid.')])->withInput();
+            return $this->validationFailureResponse($request, 'value', __('Format alamat IP tidak valid.'));
         }
 
         if ($type === 'subnet') {
             if (!preg_match('/^(\d{1,3}\.){3}\d{1,3}\/([0-9]|[1-2][0-9]|3[0-2])$/', $value)) {
-                return redirect()->back()->withErrors(['value' => __('Format subnet CIDR tidak valid (contoh: 103.10.20.0/24).')])->withInput();
+                return $this->validationFailureResponse($request, 'value', __('Format subnet CIDR tidak valid (contoh: 103.10.20.0/24).'));
             }
             [$ipPart] = explode('/', $value, 2);
             if (!filter_var($ipPart, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-                return redirect()->back()->withErrors(['value' => __('Alamat IPv4 pada subnet CIDR tidak valid.')])->withInput();
+                return $this->validationFailureResponse($request, 'value', __('Alamat IPv4 pada subnet CIDR tidak valid.'));
             }
         }
 
         if ($type === 'telegram_id' && !preg_match('/^\d{4,20}$/', $value)) {
-            return redirect()->back()->withErrors(['value' => __('ID Telegram harus berupa angka 4-20 digit.')])->withInput();
+            return $this->validationFailureResponse($request, 'value', __('ID Telegram harus berupa angka 4-20 digit.'));
         }
 
         $days = (int) $request->input('duration_days', 7);
@@ -91,8 +125,11 @@ class FirewallController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectBackToTab($request)
-            ->with('success', __('Aturan firewall (:value) berhasil diterapkan.', ['value' => $value]));
+        return $this->actionSuccessResponse(
+            $request,
+            __('Aturan firewall (:value) berhasil diterapkan.', ['value' => $value]),
+            ['rule_id' => $rule->id]
+        );
     }
 
     public function toggle(Request $request, $id)
@@ -119,10 +156,13 @@ class FirewallController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectBackToTab($request)
-            ->with('success', $newState
+        return $this->actionSuccessResponse(
+            $request,
+            $newState
                 ? __('Aturan firewall (:value) diaktifkan kembali.', ['value' => $rule->value])
-                : __('Aturan firewall (:value) dijeda sementara.', ['value' => $rule->value]));
+                : __('Aturan firewall (:value) dijeda sementara.', ['value' => $rule->value]),
+            ['is_active' => $newState]
+        );
     }
 
     public function autoBlockAggressive(Request $request)
@@ -178,10 +218,13 @@ class FirewallController extends Controller
             ]);
         }
 
-        return $this->redirectBackToTab($request)
-            ->with('success', $blockedCount > 0
+        return $this->actionSuccessResponse(
+            $request,
+            $blockedCount > 0
                 ? __('Auto-blokir selesai: :count IP agresif berhasil ditambahkan ke firewall.', ['count' => $blockedCount])
-                : __('Tidak ditemukan IP agresif baru di atas ambang :threshold kali gagal login dalam 24 jam.', ['threshold' => $threshold]));
+                : __('Tidak ditemukan IP agresif baru di atas ambang :threshold kali gagal login dalam 24 jam.', ['threshold' => $threshold]),
+            ['blocked_count' => $blockedCount]
+        );
     }
 
     public function revokeUserSession(Request $request, $id)
@@ -202,8 +245,10 @@ class FirewallController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectBackToTab($request)
-            ->with('success', __('Sesi perangkat pengguna berhasil dicabut paksa.'));
+        return $this->actionSuccessResponse(
+            $request,
+            __('Sesi perangkat pengguna berhasil dicabut paksa.')
+        );
     }
 
     public function unsuspendUser(Request $request, $id)
@@ -222,8 +267,10 @@ class FirewallController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectBackToTab($request)
-            ->with('success', __('Akun :name berhasil dipulihkan dari penangguhan.', ['name' => $user->username ?: $user->full_name]));
+        return $this->actionSuccessResponse(
+            $request,
+            __('Akun :name berhasil dipulihkan dari penangguhan.', ['name' => $user->username ?: $user->full_name])
+        );
     }
 
     public function updatePolicy(Request $request)
@@ -237,8 +284,10 @@ class FirewallController extends Controller
             ['value' => (string) $request->input('spam_registration_threshold')]
         );
 
-        return $this->redirectBackToTab($request)
-            ->with('success', __('Kebijakan batas deteksi spam registrasi berhasil diperbarui.'));
+        return $this->actionSuccessResponse(
+            $request,
+            __('Kebijakan batas deteksi spam registrasi berhasil diperbarui.')
+        );
     }
 
     public function destroy(Request $request, $id)
@@ -263,7 +312,9 @@ class FirewallController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectBackToTab($request)
-            ->with('success', __('Aturan firewall (:value) telah dihapus.', ['value' => $value]));
+        return $this->actionSuccessResponse(
+            $request,
+            __('Aturan firewall (:value) telah dihapus.', ['value' => $value])
+        );
     }
 }

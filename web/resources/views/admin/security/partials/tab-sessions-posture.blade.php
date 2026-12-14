@@ -1,15 +1,15 @@
 {{-- Tab 6: Pengawasan Sesi Perangkat Aktif, Postur Keamanan & Log Audit Keamanan --}}
-<div class="row g-4">
-    {{-- Kolom Kiri: Pengawasan Sesi Perangkat Aktif --}}
-    <div class="col-lg-7">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+<div class="row g-3 g-md-4">
+    {{-- Kolom Kiri: Pengawasan Sesi Perangkat Aktif (Granular Island) --}}
+    <div class="col-lg-7" data-m3-island="sec-hub-sessions">
+        <div class="card sec-card h-100">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
                     <div>
                         <h6 class="fw-bold text-body mb-0"><i class="fas fa-laptop-medical text-primary me-1.5"></i>{{ __('Pengawasan Sesi Perangkat Aktif') }}</h6>
-                        <small class="text-muted">{{ __('Cabut sesi perangkat mencurigakan secara real-time.') }}</small>
+                        <small class="text-muted">{{ __('Cabut sesi perangkat mencurigakan secara real-time tanpa reload.') }}</small>
                     </div>
-                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5">{{ $activeSessionsCount }} {{ __('aktif 24j') }}</span>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 sec-tabular flex-shrink-0">{{ $activeSessionsCount }} {{ __('aktif 24j') }}</span>
                 </div>
 
                 {{-- Desktop Table --}}
@@ -37,10 +37,20 @@
                                     <td class="small text-secondary text-nowrap">{{ optional($sess->last_active_at)->diffForHumans() ?: '-' }}</td>
                                     <td class="text-end">
                                         @if(!$sess->isCurrent())
-                                            <form action="{{ route('admin.security.firewall.revoke-session', $sess->id) }}" method="POST" class="m-0">
+                                            <form action="{{ route('admin.security.firewall.revoke-session', $sess->id) }}"
+                                                  method="POST"
+                                                  class="m-0"
+                                                  data-m3-soft-form="true"
+                                                  data-m3-soft-title="{{ __('Cabut Sesi') }}">
                                                 @csrf
                                                 <input type="hidden" name="active_tab" value="sesi-audit">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-semibold" style="font-size: 0.72rem;">{{ __('Cabut') }}</button>
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-semibold"
+                                                        style="font-size: 0.72rem;"
+                                                        data-confirm="{{ __('Cabut paksa sesi perangkat milik :user (:ip)?', ['user' => $sess->user->username ?? ('User #' . $sess->user_id), 'ip' => $sess->ip_address]) }}"
+                                                        data-confirm-title="{{ __('Cabut Sesi Perangkat') }}"
+                                                        data-confirm-destructive="true"
+                                                        data-confirm-btn="{{ __('Cabut Sesi') }}">{{ __('Cabut') }}</button>
                                             </form>
                                         @else
                                             <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">{{ __('Sesi Anda') }}</span>
@@ -92,10 +102,19 @@
                                         <div><i class="fas fa-map-marker-alt me-1 text-danger"></i>{{ $sess->location_label ?: '-' }}</div>
                                     </div>
                                     @if(!$sess->isCurrent())
-                                        <form action="{{ route('admin.security.firewall.revoke-session', $sess->id) }}" method="POST" class="m-0">
+                                        <form action="{{ route('admin.security.firewall.revoke-session', $sess->id) }}"
+                                              method="POST"
+                                              class="m-0"
+                                              data-m3-soft-form="true"
+                                              data-m3-soft-title="{{ __('Cabut Sesi') }}">
                                             @csrf
                                             <input type="hidden" name="active_tab" value="sesi-audit">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn w-100">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger m3-compact-action-btn w-100"
+                                                    data-confirm="{{ __('Cabut paksa sesi perangkat milik :user (:ip)?', ['user' => $sess->user->username ?? ('User #' . $sess->user_id), 'ip' => $sess->ip_address]) }}"
+                                                    data-confirm-title="{{ __('Cabut Sesi Perangkat') }}"
+                                                    data-confirm-destructive="true"
+                                                    data-confirm-btn="{{ __('Cabut Sesi') }}">
                                                 <i class="fas fa-right-from-bracket"></i><span>{{ __('Cabut Sesi Perangkat') }}</span>
                                             </button>
                                         </form>
@@ -115,9 +134,9 @@
 
     {{-- Kolom Kanan: Postur Keamanan Sistem + Kebijakan Anti-Spam + Audit Feed --}}
     <div class="col-lg-5">
-        <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card sec-card mb-4">
             <div class="card-body p-4 d-flex flex-column gap-3">
-                <div>
+                <div data-m3-island="sec-hub-posture-badges">
                     <h6 class="fw-bold text-body mb-3"><i class="fas fa-clipboard-check text-primary me-1.5"></i>{{ __('Postur Keamanan Sistem') }}</h6>
                     <div class="d-flex flex-column gap-2 small">
                         <div class="d-flex justify-content-between align-items-center py-1.5 border-bottom" style="border-color: var(--outline-variant) !important;">
@@ -134,7 +153,7 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-center py-1.5 border-bottom" style="border-color: var(--outline-variant) !important;">
                             <span class="text-secondary">{{ __('Adopsi 2FA Pengguna') }}</span>
-                            <span class="badge rounded-pill bg-info-subtle text-info">
+                            <span class="badge rounded-pill bg-info-subtle text-info sec-tabular">
                                 {{ $twoFactorAdoptionRate }}% ({{ $twoFactorUsersCount }} {{ __('akun') }})
                             </span>
                         </div>
@@ -153,12 +172,16 @@
                     </div>
                 </div>
 
-                <form action="{{ route('admin.security.firewall.policy') }}" method="POST" class="p-3 rounded-4 border" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+                <form action="{{ route('admin.security.firewall.policy') }}"
+                      method="POST"
+                      class="p-3 rounded-4 sec-sub-surface"
+                      data-m3-soft-form="true"
+                      data-m3-soft-title="{{ __('Kebijakan Anti-Spam') }}">
                     @csrf
                     <input type="hidden" name="active_tab" value="sesi-audit">
-                    <label class="form-label small fw-bold text-body mb-1">{{ __('Batas Spam Registrasi / IP (24 Jam)') }}</label>
+                    <label class="form-label small fw-bold text-body mb-1" for="spamRegThresholdInput">{{ __('Batas Spam Registrasi / IP (24 Jam)') }}</label>
                     <div class="input-group input-group-sm">
-                        <input type="number" name="spam_registration_threshold" class="form-control fw-bold" min="2" max="50" value="{{ $securityPosture['spam_threshold'] }}" required>
+                        <input type="number" id="spamRegThresholdInput" name="spam_registration_threshold" class="form-control fw-bold sec-tabular" min="2" max="50" value="{{ $securityPosture['spam_threshold'] }}" required>
                         <button type="submit" class="btn btn-primary fw-semibold">{{ __('Simpan') }}</button>
                     </div>
                     <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">{{ __('Akun otomatis ditangguhkan bila 1 IP melebihi batas ini.') }}</small>
@@ -166,17 +189,17 @@
             </div>
         </div>
 
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card sec-card" data-m3-island="sec-hub-audit-events">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
                     <h6 class="fw-bold text-body mb-0"><i class="fas fa-clock-rotate-left text-primary me-1.5"></i>{{ __('Log Peristiwa Keamanan Terakhir') }}</h6>
-                    <a href="{{ route('admin.audit-logs.index') }}" class="small text-primary text-decoration-none fw-semibold">{{ __('Semua Audit') }} <i class="fas fa-arrow-right ms-1"></i></a>
+                    <a href="{{ route('admin.audit-logs.index') }}" class="small text-primary text-decoration-none fw-semibold flex-shrink-0">{{ __('Semua Audit') }} <i class="fas fa-arrow-right ms-1"></i></a>
                 </div>
                 @forelse($recentSecurityEvents as $ev)
                     <div class="py-1.5 border-bottom small" style="border-color: var(--outline-variant) !important;">
                         <div class="d-flex justify-content-between gap-2">
-                            <span class="fw-semibold text-body font-monospace" style="font-size: 0.74rem;">{{ $ev->action }}</span>
-                            <span class="text-muted" style="font-size: 0.7rem;">{{ \Carbon\Carbon::parse($ev->created_at)->diffForHumans() }}</span>
+                            <span class="fw-semibold text-body font-monospace text-truncate" style="font-size: 0.74rem;">{{ $ev->action }}</span>
+                            <span class="text-muted flex-shrink-0" style="font-size: 0.7rem;">{{ \Carbon\Carbon::parse($ev->created_at)->diffForHumans() }}</span>
                         </div>
                         <div class="text-secondary text-truncate" style="font-size: 0.74rem;">{{ $ev->detail }}</div>
                     </div>
