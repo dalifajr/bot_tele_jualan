@@ -343,15 +343,223 @@ function initSidebar() {
         }
     };
 
-    // Toggle triggers
+    // === DESKTOP COLLAPSIBLE SIDEBAR (M3 EXPRESSIVE 76PX NAVIGATION RAIL) ===
+    const desktopToggleBtn = document.getElementById('desktopSidebarToggle');
+    const railRoleBtn = document.getElementById('m3RailRoleToggleBtn');
+    const rootEl = document.documentElement;
+    let railResizeTimer = null;
+    let railTooltipEl = null;
+    let activeTooltipTarget = null;
+
+    const ensureRailTooltip = () => {
+        if (railTooltipEl && document.body.contains(railTooltipEl)) {
+            return railTooltipEl;
+        }
+        const tip = document.createElement('div');
+        tip.id = 'm3RailTooltip';
+        tip.className = 'm3-rail-tooltip';
+        tip.setAttribute('role', 'tooltip');
+        document.body.appendChild(tip);
+        railTooltipEl = tip;
+        return tip;
+    };
+
+    const hideRailTooltip = () => {
+        activeTooltipTarget = null;
+        if (railTooltipEl) {
+            railTooltipEl.classList.remove('is-visible');
+        }
+    };
+
+    const showRailTooltip = (targetEl) => {
+        if (!targetEl || window.innerWidth < 992 || !rootEl.classList.contains('m3-sidebar-collapsed')) {
+            hideRailTooltip();
+            return;
+        }
+        const explicitText = targetEl.getAttribute('data-rail-tooltip');
+        const labelEl = targetEl.querySelector('.menu-label-text');
+        const text = (explicitText || (labelEl ? labelEl.textContent : '') || '').trim();
+        if (!text) {
+            hideRailTooltip();
+            return;
+        }
+
+        const liveBadge = targetEl.querySelector('.badge:not(.m3-static-badge):not(.d-none)');
+        const badgeText = liveBadge && !liveBadge.hasAttribute('hidden') ? (liveBadge.textContent || '').trim() : '';
+
+        const tip = ensureRailTooltip();
+        tip.textContent = '';
+        const textSpan = document.createElement('span');
+        textSpan.textContent = text;
+        tip.appendChild(textSpan);
+        if (badgeText) {
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = 'm3-rail-tooltip-badge';
+            badgeSpan.textContent = badgeText;
+            tip.appendChild(badgeSpan);
+        }
+
+        const sbRect = sidebar.getBoundingClientRect();
+        const rect = targetEl.getBoundingClientRect();
+        const rawTop = rect.top + rect.height / 2;
+        const clampedTop = Math.max(24, Math.min(window.innerHeight - 24, rawTop));
+
+        tip.style.left = Math.round(sbRect.right + 10) + 'px';
+        tip.style.top = Math.round(clampedTop) + 'px';
+        tip.classList.add('is-visible');
+        activeTooltipTarget = targetEl;
+    };
+
+    const syncDesktopToggleAria = (isCollapsed) => {
+        if (!desktopToggleBtn) return;
+        desktopToggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        desktopToggleBtn.setAttribute(
+            'title',
+            isCollapsed ? 'Perluas sidebar (Ctrl+B)' : 'Ciutkan sidebar (Ctrl+B)'
+        );
+    };
+
+    const setDesktopRailCollapsed = (collapsed, persist = true) => {
+        const shouldCollapse = Boolean(collapsed) && window.innerWidth >= 992;
+        rootEl.classList.toggle('m3-sidebar-collapsed', shouldCollapse);
+        if (container) {
+            container.classList.toggle('sidebar-collapsed', shouldCollapse);
+        }
+        syncDesktopToggleAria(shouldCollapse);
+        if (!shouldCollapse) {
+            hideRailTooltip();
+        }
+        if (persist) {
+            try {
+                localStorage.setItem('jualan-sidebar-collapsed', shouldCollapse ? 'true' : 'false');
+                localStorage.removeItem('cfc_sidebar_collapsed');
+            } catch (e) {}
+        }
+
+        if (railResizeTimer) clearTimeout(railResizeTimer);
+        railResizeTimer = setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+            if (window.__visitorGeoMap && typeof window.__visitorGeoMap.invalidateSize === 'function') {
+                window.__visitorGeoMap.invalidateSize();
+            }
+        }, 320);
+    };
+
+    // Release initial anti-FOUC no-anim lock after first paint
+    if (rootEl.classList.contains('m3-sidebar-no-anim')) {
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                rootEl.classList.remove('m3-sidebar-no-anim');
+            });
+        });
+    }
+    syncDesktopToggleAria(rootEl.classList.contains('m3-sidebar-collapsed'));
+
+    if (desktopToggleBtn) {
+        desktopToggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (window.innerWidth < 992) return;
+            setDesktopRailCollapsed(!rootEl.classList.contains('m3-sidebar-collapsed'), true);
+        });
+    }
+
+    if (railRoleBtn) {
+        railRoleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const nextMode = railRoleBtn.dataset.currentMode === 'belanja' ? 'management' : 'belanja';
+            if (typeof window.switchSidebarRoleTab === 'function') {
+                window.switchSidebarRoleTab(nextMode);
+            }
+            if (activeTooltipTarget === railRoleBtn) {
+                showRailTooltip(railRoleBtn);
+            }
+        });
+    }
+
+    // Delegated hover & keyboard focus tooltip inside collapsed desktop rail
+    sidebar.addEventListener('pointerover', (e) => {
+        if (window.innerWidth < 992 || !rootEl.classList.contains('m3-sidebar-collapsed')) return;
+        const item = e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('.menu-item, [data-rail-tooltip]')
+            : null;
+        if (item && sidebar.contains(item)) {
+            if (activeTooltipTarget !== item) {
+                showRailTooltip(item);
+            }
+        }
+    });
+
+    sidebar.addEventListener('pointerout', (e) => {
+        if (!activeTooltipTarget) return;
+        const nextEl = e.relatedTarget;
+        if (nextEl && activeTooltipTarget.contains(nextEl)) return;
+        const nextItem = nextEl && typeof nextEl.closest === 'function'
+            ? nextEl.closest('.menu-item, [data-rail-tooltip]')
+            : null;
+        if (!nextItem || !sidebar.contains(nextItem)) {
+            hideRailTooltip();
+        }
+    });
+
+    sidebar.addEventListener('focusin', (e) => {
+        if (window.innerWidth < 992 || !rootEl.classList.contains('m3-sidebar-collapsed')) return;
+        const item = e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('.menu-item, [data-rail-tooltip]')
+            : null;
+        if (item && sidebar.contains(item)) {
+            showRailTooltip(item);
+        }
+    });
+
+    sidebar.addEventListener('focusout', () => hideRailTooltip());
+    sidebar.addEventListener('scroll', hideRailTooltip, { passive: true });
+    sidebar.addEventListener('pointerdown', hideRailTooltip, { passive: true });
+
+    // Keyboard shortcut Ctrl+B / Cmd+B on Desktop (guarded against inputs & open modals)
+    document.addEventListener('keydown', (e) => {
+        if (window.innerWidth < 992 || !desktopToggleBtn) return;
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
+            const active = document.activeElement;
+            const tag = active ? active.tagName : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) {
+                return;
+            }
+            if (document.querySelector('.modal.show')) {
+                return;
+            }
+            e.preventDefault();
+            setDesktopRailCollapsed(!rootEl.classList.contains('m3-sidebar-collapsed'), true);
+        }
+    });
+
+    // Keep state clean when crossing the 992px desktop/mobile breakpoint
+    let wasDesktopBp = window.innerWidth >= 992;
+    window.addEventListener('resize', () => {
+        const isDesktopBp = window.innerWidth >= 992;
+        if (isDesktopBp === wasDesktopBp) return;
+        wasDesktopBp = isDesktopBp;
+        hideRailTooltip();
+        if (!isDesktopBp) {
+            rootEl.classList.remove('m3-sidebar-collapsed');
+            if (container) container.classList.remove('sidebar-collapsed');
+        } else {
+            let saved = false;
+            try {
+                saved = localStorage.getItem('jualan-sidebar-collapsed') === 'true'
+                    || localStorage.getItem('cfc_sidebar_collapsed') === '1';
+            } catch (e) {}
+            rootEl.classList.toggle('m3-sidebar-collapsed', saved);
+            if (container) container.classList.toggle('sidebar-collapsed', saved);
+            syncDesktopToggleAria(saved);
+        }
+    });
+
+    // Toggle triggers (legacy #sidebarToggle support)
     if (toggleBtn) {
         toggleBtn.addEventListener('click', (e) => {
             e.preventDefault();
             if (window.innerWidth >= 992) {
-                if (container) {
-                    container.classList.toggle('sidebar-collapsed');
-                    localStorage.setItem('jualan-sidebar-collapsed', container.classList.contains('sidebar-collapsed'));
-                }
+                setDesktopRailCollapsed(!rootEl.classList.contains('m3-sidebar-collapsed'), true);
             } else {
                 toggleMobileSheet();
             }

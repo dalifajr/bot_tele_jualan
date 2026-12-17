@@ -12,6 +12,8 @@
     --banner-height: 0px;
     --total-header-height: calc(var(--header-height) + var(--banner-height));
     --sidebar-width: 264px;
+    --sidebar-rail-width: 76px;
+    --sidebar-current-width: var(--sidebar-width);
 
     /* Typography Tokens - Poppins (M3 Expressive Figma Standard) */
     --font-poppins: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -512,15 +514,19 @@ a:hover {
     align-items: center;
     box-sizing: border-box;
     box-shadow: none !important;
-    transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), border-bottom 0.2s cubic-bezier(0.2, 0, 0, 1), top 0.15s ease, left 0.2s ease, width 0.2s ease;
+    transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), border-bottom 0.2s cubic-bezier(0.2, 0, 0, 1), top 0.15s ease, left 300ms cubic-bezier(0.2, 0, 0, 1), width 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (min-width: 992px) {
     .navbar {
-        left: var(--sidebar-width) !important;
-        width: calc(100% - var(--sidebar-width)) !important;
+        left: var(--sidebar-current-width) !important;
+        width: calc(100% - var(--sidebar-current-width)) !important;
         padding-left: 1.5rem !important;
         padding-right: 1.5rem !important;
+    }
+    .navbar.m3-navbar-full {
+        left: 0 !important;
+        width: 100% !important;
     }
 }
 
@@ -648,9 +654,9 @@ a:hover {
     color: var(--on-secondary-container) !important;
 }
 
-/* === SIDEBAR (M3 EXPRESSIVE 264PX FIGMA NAVIGATION DRAWER) === */
+/* === SIDEBAR (M3 EXPRESSIVE 264PX FIGMA NAVIGATION DRAWER / 76PX COLLAPSED RAIL) === */
 .sidebar {
-    width: var(--sidebar-width);
+    width: var(--sidebar-current-width);
     background: var(--surface-container-low);
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -663,24 +669,26 @@ a:hover {
     display: flex;
     flex-direction: column;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
     overscroll-behavior: contain;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     flex-shrink: 0;
     box-sizing: border-box;
     transition: transform 260ms var(--md-sys-motion-easing-emphasized),
-                width 260ms var(--md-sys-motion-easing-emphasized),
+                width 300ms cubic-bezier(0.2, 0, 0, 1),
                 background-color 200ms var(--md-sys-motion-easing-standard);
 }
 
-/* Sidebar Top Brand (Figma M3 Style) */
+/* Sidebar Top Brand (Figma M3 Style — centered at x=38px for zero-jump rail collapse) */
 .m3-brand-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 24px 20px 16px 20px;
+    padding: 20px 18px 14px 18px;
     text-decoration: none !important;
     color: inherit;
+    overflow: hidden;
 }
 
 .m3-cloud-icon {
@@ -701,6 +709,12 @@ a:hover {
     flex-direction: column;
     line-height: 1.2;
     overflow: hidden;
+    max-width: 190px;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+                max-width 280ms cubic-bezier(0.2, 0, 0, 1),
+                transform 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-brand-title {
@@ -953,7 +967,7 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
 }
 
 .menu-group {
-    padding: 0.35rem 0.5rem;
+    padding: 0.35rem 8px;
     border-bottom: 1px solid var(--outline-variant);
 }
 
@@ -962,13 +976,21 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
 }
 
 .menu-header {
-    padding: 0.5rem 1rem 0.25rem;
+    padding: 0.5rem 14px 0.25rem;
     font-family: var(--font-google-sans);
     font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--on-surface-variant) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    max-height: 36px;
+    opacity: 1;
+    transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+                max-height 240ms cubic-bezier(0.2, 0, 0, 1),
+                padding 240ms cubic-bezier(0.2, 0, 0, 1),
+                margin 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .menu-header i {
@@ -1015,16 +1037,23 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    max-width: 190px;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 170ms cubic-bezier(0.2, 0, 0, 1),
+                max-width 280ms cubic-bezier(0.2, 0, 0, 1),
+                transform 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Material 3 Expressive Drawer Item (Full Pill shape in Desktop Drawer) */
+/* Material 3 Expressive Drawer Item (Full Pill shape — icon center locked at x=38px) */
 .menu-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
     height: 42px;
-    margin: 2px 4px;
-    padding: 0 16px;
+    margin: 2px 6px;
+    padding: 0 12px;
     border-radius: var(--radius-pill) !important;
     border-left: none !important;
     color: var(--on-surface-variant);
@@ -1032,7 +1061,9 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
     font-family: var(--font-google-sans);
     font-size: 0.875rem;
     font-weight: 500;
-    transition: background-color 0.15s cubic-bezier(0.2, 0, 0, 1), color 0.15s cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 0.15s cubic-bezier(0.2, 0, 0, 1),
+                color 0.15s cubic-bezier(0.2, 0, 0, 1),
+                gap 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .menu-item:hover {
@@ -1066,13 +1097,13 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
 }
 
 .main-content {
-    margin-left: var(--sidebar-width);
+    margin-left: var(--sidebar-current-width);
     margin-top: 0 !important;
     flex: 1;
     min-height: calc(100vh - var(--total-header-height));
     background-color: var(--cm-sys-color-surface);
     overflow: hidden;
-    transition: margin-left 260ms var(--md-sys-motion-easing-emphasized);
+    transition: margin-left 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .container-fluid.position-relative.px-4 {
@@ -3341,30 +3372,314 @@ html:not([data-motion="reduced"]) .dropdown-item:active {
     display: none !important;
 }
 
-/* === SIDEBAR COLLAPSE (GOOGLE CLOUD CONSOLE 64PX RAIL MODE DESKTOP) === */
+/* === DESKTOP COLLAPSIBLE SIDEBAR (M3 EXPRESSIVE 76PX NAVIGATION RAIL) === */
+.m3-sidebar-toggle-btn .m3-sidebar-toggle-svg .m3-sb-divider,
+.m3-sidebar-toggle-btn .m3-sidebar-toggle-svg .m3-sb-chevron {
+    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3-sidebar-toggle-btn .m3-sidebar-toggle-svg .m3-sb-chevron {
+    transform-origin: 13.25px 12px;
+}
+
+.m3-sidebar-role-wrap {
+    position: relative;
+}
+.m3-rail-role-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 0;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 0.92rem;
+    cursor: pointer;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.86);
+    transition: height 260ms cubic-bezier(0.2, 0, 0, 1),
+                margin 260ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+                transform 240ms cubic-bezier(0.2, 0, 0, 1),
+                background-color 160ms ease;
+}
+.m3-rail-role-btn:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+}
+
+.m3-rail-footer-btn {
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 0;
+    margin: 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--surface-container-high);
+    color: var(--primary);
+    text-decoration: none !important;
+    font-size: 1.05rem;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.86);
+    transition: height 260ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+                transform 240ms cubic-bezier(0.2, 0, 0, 1),
+                background-color 160ms ease;
+}
+.m3-rail-footer-btn:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+}
+
+/* Floating Anti-Clip M3 Rail Tooltip (Mounted in document.body) */
+.m3-rail-tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1090;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--inverse-surface, #313033);
+    color: var(--inverse-on-surface, #f4eff4);
+    font-family: var(--font-google-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(-6px, -50%, 0) scale(0.96);
+    transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1),
+                transform 170ms cubic-bezier(0.2, 0, 0, 1),
+                visibility 150ms linear;
+}
+[data-bs-theme="dark"] .m3-rail-tooltip {
+    background: var(--surface-container-highest, #36343b);
+    color: var(--on-surface, #e6e1e5);
+    border: 1px solid var(--outline-variant);
+}
+.m3-rail-tooltip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, -50%, 0) scale(1);
+}
+.m3-rail-tooltip-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: #dc3545;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
 @media (min-width: 992px) {
-    .app-container.sidebar-collapsed .sidebar {
-        width: 64px;
+    html.m3-sidebar-collapsed {
+        --sidebar-current-width: var(--sidebar-rail-width);
     }
-    .app-container.sidebar-collapsed .sidebar .menu-item .menu-label-text,
-    .app-container.sidebar-collapsed .sidebar .menu-item .badge,
-    .app-container.sidebar-collapsed .sidebar .menu-header,
-    .app-container.sidebar-collapsed .sidebar .sidebar-header .d-flex,
-    .app-container.sidebar-collapsed .sidebar .sidebar-help-card,
-    .app-container.sidebar-collapsed .sidebar .menu-group:has(.sidebar-help-card),
-    .app-container.sidebar-collapsed .sidebar .menu-group:last-child {
-        display: none !important;
+
+    html.m3-sidebar-no-anim .sidebar,
+    html.m3-sidebar-no-anim .main-content,
+    html.m3-sidebar-no-anim .navbar,
+    html.m3-sidebar-no-anim .sidebar * {
+        transition: none !important;
     }
-    .app-container.sidebar-collapsed .sidebar .menu-item {
+
+    html.m3-sidebar-collapsed .m3-sidebar-toggle-btn .m3-sidebar-toggle-svg .m3-sb-chevron {
+        transform: rotate(180deg);
+    }
+    html.m3-sidebar-collapsed .m3-sidebar-toggle-btn .m3-sidebar-toggle-svg .m3-sb-divider {
+        transform: translateX(-1.25px);
+    }
+
+    /* Brand Header: icon locked at x=38px, text smoothly fades */
+    html.m3-sidebar-collapsed .sidebar .m3-brand-header {
+        gap: 0;
+        padding-bottom: 10px;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-brand-text {
+        opacity: 0;
+        max-width: 0;
+        transform: translateX(-8px);
+        pointer-events: none;
+    }
+
+    /* Role Switcher: crossfade full segmented pill <-> compact 44x36 rail pill */
+    .sidebar .m3-desktop-sidebar-top .m3-segmented-switch {
+        max-height: 44px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 240ms cubic-bezier(0.2, 0, 0, 1),
+                    opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+                    margin 240ms cubic-bezier(0.2, 0, 0, 1),
+                    padding 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-desktop-sidebar-top .m3-segmented-switch {
+        max-height: 0;
+        opacity: 0;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border-width: 0 !important;
+        pointer-events: none;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-rail-role-btn {
+        height: 36px;
+        margin: 2px auto 10px auto;
+        border-color: var(--outline-variant);
+        opacity: 1;
+        pointer-events: auto;
+        transform: scale(1);
+    }
+
+    /* Section Headers smoothly collapse while keeping subtle group dividers intact */
+    html.m3-sidebar-collapsed .sidebar .menu-header {
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin: 0 !important;
+        pointer-events: none;
+    }
+    html.m3-sidebar-collapsed .sidebar .menu-group {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        margin-top: 0 !important;
+    }
+
+    /* Menu Items: Zero-Icon-Jump 48x42 M3 Rail Pill (icon center stays at x=38px) */
+    html.m3-sidebar-collapsed .sidebar .menu-item {
+        gap: 0;
+    }
+    html.m3-sidebar-collapsed .sidebar .menu-item .menu-label-text {
+        opacity: 0;
+        max-width: 0;
+        transform: translateX(-6px);
+        pointer-events: none;
+    }
+
+    /* Static text badges (e.g. ROOT) hide smoothly in rail mode */
+    .sidebar .menu-item .m3-static-badge {
+        max-width: 64px;
+        opacity: 1;
+        transition: opacity 150ms ease, max-width 220ms ease, padding 220ms ease;
+    }
+    html.m3-sidebar-collapsed .sidebar .menu-item .m3-static-badge {
+        opacity: 0;
+        max-width: 0;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden;
+    }
+
+    /* Live notification badges become crisp floating mini-badges on top-right of icon */
+    html.m3-sidebar-collapsed .sidebar .menu-item .badge:not(.m3-static-badge):not(.d-none) {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        margin: 0 !important;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px !important;
+        font-size: 0.6rem !important;
+        line-height: 16px;
+        display: inline-flex;
+        align-items: center;
         justify-content: center;
+        box-shadow: 0 0 0 2px var(--surface-container-low);
+        z-index: 2;
+    }
+
+    /* Sidebar Footer: Help card collapses into circular Telegram icon; lang switch centers */
+    .sidebar .m3-sidebar-footer {
+        transition: padding 260ms cubic-bezier(0.2, 0, 0, 1), gap 260ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .sidebar .m3-help-card {
+        max-height: 140px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 260ms cubic-bezier(0.2, 0, 0, 1),
+                    opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+                    padding 260ms cubic-bezier(0.2, 0, 0, 1),
+                    border-color 200ms ease;
+    }
+    .sidebar .m3-lang-footer {
+        max-width: 140px;
+        opacity: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        transition: max-width 240ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-sidebar-footer {
+        padding: 12px 8px 14px 8px !important;
+        gap: 8px;
+        align-items: center;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-help-card {
+        max-height: 0;
+        opacity: 0;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border-color: transparent !important;
+        pointer-events: none;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-rail-footer-btn {
+        height: 40px;
+        opacity: 1;
+        pointer-events: auto;
+        transform: scale(1);
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-lang-row {
+        padding: 0 !important;
+        justify-content: center !important;
+        width: 100%;
+    }
+    html.m3-sidebar-collapsed .sidebar .m3-lang-footer {
+        max-width: 0;
+        opacity: 0;
         padding: 0 !important;
     }
-    .app-container.sidebar-collapsed .sidebar .sidebar-header {
+    html.m3-sidebar-collapsed .sidebar .m3-lang-switch-btn {
         justify-content: center;
-        padding: 0.65rem 0;
+        min-width: 44px;
+        height: 30px;
+        padding: 0 8px !important;
     }
-    .app-container.sidebar-collapsed .main-content {
-        margin-left: 64px;
+}
+
+html[data-motion="reduced"] .sidebar,
+html[data-motion="reduced"] .main-content,
+html[data-motion="reduced"] .navbar,
+html[data-motion="reduced"] .m3-rail-tooltip,
+html[data-motion="reduced"] .sidebar * {
+    transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .main-content,
+    .navbar,
+    .m3-rail-tooltip,
+    .sidebar .menu-label-text,
+    .sidebar .m3-brand-text,
+    .sidebar .menu-header {
+        transition: none !important;
     }
 }
 
@@ -4433,7 +4748,7 @@ main > div:nth-of-type(2) > div:first-child h4,
         border-top-left-radius: 24px !important;
         border-top: 1px solid var(--outline-variant) !important;
         border-left: 1px solid var(--outline-variant) !important;
-        margin-left: var(--sidebar-width) !important;
+        margin-left: var(--sidebar-current-width) !important;
         position: relative;
         z-index: 10;
         box-shadow: -2px -2px 12px rgba(0, 0, 0, 0.02);

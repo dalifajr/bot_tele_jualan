@@ -609,4 +609,24 @@ class BackgroundTaskHubTest extends TestCase
             ->assertSee('data-m3-island="seller-finance-withdrawals"', false)
             ->assertSee('data-m3-island="seller-finance-held"', false);
     }
+
+    public function test_desktop_collapsible_sidebar_rail_markup_and_css_are_present(): void
+    {
+        $admin = $this->createUser('admin', 'railadm');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('id="desktopSidebarToggle"', false)
+            ->assertSee('id="m3RailRoleToggleBtn"', false)
+            ->assertSee('m3-rail-footer-btn', false)
+            ->assertSee('m3-sidebar-collapsed', false)
+            ->assertSee('m3-static-badge', false)
+            ->assertDontSee('cfcNavCollapseBtn', false);
+
+        $css = file_get_contents(public_path('css/app.css'));
+        $this->assertStringContainsString('--sidebar-rail-width: 76px;', $css);
+        $this->assertStringContainsString('--sidebar-current-width: var(--sidebar-rail-width);', $css);
+        $this->assertStringContainsString('.m3-rail-tooltip', $css);
+        $this->assertStringNotContainsString('.app-container.sidebar-collapsed .sidebar .menu-group:last-child', $css);
+    }
 }

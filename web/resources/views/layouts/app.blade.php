@@ -14,6 +14,9 @@
                 if (localStorage.getItem('jualan-motion') === 'reduced') {
                     document.documentElement.setAttribute('data-motion', 'reduced');
                 }
+                if (window.innerWidth >= 992 && (localStorage.getItem('jualan-sidebar-collapsed') === 'true' || localStorage.getItem('cfc_sidebar_collapsed') === '1')) {
+                    document.documentElement.classList.add('m3-sidebar-collapsed', 'm3-sidebar-no-anim');
+                }
                 if (!document.cookie.includes('jualan-theme=' + savedTheme)) {
                     document.cookie = "jualan-theme=" + savedTheme + ";path=/;max-age=31536000;SameSite=Lax";
                 }
@@ -1038,7 +1041,24 @@
 </style>
 @endif
 
-<nav class="navbar navbar-expand fixed-top px-3 px-md-4 pcc-platform-bar" style="z-index: 1030;">
+<nav class="navbar navbar-expand fixed-top px-3 px-md-4 pcc-platform-bar {{ $hideSidebar ? 'm3-navbar-full' : '' }}" style="z-index: 1030;">
+    @unless($hideSidebar)
+    {{-- Desktop Collapsible Sidebar Rail Toggle (Desktop >= 992px Only) --}}
+    <button type="button"
+            id="desktopSidebarToggle"
+            class="btn btn-link link-body-emphasis m3-icon-btn m3-sidebar-toggle-btn d-none d-lg-inline-flex me-2"
+            aria-controls="sidebar"
+            aria-expanded="true"
+            title="{{ __('Ciutkan sidebar (Ctrl+B)') }}"
+            aria-label="{{ __('Ciutkan atau perluas sidebar') }}">
+        <svg class="m3-sidebar-toggle-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3.5"></rect>
+            <line class="m3-sb-divider" x1="9" y1="4" x2="9" y2="20"></line>
+            <path class="m3-sb-chevron" d="M14.5 9.5L12 12l2.5 2.5"></path>
+        </svg>
+    </button>
+    @endunless
+
     {{-- Mobile Brand: Only visible on mobile (< 992px) because desktop has brand in sidebar drawer --}}
     <div class="d-flex align-items-center gap-2 d-lg-none">
         <a href="{{ route('dashboard') }}" class="navbar-brand d-flex align-items-center gap-2 m-0 text-decoration-none" style="font-size: 0.95rem;">
@@ -1247,7 +1267,7 @@
 <div class="app-container" id="m3AppContainer">
     <script data-cfasync="false" nonce="{{ $cspNonce ?? '' }}">
         try {
-            if (window.innerWidth >= 992 && (localStorage.getItem('jualan-sidebar-collapsed') === 'true' || localStorage.getItem('cfc_sidebar_collapsed') === '1')) {
+            if (document.documentElement.classList.contains('m3-sidebar-collapsed')) {
                 document.getElementById('m3AppContainer').classList.add('sidebar-collapsed');
             }
         } catch (e) {}
@@ -1292,8 +1312,8 @@
             @endif
         </div>
         {{-- Desktop Top Brand Header & Segmented Belanja/Admin Switcher (Figma M3 Style) --}}
-        <div class="d-none d-lg-block sticky-top" style="position: sticky; top: 0; z-index: 10; background: var(--surface-container-low); padding-bottom: 4px;">
-            <a href="{{ route('dashboard') }}" class="m3-brand-header">
+        <div class="m3-desktop-sidebar-top d-none d-lg-block sticky-top" style="position: sticky; top: 0; z-index: 10; background: var(--surface-container-low); padding-bottom: 4px;">
+            <a href="{{ route('dashboard') }}" class="m3-brand-header" data-rail-tooltip="{{ config('app.name', 'dzulfikrialifajri') }}">
                 @include('partials.brand-logo')
                 <div class="m3-brand-text">
                     <span class="m3-brand-title">{{ config('app.name', 'dzulfikrialifajri') }}</span>
@@ -1302,13 +1322,25 @@
             </a>
 
             @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'seller']))
-            <div class="m3-segmented-switch mb-3 mx-3 {{ $isManagementMode ? 'is-management' : '' }}">
-                <span class="m3-segmented-indicator" aria-hidden="true"></span>
-                <button type="button" class="m3-segmented-item tab-btn-belanja {{ !$isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('belanja')" title="{{ __('Mode Belanja') }}">
-                    {{ __('Belanja') }}
-                </button>
-                <button type="button" class="m3-segmented-item tab-btn-management {{ $isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('management')" title="{{ $isAdmin ? __('Panel Admin') : __('Panel Seller') }}">
-                    {{ $isAdmin ? __('Admin') : __('Seller') }}
+            <div class="m3-sidebar-role-wrap">
+                <div class="m3-segmented-switch mb-3 mx-3 {{ $isManagementMode ? 'is-management' : '' }}">
+                    <span class="m3-segmented-indicator" aria-hidden="true"></span>
+                    <button type="button" class="m3-segmented-item tab-btn-belanja {{ !$isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('belanja')" title="{{ __('Mode Belanja') }}">
+                        {{ __('Belanja') }}
+                    </button>
+                    <button type="button" class="m3-segmented-item tab-btn-management {{ $isManagementMode ? 'active' : '' }}" onclick="switchSidebarRoleTab('management')" title="{{ $isAdmin ? __('Panel Admin') : __('Panel Seller') }}">
+                        {{ $isAdmin ? __('Admin') : __('Seller') }}
+                    </button>
+                </div>
+                <button type="button"
+                        id="m3RailRoleToggleBtn"
+                        class="m3-rail-role-btn {{ $isManagementMode ? 'is-management' : '' }}"
+                        data-current-mode="{{ $isManagementMode ? 'management' : 'belanja' }}"
+                        data-role-label="{{ $isAdmin ? __('Admin') : __('Seller') }}"
+                        data-role-icon="{{ $isAdmin ? 'fa-shield-halved' : 'fa-briefcase' }}"
+                        data-rail-tooltip="{{ $isManagementMode ? __('Mode: :role (Klik ke Belanja)', ['role' => $isAdmin ? __('Admin') : __('Seller')]) : __('Mode: Belanja (Klik ke :role)', ['role' => $isAdmin ? __('Admin') : __('Seller')]) }}"
+                        aria-label="{{ __('Ganti Mode Navigasi') }}">
+                    <i class="fas {{ $isManagementMode ? ($isAdmin ? 'fa-shield-halved' : 'fa-briefcase') : 'fa-store' }}"></i>
                 </button>
             </div>
             @endif
@@ -1537,7 +1569,7 @@
                         <a href="{{ route('admin.remote-control.index') }}" class="menu-item {{ request()->routeIs('admin.remote-control*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-mobile-screen-button text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Remote Control HP') }}</span>
-                            <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.65rem;">ROOT</span>
+                            <span class="badge bg-danger rounded-pill ms-auto m3-static-badge" style="font-size: 0.65rem;">ROOT</span>
                         </a>
                     </div>
                 </div>
@@ -1704,16 +1736,26 @@
                 </a>
             </div>
 
+            <a href="https://t.me/{{ config('telegram.bot_username', 'dzulfikrialifajri_bot') }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="m3-rail-footer-btn d-none d-lg-inline-flex"
+               data-rail-tooltip="{{ __('Butuh bantuan? Chat Telegram') }}"
+               aria-label="{{ __('Butuh bantuan? Chat Telegram') }}">
+                <i class="fab fa-telegram"></i>
+            </a>
+
             @php
                 $currentLocale = App::getLocale();
             @endphp
-            <div class="d-flex align-items-center justify-content-between px-2 pt-2">
+            <div class="m3-lang-row d-flex align-items-center justify-content-between px-2 pt-2">
                 <div class="m3-lang-footer">
                     <span>{{ $currentLocale === 'id' ? 'Bahasa Indonesia' : 'English' }}</span>
                 </div>
                 <a href="{{ route('lang.switch', $currentLocale === 'id' ? 'en' : 'id') }}" 
-                   class="btn btn-xs btn-outline-secondary rounded-pill py-0.5 px-2 text-decoration-none d-flex align-items-center gap-1"
+                   class="m3-lang-switch-btn btn btn-xs btn-outline-secondary rounded-pill py-0.5 px-2 text-decoration-none d-flex align-items-center gap-1"
                    style="font-size: 0.72rem;"
+                   data-rail-tooltip="{{ $currentLocale === 'id' ? __('Switch to English') : __('Ubah ke Bahasa Indonesia') }}"
                    title="{{ $currentLocale === 'id' ? __('Switch to English') : __('Ubah ke Bahasa Indonesia') }}">
                     <i class="fas fa-globe"></i> <span>{{ $currentLocale === 'id' ? 'EN' : 'ID' }}</span>
                 </a>
@@ -1948,24 +1990,6 @@
             });
         });
     }
-
-    // Google Cloud Console Desktop Navigation Drawer Collapse & Global Search (Ctrl+/)
-    document.addEventListener('DOMContentLoaded', function () {
-        const appContainer = document.querySelector('.app-container');
-        const collapseBtn = document.getElementById('cfcNavCollapseBtn');
-
-        if (appContainer && localStorage.getItem('cfc_sidebar_collapsed') === '1') {
-            appContainer.classList.add('sidebar-collapsed');
-        }
-
-        if (collapseBtn && appContainer) {
-            collapseBtn.addEventListener('click', function () {
-                appContainer.classList.toggle('sidebar-collapsed');
-                const isCollapsed = appContainer.classList.contains('sidebar-collapsed');
-                localStorage.setItem('cfc_sidebar_collapsed', isCollapsed ? '1' : '0');
-            });
-        }
-    });
 </script>
 
 @stack('scripts')
@@ -2448,6 +2472,24 @@
             tabBelanjaBtns.forEach(b => b.classList.remove('active'));
             tabMgmtBtns.forEach(b => b.classList.add('active'));
             try { localStorage.setItem('sidebarRoleTab', 'management'); } catch(e) {}
+        }
+
+        const railRoleBtn = document.getElementById('m3RailRoleToggleBtn');
+        if (railRoleBtn) {
+            const roleLabel = railRoleBtn.dataset.roleLabel || 'Admin';
+            const roleIcon = railRoleBtn.dataset.roleIcon || 'fa-shield-halved';
+            railRoleBtn.dataset.currentMode = isBelanja ? 'belanja' : 'management';
+            railRoleBtn.classList.toggle('is-management', !isBelanja);
+            railRoleBtn.setAttribute(
+                'data-rail-tooltip',
+                isBelanja
+                    ? `Mode: {{ __('Belanja') }} ({{ __('Klik ke') }} ${roleLabel})`
+                    : `Mode: ${roleLabel} ({{ __('Klik ke') }} {{ __('Belanja') }})`
+            );
+            const iconEl = railRoleBtn.querySelector('i');
+            if (iconEl) {
+                iconEl.className = 'fas ' + (isBelanja ? 'fa-store' : roleIcon);
+            }
         }
     };
 </script>
