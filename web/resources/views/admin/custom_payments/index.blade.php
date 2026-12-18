@@ -59,7 +59,8 @@
     }
     @media (min-width: 1200px) {
         .cp-table-wrap {
-            overflow: visible;
+            overflow: visible !important;
+            overflow-x: visible !important;
         }
     }
     .cp-avatar-dot {
