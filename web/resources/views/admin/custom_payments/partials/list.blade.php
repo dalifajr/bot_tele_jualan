@@ -66,7 +66,7 @@
             </div>
         @else
             {{-- DESKTOP TABLE VIEW (>= 992px) --}}
-            <div class="table-responsive d-none d-lg-block">
+            <div class="table-responsive cp-table-wrap d-none d-lg-block">
                 <table class="table align-middle mb-0 cp-table">
                     <thead>
                         <tr>
@@ -179,16 +179,18 @@
                                             <i class="fas fa-qrcode"></i>
                                         </button>
 
-                                        <div class="dropdown">
+                                        <div class="dropdown d-inline-block">
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-secondary rounded-circle"
                                                     style="width: 32px; height: 32px; padding: 0;"
                                                     data-bs-toggle="dropdown"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
                                                     aria-expanded="false"
+                                                    aria-label="{{ __('Aksi lainnya') }}"
                                                     title="{{ __('Aksi lainnya') }}">
                                                 <i class="fas fa-ellipsis-vertical"></i>
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-4 p-1">
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border p-1" style="border-radius: 16px; min-width: 225px; z-index: 1060;">
                                                 <li>
                                                     <a class="dropdown-item rounded-3 small" href="{{ $inv->public_url }}" target="_blank" rel="noopener">
                                                         <i class="fas fa-arrow-up-right-from-square me-2 text-primary"></i>{{ __('Buka Halaman Bayar') }}
@@ -344,10 +346,12 @@
                                         class="btn btn-sm btn-outline-secondary rounded-pill px-3"
                                         style="min-height: 40px;"
                                         data-bs-toggle="dropdown"
-                                        aria-expanded="false">
+                                        data-bs-popper-config='{"strategy":"fixed"}'
+                                        aria-expanded="false"
+                                        aria-label="{{ __('Aksi lainnya') }}">
                                     <i class="fas fa-ellipsis-vertical"></i>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-4 p-1">
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border p-1" style="border-radius: 16px; min-width: 220px; z-index: 1060;">
                                     <li>
                                         <a class="dropdown-item rounded-3 small" href="{{ $inv->public_url }}" target="_blank" rel="noopener">
                                             <i class="fas fa-arrow-up-right-from-square me-2 text-primary"></i>{{ __('Buka Link') }}

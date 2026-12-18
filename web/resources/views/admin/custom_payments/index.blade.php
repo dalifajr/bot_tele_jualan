@@ -57,6 +57,11 @@
     .cp-table tbody tr:last-child td {
         border-bottom: none;
     }
+    @media (min-width: 1200px) {
+        .cp-table-wrap {
+            overflow: visible;
+        }
+    }
     .cp-avatar-dot {
         width: 34px;
         height: 34px;
