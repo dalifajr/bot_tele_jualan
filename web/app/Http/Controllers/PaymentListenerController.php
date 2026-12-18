@@ -393,11 +393,80 @@ class PaymentListenerController extends Controller
             }
         }
 
+        // =========================================================================
+        // 4. CEK TAGIHAN CUSTOM PAYMENT (QRIS ADMIN -> CUSTOMER / GUEST LINK)
+        // =========================================================================
+        if (\Illuminate\Support\Facades\Schema::hasTable('custom_payments')) {
+            /** @var \App\Services\CustomPaymentService $customPaymentService */
+            $customPaymentService = app(\App\Services\CustomPaymentService::class);
+            $customPaymentService->expireOverdueInvoices();
+
+            $customQuery = \App\Models\CustomPayment::with(['customer', 'creator'])
+                ->where('status', \App\Models\CustomPayment::STATUS_PENDING)
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                });
+
+            $customInvoice = null;
+            if (!empty($reference)) {
+                $candidate = (clone $customQuery)->where('invoice_ref', $reference)->first();
+                if ($candidate && (int) $candidate->total_pay === $amount) {
+                    $customInvoice = $candidate;
+                }
+            }
+
+            if (!$customInvoice) {
+                $candidates = (clone $customQuery)->where('total_pay', $amount)->get();
+                if ($candidates->count() === 1) {
+                    $customInvoice = $candidates->first();
+                } elseif ($candidates->count() > 1) {
+                    return response()->json([
+                        'status' => 'ambiguous',
+                        'message' => 'Nominal custom payment cocok ke beberapa tagihan aktif. Kirim reference invoice_ref.',
+                    ], 409);
+                }
+            }
+
+            if ($customInvoice) {
+                try {
+                    $confirmed = $customPaymentService->confirmPayment(
+                        $customInvoice->id,
+                        null,
+                        'ANDROID_LISTENER:' . $sourceApp,
+                        $rawText !== '' ? ('Mutasi: ' . substr($rawText, 0, 500)) : null,
+                        false
+                    );
+                } catch (\Throwable $e) {
+                    Log::error("[PaymentListener] Gagal mengonfirmasi custom payment {$customInvoice->invoice_ref}: " . $e->getMessage());
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => $e->getMessage(),
+                    ], 409);
+                }
+
+                $responsePayload = [
+                    'status' => 'paid',
+                    'matched_type' => 'custom_payment',
+                    'invoice_ref' => $confirmed->invoice_ref,
+                    'title' => $confirmed->title,
+                    'amount' => $amount,
+                    'base_amount' => (int) $confirmed->amount,
+                    'message' => 'Tagihan Custom Payment berhasil diverifikasi otomatis oleh Android Listener',
+                ];
+
+                if (!empty($idempotencyKey)) {
+                    Cache::put('listener_event_' . md5($idempotencyKey), $responsePayload, now()->addDays(7));
+                }
+
+                return response()->json($responsePayload);
+            }
+        }
+
         // Tidak ada kecocokan
         return response()->json([
             'status' => 'not_found',
             'amount' => $amount,
-            'message' => 'Tidak ditemukan transaksi rekber, pesanan toko, maupun top-up dompet pending dengan nominal ini.',
+            'message' => 'Tidak ditemukan transaksi rekber, pesanan toko, top-up dompet, maupun custom payment pending dengan nominal ini.',
         ], 404);
     }
 }

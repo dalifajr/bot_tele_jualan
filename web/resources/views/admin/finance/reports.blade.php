@@ -168,6 +168,10 @@
                                     <td class="text-end fw-semibold text-info">{{ $fmtRp($pnl['escrow_fee_revenue']) }}</td>
                                 </tr>
                                 <tr>
+                                    <td>{{ __('Pendapatan Tagihan Kustom (Custom Payment)') }} ({{ $pnl['custom_payment_count'] ?? 0 }})</td>
+                                    <td class="text-end fw-semibold text-primary">{{ $fmtRp($pnl['custom_payment_revenue'] ?? 0) }}</td>
+                                </tr>
+                                <tr>
                                     <td>{{ __('Pendapatan Kode Unik Pembayaran') }}</td>
                                     <td class="text-end fw-semibold">{{ $fmtRp($pnl['unique_code_revenue']) }}</td>
                                 </tr>

@@ -378,7 +378,7 @@
                 if (p.indexOf('/cart') === 0 || p.indexOf('/checkout') === 0 || p.indexOf('/orders') === 0 || p.indexOf('/admin/orders') === 0 || p.indexOf('/seller/orders') === 0) return 3;
                 if (p.indexOf('/my-vpn') === 0 || p.indexOf('/vpn') === 0 || p.indexOf('/admin/vpn') === 0) return 4;
                 if (p.indexOf('/chat') === 0 || p.indexOf('/complaints') === 0 || p.indexOf('/admin/complaints') === 0 || p.indexOf('/seller/complaints') === 0 || p.indexOf('/admin/broadcast') === 0) return 5;
-                if (p.indexOf('/wallet') === 0 || p.indexOf('/admin/wallet') === 0 || p.indexOf('/admin/payouts') === 0 || p.indexOf('/seller/finance') === 0 || p.indexOf('/admin/finance') === 0 || p.indexOf('/admin/coupons') === 0 || p.indexOf('/admin/promos') === 0 || p.indexOf('/escrow') === 0 || p.indexOf('/admin/escrow') === 0) return 6;
+                if (p.indexOf('/wallet') === 0 || p.indexOf('/bills') === 0 || p.indexOf('/pay') === 0 || p.indexOf('/admin/wallet') === 0 || p.indexOf('/admin/custom-payments') === 0 || p.indexOf('/admin/payouts') === 0 || p.indexOf('/seller/finance') === 0 || p.indexOf('/admin/finance') === 0 || p.indexOf('/admin/coupons') === 0 || p.indexOf('/admin/promos') === 0 || p.indexOf('/escrow') === 0 || p.indexOf('/admin/escrow') === 0) return 6;
                 if (p.indexOf('/admin/users') === 0 || p.indexOf('/admin/sellers') === 0 || p.indexOf('/admin/remote') === 0 || p.indexOf('/admin/settings') === 0 || p.indexOf('/profile') === 0 || p.indexOf('/account') === 0 || p.indexOf('/security') === 0 || p.indexOf('/login') === 0 || p.indexOf('/two-factor') === 0) return 7;
                 return -1;
             }
@@ -1021,6 +1021,8 @@
     $pendingPayoutsCount = $pendingPayoutsCount ?? 0;
     $pendingLoginsCount = $pendingLoginsCount ?? 0;
     $customerLoginBadgeCount = $customerLoginBadgeCount ?? 0;
+    $customerPendingBillsCount = $customerPendingBillsCount ?? 0;
+    $adminPendingCustomPaymentsCount = $adminPendingCustomPaymentsCount ?? 0;
     $canAccess2fa = $canAccess2fa ?? false;
 @endphp
 
@@ -1417,6 +1419,11 @@
                             <div class="menu-icon-box"><i class="fas fa-wallet text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Dompet Saldo') }}</span>
                         </a>
+                        <a href="{{ route('custom-payments.customer.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('tagihan saya') }}" @endguest class="menu-item {{ request()->routeIs('custom-payments.customer.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-file-invoice-dollar text-warning"></i></div>
+                            <span class="menu-label-text">{{ __('Tagihan Saya') }}</span>
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $customerPendingBillsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="customerPendingBillsCount" style="font-size: 0.7rem;" @if($customerPendingBillsCount <= 0) hidden @endif>{{ $customerPendingBillsCount }}</span>
+                        </a>
                         <a href="{{ route('vpn.my-accounts') }}" @guest data-guest-modal="true" data-feature-name="{{ __('akun vpn saya') }}" @endguest class="menu-item {{ request()->routeIs('vpn.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-network-wired text-info"></i></div>
                             <span class="menu-label-text">{{ __('Akun VPN Saya') }}</span>
@@ -1538,6 +1545,11 @@
                         <a href="{{ route('admin.wallet.index') }}" class="menu-item {{ request()->routeIs('admin.wallet.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-coins text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Top-Up Dompet') }}</span>
+                        </a>
+                        <a href="{{ route('admin.custom-payments.index') }}" class="menu-item {{ request()->routeIs('admin.custom-payments.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-money-check-dollar text-warning"></i></div>
+                            <span class="menu-label-text">{{ __('Custom Payment') }}</span>
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $adminPendingCustomPaymentsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminPendingCustomPaymentsCount" style="font-size: 0.7rem;" @if($adminPendingCustomPaymentsCount <= 0) hidden @endif>{{ $adminPendingCustomPaymentsCount }}</span>
                         </a>
                         <a href="{{ route('admin.finance.reports') }}" class="menu-item {{ request()->routeIs('admin.finance.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-file-invoice-dollar text-success"></i></div>

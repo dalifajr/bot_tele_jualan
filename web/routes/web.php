@@ -77,6 +77,15 @@ Route::get('/downloads/{filename}', function ($filename) {
     abort(404, "File {$filename} belum tersedia di server.");
 })->name('public.downloads');
 
+// Public Custom Payment Invoice (Guest & Member QRIS Payment Link)
+Route::get('/pay/{token}', [\App\Http\Controllers\CustomPaymentPublicController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{24,64}')
+    ->name('custom-payments.public.show');
+Route::get('/pay/{token}/status', [\App\Http\Controllers\CustomPaymentPublicController::class, 'status'])
+    ->where('token', '[A-Za-z0-9]{24,64}')
+    ->middleware('throttle:60,1')
+    ->name('custom-payments.public.status');
+
 /*
 |--------------------------------------------------------------------------
 | Auth Routes
@@ -217,6 +226,9 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
     Route::post('/wallet/topup', [\App\Http\Controllers\WalletController::class, 'createTopup'])->name('wallet.topup.store')->middleware('throttle:10,1');
     Route::get('/wallet/topup/{id}/status', [\App\Http\Controllers\WalletController::class, 'topupStatus'])->name('wallet.topup.status');
     Route::post('/wallet/topup/{id}/cancel', [\App\Http\Controllers\WalletController::class, 'cancelTopup'])->name('wallet.topup.cancel');
+
+    // Customer Linked Custom Payment Bills ("Tagihan Saya")
+    Route::get('/bills', [\App\Http\Controllers\CustomPaymentPublicController::class, 'customerIndex'])->name('custom-payments.customer.index');
 
     // M3 Background Task Hub (Non-blocking progress ledger for long-running operations)
     Route::prefix('tasks')->name('tasks.')->group(function () {
@@ -465,6 +477,18 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         Route::post('/wallet/manual-credit', [\App\Http\Controllers\WalletController::class, 'adminManualCredit'])->name('wallet.manual-credit');
         Route::post('/wallet/topup/{id}/confirm', [\App\Http\Controllers\WalletController::class, 'adminConfirmTopup'])->name('wallet.topup.confirm');
         Route::post('/wallet/topup/{id}/reject', [\App\Http\Controllers\WalletController::class, 'adminRejectTopup'])->name('wallet.topup.reject');
+
+        // Admin Custom Payment Invoices (QRIS + Android Webhook Listener)
+        Route::prefix('custom-payments')->name('custom-payments.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'index'])->name('index');
+            Route::get('/customers', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'searchCustomers'])->name('customers');
+            Route::post('/', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'store'])->name('store');
+            Route::get('/{id}/detail', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'showJson'])->whereNumber('id')->name('detail');
+            Route::post('/{id}/confirm', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'confirm'])->whereNumber('id')->name('confirm');
+            Route::post('/{id}/extend', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'extend'])->whereNumber('id')->name('extend');
+            Route::post('/{id}/cancel', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'cancel'])->whereNumber('id')->name('cancel');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\CustomPaymentController::class, 'destroy'])->whereNumber('id')->name('destroy');
+        });
 
         // Financial Reports & Profit/Loss (P&L)
         Route::get('/finance/reports', [\App\Http\Controllers\Admin\FinancialReportController::class, 'index'])->name('finance.reports');

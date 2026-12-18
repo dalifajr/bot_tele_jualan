@@ -1065,6 +1065,131 @@ class TelegramService
     }
 
     /**
+     * Send Custom Payment invoice (with dynamic QRIS photo when available) to linked customer Telegram bot.
+     */
+    public static function notifyCustomerCustomPaymentCreated(\App\Models\CustomPayment $invoice, ?string $dynamicQris): bool
+    {
+        $botToken = config('services.telegram.bot_token');
+        if (empty($botToken)) {
+            return false;
+        }
+
+        $invoice->loadMissing('customer');
+        $user = $invoice->customer;
+        if (!$user || empty($user->telegram_id)) {
+            return false;
+        }
+
+        $amountFmt = number_format((int) $invoice->amount, 0, ',', '.');
+        $totalFmt = number_format((int) $invoice->total_pay, 0, ',', '.');
+        $uniqueCode = (int) ($invoice->unique_code ?? 0);
+        $expiresAt = $invoice->expires_at ? ($invoice->expires_at->format('d M Y, H:i') . ' WIB') : 'Tanpa Batas Waktu';
+        $payUrl = self::resolveBaseDomain() . '/pay/' . $invoice->public_token;
+
+        $text = "🧾 <b>Tagihan Pembayaran Baru (QRIS)</b>\n\n"
+            . "No. Invoice: <code>{$invoice->invoice_ref}</code>\n"
+            . "Judul: <b>" . e($invoice->title) . "</b>\n"
+            . "Nominal Pokok: Rp {$amountFmt}\n";
+
+        if ($uniqueCode > 0) {
+            $text .= "Kode Unik: <code>+{$uniqueCode}</code>\n";
+        }
+
+        $text .= "Total Bayar Tepat: <b>Rp {$totalFmt}</b>\n"
+            . "Batas Pembayaran: {$expiresAt}\n";
+
+        if (!empty($invoice->notes)) {
+            $text .= "Catatan: <i>" . e(\Illuminate\Support\Str::limit(trim((string) $invoice->notes), 260)) . "</i>\n";
+        }
+
+        $text .= "\n";
+
+        $payBtn = str_starts_with($payUrl, 'https://')
+            ? ['text' => '💳 Buka Halaman Tagihan', 'web_app' => ['url' => $payUrl]]
+            : ['text' => '💳 Buka Halaman Tagihan', 'url' => $payUrl];
+
+        $replyMarkup = [
+            'inline_keyboard' => [
+                [$payBtn],
+            ],
+        ];
+
+        if (!empty($dynamicQris)) {
+            $text .= "👇 <b>Scan QRIS di atas dengan nominal tepat Rp {$totalFmt}</b>.\n"
+                . "<i>Status tagihan akan otomatis berubah menjadi LUNAS setelah pembayaran terdeteksi.</i>";
+            $qrImageUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=' . urlencode($dynamicQris);
+
+            try {
+                $response = Http::timeout(10)->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
+                    'chat_id' => (string) $user->telegram_id,
+                    'photo' => $qrImageUrl,
+                    'caption' => $text,
+                    'parse_mode' => 'HTML',
+                    'reply_markup' => json_encode($replyMarkup),
+                ]);
+
+                if ($response->successful()) {
+                    return true;
+                }
+                Log::warning("Telegram custom payment QRIS photo failed for chat {$user->telegram_id}: " . $response->body());
+            } catch (\Throwable $e) {
+                Log::warning("Telegram custom payment QRIS photo error for chat {$user->telegram_id}: " . $e->getMessage());
+            }
+        }
+
+        $text .= "<i>Silakan buka halaman tagihan untuk menyelesaikan pembayaran QRIS.</i>";
+        return self::sendMessage($user->telegram_id, $text, $replyMarkup);
+    }
+
+    /**
+     * Send Telegram confirmation when a Custom Payment invoice is paid (to linked customer and admin chat).
+     */
+    public static function notifyCustomPaymentPaid(\App\Models\CustomPayment $invoice): void
+    {
+        $botToken = config('services.telegram.bot_token');
+        if (empty($botToken)) {
+            return;
+        }
+
+        $invoice->loadMissing('customer');
+        $totalFmt = number_format((int) $invoice->total_pay, 0, ',', '.');
+        $payUrl = self::resolveBaseDomain() . '/pay/' . $invoice->public_token;
+
+        // 1. Customer notification
+        if ($invoice->customer && !empty($invoice->customer->telegram_id)) {
+            $btn = str_starts_with($payUrl, 'https://')
+                ? ['text' => '🧾 Lihat Struk Lunas', 'web_app' => ['url' => $payUrl]]
+                : ['text' => '🧾 Lihat Struk Lunas', 'url' => $payUrl];
+
+            $customerText = "✅ <b>Pembayaran Tagihan Berhasil!</b>\n\n"
+                . "No. Invoice: <code>{$invoice->invoice_ref}</code>\n"
+                . "Judul: <b>" . e($invoice->title) . "</b>\n"
+                . "Total Dibayar: <b>Rp {$totalFmt}</b>\n"
+                . "Metode: " . e($invoice->verified_source_label) . "\n\n"
+                . "<i>Terima kasih! Pembayaran Anda telah diverifikasi.</i>";
+
+            self::sendMessage($invoice->customer->telegram_id, $customerText, [
+                'inline_keyboard' => [[$btn]],
+            ]);
+        }
+
+        // 2. Admin alert (if admin_chat_id configured)
+        $adminChatId = BotSetting::where('key', 'admin_chat_id')->value('value')
+            ?? config('services.telegram.admin_chat_id');
+
+        if (!empty($adminChatId) && (string) $adminChatId !== (string) ($invoice->customer?->telegram_id ?? '')) {
+            $adminText = "💰 <b>Custom Payment Lunas!</b>\n\n"
+                . "No. Invoice: <code>{$invoice->invoice_ref}</code>\n"
+                . "Judul: <b>" . e($invoice->title) . "</b>\n"
+                . "Penerima: " . e($invoice->display_recipient) . "\n"
+                . "Total Masuk: <b>Rp {$totalFmt}</b>\n"
+                . "Verifikasi: " . e($invoice->verified_source_label);
+
+            self::sendMessage($adminChatId, $adminText);
+        }
+    }
+
+    /**
      * Send an HTML Telegram message (with optional inline keyboard reply_markup).
      */
     public static function sendMessage(string|int $chatId, string $text, ?array $replyMarkup = null): bool

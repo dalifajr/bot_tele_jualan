@@ -5,12 +5,14 @@ namespace App\Http\View\Composers;
 use App\Models\BotSetting;
 use App\Models\ChatMessage;
 use App\Models\ComplaintCase;
+use App\Models\CustomPayment;
 use App\Models\LoginLog;
 use App\Models\Order;
 use App\Models\TelegramLoginToken;
 use App\Models\WithdrawalRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class NavigationBadgeComposer
@@ -38,6 +40,8 @@ class NavigationBadgeComposer
             'pendingPayoutsCount' => 0,
             'pendingLoginsCount' => 0,
             'customerLoginBadgeCount' => 0,
+            'customerPendingBillsCount' => 0,
+            'adminPendingCustomPaymentsCount' => 0,
             'canAccess2fa' => false,
         ];
 
@@ -75,13 +79,31 @@ class NavigationBadgeComposer
                 'pendingPayoutsCount' => 0,
                 'pendingLoginsCount' => 0,
                 'customerLoginBadgeCount' => 0,
+                'customerPendingBillsCount' => 0,
+                'adminPendingCustomPaymentsCount' => 0,
             ];
+
+            if (Schema::hasTable('custom_payments')) {
+                $badges['customerPendingBillsCount'] = CustomPayment::where('customer_id', $auth->id)
+                    ->where('status', CustomPayment::STATUS_PENDING)
+                    ->where(function ($q) {
+                        $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                    })
+                    ->count();
+            }
 
             if ($auth->role === 'admin') {
                 $badges['adminComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])->count();
                 $badges['adminOrdersCount'] = Order::whereIn('status', ['pending_payment', 'paid'])->count();
                 $badges['pendingPayoutsCount'] = WithdrawalRequest::where('status', 'pending')->count();
                 $badges['pendingLoginsCount'] = TelegramLoginToken::where('status', 'pending')->count();
+                if (Schema::hasTable('custom_payments')) {
+                    $badges['adminPendingCustomPaymentsCount'] = CustomPayment::where('status', CustomPayment::STATUS_PENDING)
+                        ->where(function ($q) {
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->count();
+                }
             } elseif ($auth->role === 'seller') {
                 $badges['sellerComplaintsCount'] = ComplaintCase::whereIn('status', ['new', 'review', 'refund_requested'])
                     ->where(function ($q) use ($auth) {

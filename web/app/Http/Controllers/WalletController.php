@@ -112,7 +112,7 @@ class WalletController extends Controller
 
         $amount = (int) $request->input('amount');
 
-        // Allocate a collision-free unique code across active Orders, Escrows, and WalletTopups
+        // Allocate a collision-free unique code across active Orders, Escrows, WalletTopups, and CustomPayments
         $busyAmounts = collect()
             ->merge(
                 WalletTopup::where('status', 'pending')
@@ -125,6 +125,13 @@ class WalletController extends Controller
                     EscrowTransaction::STATUS_WAITING_DEPOSIT,
                     EscrowTransaction::STATUS_DEPOSIT_SUBMITTED,
                 ])->pluck('total_buyer_pay')
+            )
+            ->merge(
+                \Illuminate\Support\Facades\Schema::hasTable('custom_payments')
+                    ? \App\Models\CustomPayment::where('status', \App\Models\CustomPayment::STATUS_PENDING)
+                        ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                        ->pluck('total_pay')
+                    : collect()
             )
             ->map(fn ($v) => (int) $v)
             ->flip();

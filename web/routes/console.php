@@ -16,3 +16,6 @@ Schedule::command('vpn:sync-status')->everyMinute()->withoutOverlapping();
 Schedule::command('vpn:sync-traffic')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('vpn:notify-expiring')->hourly()->withoutOverlapping();
 Schedule::command('vpn:enforce-expiry-grace')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::call(function () {
+    app(\App\Services\CustomPaymentService::class)->expireOverdueInvoices();
+})->name('custom-payments:expire-overdue')->everyFiveMinutes()->withoutOverlapping();

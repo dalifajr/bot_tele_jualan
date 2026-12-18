@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CustomPayment;
 use App\Models\EscrowTransaction;
 use App\Models\HeldFund;
 use App\Models\Order;
@@ -12,6 +13,7 @@ use App\Models\WalletTransaction;
 use App\Models\WithdrawalRequest;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class FinancialReportService
 {
@@ -319,8 +321,36 @@ class FinancialReportService
         $payoutPendingTotal = (int) WithdrawalRequest::where('status', 'pending')->sum('amount');
         $payoutPendingCount = WithdrawalRequest::where('status', 'pending')->count();
 
+        // 4b. Paid Custom Payments within period
+        $paidCustomPayments = collect();
+        $customPaymentRevenue = 0;
+        $customPaymentUniqueRevenue = 0;
+        if (Schema::hasTable('custom_payments')) {
+            $paidCustomPayments = CustomPayment::with('customer')
+                ->where('status', CustomPayment::STATUS_PAID)
+                ->where(function ($q) use ($start, $end) {
+                    $q->whereBetween('paid_at', [$start, $end])
+                      ->orWhere(function ($q2) use ($start, $end) {
+                          $q2->whereNull('paid_at')->whereBetween('created_at', [$start, $end]);
+                      });
+                })
+                ->orderByDesc('id')
+                ->get();
+
+            $customPaymentRevenue = (int) $paidCustomPayments->sum('amount');
+            $customPaymentUniqueRevenue = (int) $paidCustomPayments->sum('unique_code');
+            $uniqueCodeRevenue += $customPaymentUniqueRevenue;
+
+            foreach ($paidCustomPayments as $cp) {
+                $dKey = ($cp->paid_at ?? $cp->created_at ?? now())->format('Y-m-d');
+                if (isset($dailyMap[$dKey])) {
+                    $dailyMap[$dKey]['platform_revenue'] += (int) $cp->total_pay;
+                }
+            }
+        }
+
         // 5. Net Platform Revenue (Operating Profit before off-platform VPS costs)
-        $grossPlatformIncome = $adminProductRevenue + $platformSellerCommission + $escrowFeeRevenue + $uniqueCodeRevenue;
+        $grossPlatformIncome = $adminProductRevenue + $platformSellerCommission + $escrowFeeRevenue + $customPaymentRevenue + $uniqueCodeRevenue;
         $netPlatformRevenue = $grossPlatformIncome - $walletRefundTotal;
         $ordersDeliveredCount = $deliveredOrders->count();
         $avgOrderValue = $ordersDeliveredCount > 0 ? (int) round($grossGmv / $ordersDeliveredCount) : 0;
@@ -450,6 +480,21 @@ class FinancialReportService
             ]);
         }
 
+        foreach ($paidCustomPayments->take(25) as $cp) {
+            $ledger->push([
+                'date' => $cp->paid_at ?? $cp->created_at,
+                'type' => 'custom_payment',
+                'type_label' => __('Custom Payment'),
+                'badge' => 'primary',
+                'direction' => 'in',
+                'reference' => $cp->invoice_ref,
+                'party' => $cp->display_recipient,
+                'detail' => $cp->title,
+                'amount' => (int) $cp->total_pay,
+                'source' => $cp->verified_source ?: 'QRIS',
+            ]);
+        }
+
         $ledger = $ledger->sortByDesc(fn ($row) => optional($row['date'])->timestamp ?? 0)->values();
 
         return [
@@ -462,6 +507,8 @@ class FinancialReportService
                 'platform_seller_commission' => $platformSellerCommission,
                 'seller_net_earnings' => $sellerNetEarnings,
                 'escrow_fee_revenue' => $escrowFeeRevenue,
+                'custom_payment_revenue' => $customPaymentRevenue,
+                'custom_payment_count' => $paidCustomPayments->count(),
                 'unique_code_revenue' => $uniqueCodeRevenue,
                 'gross_platform_income' => $grossPlatformIncome,
                 'wallet_refund_total' => $walletRefundTotal,

@@ -332,8 +332,18 @@ class CheckoutController extends Controller
 
             $isFree = ($subtotal - $discount) <= 0;
             $payWithWallet = !$isFree && $request->input('payment_method') === 'wallet';
-            $uniqueCode = ($isFree || $payWithWallet) ? 0 : rand(1, 200);
-            $totalAmount = max(0, $subtotal - $discount) + $uniqueCode;
+            $basePayAmount = max(0, $subtotal - $discount);
+            if ($isFree || $payWithWallet) {
+                $uniqueCode = 0;
+            } else {
+                try {
+                    $uniqueCode = app(\App\Services\CustomPaymentService::class)
+                        ->allocateUniqueCode((int) $basePayAmount, true, null, 1, 200);
+                } catch (\Throwable $e) {
+                    $uniqueCode = rand(1, 200);
+                }
+            }
+            $totalAmount = $basePayAmount + $uniqueCode;
 
             // Generate Order Ref ORD + YYMMDDHHMMSS + 5 chars random hex
             $timestamp = now()->format('ymdHis');

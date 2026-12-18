@@ -71,6 +71,7 @@
         <tr><td>Penjualan Produk Toko Utama (Admin)</td><td class="text-right">{{ $fmtRp($pnl['admin_product_revenue']) }}</td></tr>
         <tr><td>Komisi Platform dari Penjualan Mitra Seller</td><td class="text-right">{{ $fmtRp($pnl['platform_seller_commission']) }}</td></tr>
         <tr><td>Pendapatan Fee Rekber (Escrow) Selesai ({{ $cf['escrow_completed_count'] }} transaksi)</td><td class="text-right">{{ $fmtRp($pnl['escrow_fee_revenue']) }}</td></tr>
+        <tr><td>Pendapatan Tagihan Kustom / Custom Payment ({{ $pnl['custom_payment_count'] ?? 0 }} transaksi)</td><td class="text-right">{{ $fmtRp($pnl['custom_payment_revenue'] ?? 0) }}</td></tr>
         <tr><td>Pendapatan Kode Unik Pembayaran</td><td class="text-right">{{ $fmtRp($pnl['unique_code_revenue']) }}</td></tr>
         <tr><td>Beban Refund / Garansi Dompet</td><td class="text-right danger">{{ $fmtRp(-$pnl['wallet_refund_total']) }}</td></tr>
         <tr class="highlight"><td>ESTIMASI LABA BERSIH PLATFORM (NET REVENUE)</td><td class="text-right">{{ $fmtRp($pnl['net_platform_revenue']) }}</td></tr>

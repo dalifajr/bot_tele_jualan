@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CustomPayment;
 use App\Models\EscrowTransaction;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class QuickSearchController extends Controller
 {
@@ -27,6 +29,7 @@ class QuickSearchController extends Controller
             ['title' => __('Dashboard'), 'subtitle' => __('Ringkasan utama akun'), 'url' => route('dashboard'), 'icon' => 'fas fa-home'],
             ['title' => __('Katalog Produk'), 'subtitle' => __('Jelajahi produk digital'), 'url' => route('catalog.index'), 'icon' => 'fas fa-store'],
             ['title' => __('Dompet Saldo'), 'subtitle' => __('Top-up saldo & checkout 1-klik'), 'url' => route('wallet.index'), 'icon' => 'fas fa-wallet'],
+            ['title' => __('Tagihan Saya'), 'subtitle' => __('Bayar tagihan kustom QRIS dari admin'), 'url' => route('custom-payments.customer.index'), 'icon' => 'fas fa-file-invoice-dollar'],
             ['title' => __('Favorit & Alert Stok'), 'subtitle' => __('Wishlist produk & pengingat restok'), 'url' => route('wishlist.index'), 'icon' => 'fas fa-heart'],
             ['title' => __('Pusat Garansi & Lisensi'), 'subtitle' => __('Pantau masa aktif garansi produk'), 'url' => route('warranties.index'), 'icon' => 'fas fa-shield-check'],
             ['title' => __('Pesanan Saya'), 'subtitle' => __('Riwayat transaksi belanja'), 'url' => route('orders.index'), 'icon' => 'fas fa-receipt'],
@@ -39,6 +42,7 @@ class QuickSearchController extends Controller
                 ['title' => __('Dashboard Admin'), 'subtitle' => __('Analitik & ringkasan toko'), 'url' => route('admin.dashboard'), 'icon' => 'fas fa-chart-line'],
                 ['title' => __('Kelola Pesanan (Admin)'), 'subtitle' => __('Konfirmasi pembayaran & pengiriman'), 'url' => route('admin.orders.index'), 'icon' => 'fas fa-cart-shopping'],
                 ['title' => __('Top-Up Dompet Pelanggan'), 'subtitle' => __('Konfirmasi deposit saldo pembeli'), 'url' => route('admin.wallet.index'), 'icon' => 'fas fa-coins'],
+                ['title' => __('Custom Payment (Tagihan Kustom)'), 'subtitle' => __('Buat tagihan QRIS ke customer atau link publik'), 'url' => route('admin.custom-payments.index'), 'icon' => 'fas fa-money-check-dollar'],
                 ['title' => __('Kelola Pelanggan'), 'subtitle' => __('Daftar akun & kontrol pengguna'), 'url' => route('admin.users.index'), 'icon' => 'fas fa-users'],
                 ['title' => __('Keamanan & Peta Login'), 'subtitle' => __('Peta sebaran lokasi, analitik & riwayat login'), 'url' => route('admin.logins.index', ['tab' => 'peta']), 'icon' => 'fas fa-map-location-dot'],
                 ['title' => __('Firewall & Aturan Blokir'), 'subtitle' => __('Blokir IP, subnet CIDR & ID Telegram'), 'url' => route('admin.security.firewall', ['tab' => 'firewall']), 'icon' => 'fas fa-shield-virus'],
@@ -192,6 +196,37 @@ class QuickSearchController extends Controller
                             'subtitle' => strtoupper((string) $e->status) . ' · Rp ' . number_format((int) $e->amount, 0, ',', '.'),
                             'url' => $url,
                             'icon' => 'fas fa-handshake',
+                        ];
+                    })->values()->all(),
+                ];
+            }
+        }
+
+        // 4b. Pencarian Tagihan Kustom (Custom Payment)
+        if (Schema::hasTable('custom_payments')) {
+            $cpQuery = CustomPayment::where(function ($sub) use ($q) {
+                $sub->where('invoice_ref', 'like', "%{$q}%")
+                    ->orWhere('title', 'like', "%{$q}%")
+                    ->orWhere('recipient_name', 'like', "%{$q}%");
+            });
+
+            if ($user->role !== 'admin') {
+                $cpQuery->where('customer_id', $user->id);
+            }
+
+            $customInvoices = $cpQuery->orderByDesc('id')->limit(4)->get(['invoice_ref', 'public_token', 'title', 'status', 'total_pay']);
+            if ($customInvoices->isNotEmpty()) {
+                $groups[] = [
+                    'label' => __('Custom Payment'),
+                    'items' => $customInvoices->map(function ($inv) use ($user) {
+                        $url = $user->role === 'admin'
+                            ? route('admin.custom-payments.index', ['q' => $inv->invoice_ref])
+                            : route('custom-payments.public.show', $inv->public_token);
+                        return [
+                            'title' => $inv->invoice_ref . ' — ' . $inv->title,
+                            'subtitle' => strtoupper((string) $inv->status) . ' · Rp ' . number_format((int) $inv->total_pay, 0, ',', '.'),
+                            'url' => $url,
+                            'icon' => 'fas fa-money-check-dollar',
                         ];
                     })->values()->all(),
                 ];
