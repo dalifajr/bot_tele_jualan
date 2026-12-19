@@ -95,18 +95,16 @@
         background: rgba(56, 189, 248, 0.1);
     }
     .device-card-item {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        background: var(--surface-container-low, #f8fafc);
+        border: 1px solid var(--outline-variant, #e2e8f0);
+        border-radius: 14px;
         padding: 12px 16px;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background-color 0.2s, border-color 0.2s;
     }
     .device-card-item:hover, .device-card-item.active {
-        background: #eff6ff;
-        border-color: #3b82f6;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.12);
+        background: var(--primary-container, #eff6ff);
+        border-color: var(--primary, #3b82f6);
     }
     .web-terminal-box {
         background: #0f172a;
@@ -186,8 +184,8 @@
 
     <!-- Alert Status Layanan VPS (Deferred Async Hydration) -->
     @php $rcDeferred = (bool) ($serviceStatus['deferred'] ?? false); @endphp
-    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-        <div id="rcServiceBannerBody" class="card-body p-3 bg-light border-start border-4 {{ $rcDeferred ? 'border-primary' : (($serviceStatus['is_running'] ?? false) ? 'border-success' : 'border-warning') }}">
+    <div class="card border rounded-4 mb-4 overflow-hidden">
+        <div id="rcServiceBannerBody" class="card-body p-3 bg-body-tertiary border-start border-4 {{ $rcDeferred ? 'border-primary' : (($serviceStatus['is_running'] ?? false) ? 'border-success' : 'border-warning') }}">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-3">
                     <div id="rcServiceBannerIconWrap" class="rounded-circle d-flex align-items-center justify-content-center p-2 {{ $rcDeferred ? 'bg-primary-subtle text-primary' : (($serviceStatus['is_running'] ?? false) ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning') }}" style="width: 44px; height: 44px;">
@@ -339,7 +337,7 @@
                     <!-- Shell Input -->
                     <div class="input-group">
                         <span class="input-group-text bg-dark text-success font-monospace border-secondary">#</span>
-                        <input type="text" id="shellInput" class="form-control font-monospace text-dark" placeholder="{{ __('Masukkan perintah shell (misal: pm list packages, dumpsys battery)...') }}">
+                        <input type="text" id="shellInput" class="form-control font-monospace text-body" placeholder="{{ __('Masukkan perintah shell (misal: pm list packages, dumpsys battery)...') }}">
                         <button id="btnSendShell" class="btn btn-primary px-3"><i class="fas fa-paper-plane"></i></button>
                     </div>
                 </div>
@@ -349,10 +347,11 @@
 </div>
 
 {{-- MODAL 1: PENGATURAN PASSWORD & AUTH TOKEN --}}
-<div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0 pt-4 px-4">
+        <div class="modal-content">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
+            <div class="modal-header border-0 pb-0 pt-3 px-4">
                 <h5 class="modal-title fw-bold" id="settingsModalLabel">
                     <i class="fas fa-key text-primary me-2"></i>{{ __('Konfigurasi Autentikasi Remote Control') }}
                 </h5>
@@ -362,34 +361,34 @@
                 @csrf
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark">{{ __('Device Auth Token (Token HP Target)') }}</label>
+                        <label class="form-label fw-semibold small text-body">{{ __('Device Auth Token (Token HP Target)') }}</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fas fa-shield-alt text-muted"></i></span>
+                            <span class="input-group-text bg-body-tertiary"><i class="fas fa-shield-alt text-muted"></i></span>
                             <input type="text" name="device_auth_token" class="form-control font-monospace" value="{{ $deviceAuthToken }}" required>
                         </div>
                         <small class="text-muted">{{ __('Token yang wajib dikirim oleh daemon Android Root saat melakukan handshake WebSocket.') }}</small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark">{{ __('Admin Secret Key (Kunci Web Controller)') }}</label>
+                        <label class="form-label fw-semibold small text-body">{{ __('Admin Secret Key (Kunci Web Controller)') }}</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
+                            <span class="input-group-text bg-body-tertiary"><i class="fas fa-lock text-muted"></i></span>
                             <input type="text" name="admin_secret_key" class="form-control font-monospace" value="{{ $adminSecretKey }}" required>
                         </div>
                         <small class="text-muted">{{ __('Kunci rahasia untuk otorisasi controller web admin jualan dan user controller app.') }}</small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark">{{ __('Port Internal Relay Gateway (Loopback 127.0.0.1)') }}</label>
+                        <label class="form-label fw-semibold small text-body">{{ __('Port Internal Relay Gateway (Loopback 127.0.0.1)') }}</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fas fa-network-wired text-muted"></i></span>
+                            <span class="input-group-text bg-body-tertiary"><i class="fas fa-network-wired text-muted"></i></span>
                             <input type="number" name="relay_port" class="form-control font-monospace" value="{{ $relayPort }}" min="1024" max="65535" required>
                         </div>
                         <small class="text-success"><i class="fas fa-check-circle me-1"></i>{{ __('Gunakan port 8099 agar terisolasi dari port 8080 Xray/HAProxy dan Bot Jualan.') }}</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="button" class="btn btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">{{ __('Simpan Pengaturan') }}</button>
                 </div>
             </form>
@@ -398,15 +397,15 @@
 </div>
 
 {{-- MODAL 2: PANDUAN KONEKSI HP TARGET --}}
-<div class="modal fade" id="guideModal" tabindex="-1" aria-labelledby="guideModalLabel" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="guideModal" tabindex="-1" aria-labelledby="guideModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0 pt-4 px-4">
+        <div class="modal-content">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
+            <div class="modal-header border-0 pb-0 pt-3 px-4">
                 <h5 class="modal-title fw-bold" id="guideModalLabel">
                     <i class="fas fa-terminal text-info me-2"></i>{{ __('Panduan Menjalankan Agen di HP Android Root') }}
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
             </div>
             <div class="modal-body px-4 py-3">
                 <p class="small text-muted mb-3">{{ __('Unduh binary terbaru atau jalankan perintah otomatis berikut di terminal root (MT Manager / Termux / adb shell):') }}</p>
@@ -425,7 +424,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">{{ __('1. Perintah Update & Jalankan Otomatis di HP Target (Direkomendasikan):') }}</label>
+                    <label class="form-label fw-bold small text-body">{{ __('1. Perintah Update & Jalankan Otomatis di HP Target (Direkomendasikan):') }}</label>
                     <div class="position-relative">
                         <pre class="bg-dark text-success p-3 rounded-3 small font-monospace m-0" id="cmdCurlAuto">su -c "curl -k -o /data/local/tmp/remote_agent.jar https://{{ request()->getHost() }}/downloads/remote_agent.jar && curl -k -o /data/local/tmp/run_agent.sh https://{{ request()->getHost() }}/downloads/run_agent.sh && chmod 755 /data/local/tmp/remote_agent.jar /data/local/tmp/run_agent.sh && sh /data/local/tmp/run_agent.sh"</pre>
                         <button class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-2" onclick="copyText('cmdCurlAuto')">
@@ -436,7 +435,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">{{ __('2. Eksekusi Manual (Jika file sudah ada di /data/local/tmp/):') }}</label>
+                    <label class="form-label fw-bold small text-body">{{ __('2. Eksekusi Manual (Jika file sudah ada di /data/local/tmp/):') }}</label>
                     <div class="position-relative">
                         <pre class="bg-dark text-info p-3 rounded-3 small font-monospace m-0" id="cmdAppProcess">su
 setenforce 0
@@ -454,17 +453,18 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4">
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
+                <button type="button" class="btn btn-tonal rounded-pill px-4" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
             </div>
         </div>
     </div>
 </div>
 
 {{-- MODAL 3: STATUS & INSTALLER SERVICE VPS --}}
-<div class="modal fade" id="installerModal" tabindex="-1" aria-labelledby="installerModalLabel" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="installerModal" tabindex="-1" aria-labelledby="installerModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0 pt-4 px-4">
+        <div class="modal-content">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
+            <div class="modal-header border-0 pb-0 pt-3 px-4">
                 <h5 class="modal-title fw-bold" id="installerModalLabel">
                     <i class="fas fa-server text-primary me-2"></i>{{ __('Status & Installer Service Remote Control VPS') }}
                 </h5>
@@ -473,7 +473,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
             <div class="modal-body px-4 py-3">
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 border">
+                        <div class="p-3 bg-body-tertiary rounded-3 border">
                             <span class="text-muted small d-block">{{ __('Status Daemon Relay') }}</span>
                             <span id="modalDaemonStatus" class="fw-bold {{ ($serviceStatus['is_running'] ?? false) ? 'text-success' : 'text-danger' }}">
                                 <i class="fas {{ ($serviceStatus['is_running'] ?? false) ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i>
@@ -482,7 +482,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 border">
+                        <div class="p-3 bg-body-tertiary rounded-3 border">
                             <span class="text-muted small d-block">{{ __('Reverse Proxy Nginx (/ws/)') }}</span>
                             <span id="modalNginxStatus" class="fw-bold {{ ($serviceStatus['is_nginx_configured'] ?? false) ? 'text-success' : 'text-warning' }}">
                                 <i class="fas {{ ($serviceStatus['is_nginx_configured'] ?? false) ? 'fa-check' : 'fa-triangle-exclamation' }} me-1"></i>
@@ -493,7 +493,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">{{ __('Perintah Terminal SSH (Jika Dijalankan Manual):') }}</label>
+                    <label class="form-label fw-bold small text-body">{{ __('Perintah Terminal SSH (Jika Dijalankan Manual):') }}</label>
                     <div class="position-relative">
                         <pre class="bg-dark text-warning p-3 rounded-3 small font-monospace m-0" id="cmdSshInstall">{{ $serviceStatus['ssh_command'] ?? 'sudo bash /var/www/bot_tele_jualan/remote_control/scripts/install_vps_service.sh' }}</pre>
                         <button class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-2" onclick="copyText('cmdSshInstall')">
@@ -503,7 +503,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                 </div>
 
                 <div class="mb-2">
-                    <label class="form-label fw-bold small text-dark">{{ __('Log Eksekusi Installer:') }}</label>
+                    <label class="form-label fw-bold small text-body">{{ __('Log Eksekusi Installer:') }}</label>
                     <div class="bg-dark text-light p-3 rounded-3 font-monospace small" style="height: 180px; overflow-y: auto;" id="installerLogBox">
                         <span class="text-muted">// {{ __('Menunggu instruksi pemasangan atau restart...') }}</span>
                     </div>
@@ -558,7 +558,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                     <div id="noDevicesAlert" class="text-center py-4 text-muted">
                         <i class="fas fa-mobile-screen-button fs-2 text-secondary mb-2 opacity-50"></i>
                         <p class="small mb-1">{{ __('Belum ada HP Android yang terhubung ke Relay Gateway.') }}</p>
-                        <span class="badge bg-light text-secondary border font-monospace">wss://{{ request()->getHost() }}/ws/device</span>
+                        <span class="badge bg-body-tertiary text-secondary border font-monospace">wss://{{ request()->getHost() }}/ws/device</span>
                     </div>
                 `;
                 return;
@@ -574,7 +574,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                                 <i class="fas fa-mobile-screen fs-5"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold m-0 text-dark">${dev.device_name || 'Android Device'}</h6>
+                                <h6 class="fw-bold m-0 text-body">${dev.device_name || 'Android Device'}</h6>
                                 <span class="text-muted small font-monospace">ID: ${dev.device_id} | IP: ${dev.ip || '-'}</span>
                             </div>
                         </div>
@@ -695,7 +695,9 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
 
         window.sendShell = function(cmd) {
             if (!activeDeviceId) {
-                alert('{{ __("Pilih perangkat Android aktif terlebih dahulu.") }}');
+                if (typeof window.m3Notify === 'function') {
+                    window.m3Notify('{{ __("Pilih perangkat Android aktif terlebih dahulu.") }}', 'warning');
+                }
                 return;
             }
             appendLog('# ' + cmd, 'text-warning');
@@ -774,10 +776,12 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
 
     // Helper Salin Teks
     function copyText(id) {
-        const text = document.getElementById(id).innerText;
-        navigator.clipboard.writeText(text).then(() => {
-            alert('{{ __("Perintah berhasil disalin ke clipboard!") }}');
-        });
+        const el = document.getElementById(id);
+        if (!el) return;
+        const text = el.innerText;
+        if (typeof window.m3CopyText === 'function') {
+            window.m3CopyText(text, '{{ __("Perintah berhasil disalin ke clipboard!") }}');
+        }
     }
 
     // Eksekusi Installer VPS via AJAX

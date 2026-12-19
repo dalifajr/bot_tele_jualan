@@ -163,14 +163,14 @@
 
                             @if($isWarrantyActive)
                                 <p class="small text-muted mb-2 text-start">{{ __('Masih memiliki kendala dengan pesanan ini? Anda dapat membuka kembali komplain ini selama masa garansi masih berlaku.') }}</p>
-                                <form action="{{ route('customer.complaints.reopen', $complaint->id) }}" method="POST">
+                                <form action="{{ route('customer.complaints.reopen', $complaint->id) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin membuka kembali komplain ini?') }}', '{{ __('Buka Kembali Komplain') }}')">
                                     @csrf
-                                    <button type="submit" class="btn btn-outline-warning w-100 rounded-pill fw-semibold py-2 shadow-xs" onclick="return confirm('{{ __('Apakah Anda yakin ingin membuka kembali komplain ini?') }}')">
+                                    <button type="submit" class="btn btn-outline-warning w-100 rounded-pill fw-semibold py-2">
                                         <i class="fas fa-redo me-1"></i> {{ __('Buka Kembali Komplain') }}
                                     </button>
                                 </form>
                             @else
-                                <button type="button" class="btn btn-light text-muted border w-100 rounded-pill fw-semibold py-2 opacity-75" disabled style="cursor: not-allowed;" title="{{ __('Masa garansi toko untuk pesanan ini telah berakhir') }}">
+                                <button type="button" class="btn btn-tonal text-muted border w-100 rounded-pill fw-semibold py-2 opacity-75" disabled style="cursor: not-allowed;" title="{{ __('Masa garansi toko untuk pesanan ini telah berakhir') }}">
                                     <i class="fas fa-lock me-1"></i> {{ __('Buka Kembali Komplain') }}
                                 </button>
                                 <div class="alert alert-danger border-danger-subtle bg-danger-subtle text-danger-emphasis small mt-2.5 p-2 rounded-3 text-start mb-0" style="font-size: 0.78rem;">

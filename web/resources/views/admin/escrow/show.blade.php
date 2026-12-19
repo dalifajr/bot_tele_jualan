@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="row g-3 mb-4">
-    <div class="col-12 col-lg-8">
+    <div class="col-12 col-lg-7">
         <div class="d-flex align-items-center gap-2 mb-1">
             <a href="{{ route('admin.escrow.index') }}" class="btn btn-sm btn-link text-muted p-0 text-decoration-none">
                 <i class="fas fa-arrow-left me-1"></i> {{ __('Daftar Rekber') }}
@@ -18,6 +18,7 @@
         </div>
         <h4 class="fw-bold text-body mb-1">{{ $transaction->title }}</h4>
         <p class="text-muted small mb-0">{{ $transaction->description ?: __('Tidak ada deskripsi tambahan.') }}</p>
+    </div>
     <div class="col-12 col-lg-5 text-lg-end d-flex align-items-center justify-content-lg-end gap-2 flex-wrap">
         <a href="{{ route('admin.escrow.edit', $transaction->transaction_code) }}" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-semibold">
             <i class="fas fa-edit me-1"></i> {{ __('Edit Transaksi') }}
@@ -25,7 +26,7 @@
         <a href="{{ route('escrow.public.show', $transaction->public_token) }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
             <i class="fas fa-external-link-alt me-1"></i> {{ __('Pratinjau Publik') }}
         </a>
-        <form action="{{ route('admin.escrow.destroy', $transaction->transaction_code) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Apakah Anda yakin ingin menghapus transaksi rekber ini secara permanen?') }}')">
+        <form action="{{ route('admin.escrow.destroy', $transaction->transaction_code) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin menghapus transaksi rekber ini secara permanen?') }}', '{{ __('Hapus Transaksi Rekber') }}')">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -63,7 +64,7 @@
                     </div>
                 </div>
 
-                <div class="p-3 bg-light rounded-3 border">
+                <div class="p-3 bg-body-tertiary rounded-3 border">
                     <div class="small fw-bold text-body mb-1">{{ __('Rekening Tujuan Pencairan Penjual:') }}</div>
                     <div class="small text-muted">
                         <strong>{{ __('Bank / E-Wallet:') }}</strong> {{ $transaction->seller_bank_name ?: '-' }} |
@@ -93,9 +94,9 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('admin.escrow.verify-deposit', $transaction->transaction_code) }}" method="POST">
+                    <form action="{{ route('admin.escrow.verify-deposit', $transaction->transaction_code) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin dana mutasi rekening sudah masuk dan sah?') }}', '{{ __('Verifikasi Deposit') }}')">
                         @csrf
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" onclick="return confirm('{{ __('Apakah Anda yakin dana mutasi rekening sudah masuk dan sah?') }}')">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
                             <i class="fas fa-check-circle me-1.5"></i> {{ __('Verifikasi Sah & Amankan Dana') }}
                         </button>
                     </form>
@@ -116,7 +117,7 @@
                         {{ __('ke rekening penjual di atas, lalu unggah bukti transfer.') }}
                     </p>
 
-                    <form action="{{ route('admin.escrow.payout', $transaction->transaction_code) }}" method="POST" enctype="multipart/form-data">
+                    <form action="{{ route('admin.escrow.payout', $transaction->transaction_code) }}" method="POST" enctype="multipart/form-data" onsubmit="confirmAction(event, '{{ __('Pastikan dana sudah benar-benar terkirim ke penjual sebelum menyimpan.') }}', '{{ __('Konfirmasi Payout Penjual') }}')">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">{{ __('Unggah Bukti Transfer Keluar (Payout)') }} <span class="text-danger">*</span></label>
@@ -126,7 +127,7 @@
                             <label class="form-label small fw-bold text-muted">{{ __('Catatan Admin (Opsional)') }}</label>
                             <input type="text" name="admin_notes" class="form-control rounded-3" placeholder="{{ __('Nomor referensi mutasi bank atau catatan...') }}">
                         </div>
-                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm" onclick="return confirm('{{ __('Pastikan dana sudah benar-benar terkirim ke penjual sebelum menyimpan.') }}')">
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
                             <i class="fas fa-paper-plane me-1.5"></i> {{ __('Konfirmasi Dana Telah Ditransfer') }}
                         </button>
                     </form>
@@ -141,12 +142,12 @@
                     <h6 class="fw-bold text-danger mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-gavel"></i> {{ __('Tindakan Admin: Putusan Arbitrase Sengketa') }}
                     </h6>
-                    <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
                         <div class="small fw-bold text-danger mb-1">{{ __('Alasan Komplain:') }}</div>
                         <div class="small text-muted">{{ $transaction->dispute_reason }}</div>
                     </div>
 
-                    <form action="{{ route('admin.escrow.resolve-dispute', $transaction->transaction_code) }}" method="POST">
+                    <form action="{{ route('admin.escrow.resolve-dispute', $transaction->transaction_code) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin dengan keputusan arbitrase ini?') }}', '{{ __('Putusan Arbitrase') }}')">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">{{ __('Pilih Keputusan Arbitrase') }} <span class="text-danger">*</span></label>
@@ -173,7 +174,7 @@
                             <textarea name="dispute_resolution" class="form-control rounded-3" rows="3" placeholder="{{ __('Tuliskan alasan keputusan berdasarkan bukti chat & validitas akun...') }}" required></textarea>
                         </div>
 
-                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold" onclick="return confirm('{{ __('Apakah Anda yakin dengan keputusan arbitrase ini?') }}')">
+                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">
                             <i class="fas fa-gavel me-1.5"></i> {{ __('Terapkan Putusan Arbitrase') }}
                         </button>
                     </form>
@@ -188,7 +189,7 @@
                     <i class="fas fa-box-archive text-secondary"></i> {{ __('Data Barang / Akun yang Diserahkan') }}
                 </h6>
                 @if($transaction->delivery_proof)
-                    <div class="p-3 bg-light rounded-3 border font-monospace small" style="white-space: pre-wrap; word-break: break-all;">
+                    <div class="p-3 bg-body-tertiary rounded-3 border font-monospace small" style="white-space: pre-wrap; word-break: break-all;">
                         {{ $transaction->delivery_proof }}
                     </div>
                 @else
@@ -201,13 +202,13 @@
     {{-- Right Column: Audit Trail & Chat History --}}
     <div class="col-12 col-lg-5">
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
-            <div class="card-header bg-white border-bottom p-3">
+            <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body"><i class="fas fa-comments text-primary me-1"></i> {{ __('Diskusi Ruang Rekber') }}</h6>
             </div>
             <div class="card-body p-3">
-                <div class="overflow-y-auto mb-3 p-2 bg-light rounded-3" style="max-height: 350px; min-height: 180px;">
+                <div class="overflow-y-auto mb-3 p-2 bg-body-tertiary rounded-3" style="max-height: 350px; min-height: 180px;">
                     @forelse($transaction->messages as $msg)
-                        <div class="mb-2 p-2.5 bg-white rounded-3 shadow-sm border">
+                        <div class="mb-2 p-2.5 bg-body rounded-3 border">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <strong class="small text-body">{{ $msg->sender_name }}</strong>
                                 <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.65rem;">{{ strtoupper($msg->sender_role) }}</span>
@@ -240,14 +241,14 @@
 
         {{-- Timeline Card --}}
         <div class="card border-0 shadow-sm" style="border-radius: 16px;">
-            <div class="card-header bg-white border-bottom p-3">
+            <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body"><i class="fas fa-clock-rotate-left text-info me-1"></i> {{ __('Audit Trail Timeline') }}</h6>
             </div>
             <div class="card-body p-3">
                 <div class="timeline ps-2">
                     @foreach($transaction->timelines as $t)
                         <div class="d-flex gap-3 mb-3">
-                            <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-primary" style="width: 28px; height: 28px; min-width: 28px;">
+                            <div class="rounded-circle bg-body-tertiary border d-flex align-items-center justify-content-center text-primary" style="width: 28px; height: 28px; min-width: 28px;">
                                 <i class="fas fa-check" style="font-size: 0.6rem;"></i>
                             </div>
                             <div>

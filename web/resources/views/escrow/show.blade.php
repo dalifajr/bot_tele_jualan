@@ -124,27 +124,27 @@
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
     .chat-bubble-me {
-        background: #0d6efd;
-        color: #ffffff;
+        background: var(--primary, #0d6efd);
+        color: var(--on-primary, #ffffff);
         border-bottom-right-radius: 4px;
         align-self: flex-end;
     }
     .chat-bubble-me a {
-        color: #ffffff !important;
+        color: var(--on-primary, #ffffff) !important;
         text-decoration: underline;
     }
     .chat-bubble-other {
-        background: #ffffff;
-        color: #1e293b;
+        background: var(--surface-container-low, #f8fafc);
+        color: var(--on-surface, #1e293b);
         border-bottom-left-radius: 4px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--outline-variant, #e2e8f0);
     }
     .chat-bubble-admin {
-        background: #fffdf5;
-        color: #78350f;
-        border: 1px solid #fde68a;
+        background: rgba(245, 158, 11, 0.12);
+        color: var(--on-surface, #78350f);
+        border: 1px solid rgba(245, 158, 11, 0.35);
         border-bottom-left-radius: 4px;
-        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08);
+        box-shadow: none;
     }
     .chat-attachment-img {
         max-width: 100%;
@@ -160,22 +160,23 @@
 
     /* Payment Nav Pills */
     .nav-payment .nav-link {
-        border-radius: 12px;
+        border-radius: 9999px;
         font-weight: 600;
-        color: #495057;
-        background-color: #f8f9fa;
-        border: 1px solid #dee2e6;
+        color: var(--on-surface-variant, #495057);
+        background-color: var(--surface-container-low, #f8f9fa);
+        border: 1px solid var(--outline-variant, #dee2e6);
         padding: 10px 18px;
-        transition: all 0.2s ease;
+        transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
     }
     .nav-payment .nav-link:hover {
-        background-color: #e9ecef;
+        background-color: var(--surface-container-high, #e9ecef);
+        color: var(--on-surface, #1e293b);
     }
     .nav-payment .nav-link.active {
-        background-color: #0d6efd;
-        color: #ffffff;
-        border-color: #0d6efd;
-        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+        background-color: var(--primary, #0d6efd);
+        color: var(--on-primary, #ffffff);
+        border-color: var(--primary, #0d6efd);
+        box-shadow: none;
     }
 </style>
 
@@ -248,7 +249,7 @@
                     $isCurrent = $currentRank === $stepNum && $transaction->status !== 'completed';
                 @endphp
                 <div class="text-center flex-fill position-relative" style="z-index: 2;">
-                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold shadow-sm mb-2 {{ $isPassed ? 'bg-success text-white' : ($isCurrent ? 'bg-primary text-white ring-2' : 'bg-light text-muted border') }}" style="width: 38px; height: 38px;">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold mb-2 {{ $isPassed ? 'bg-success text-white' : ($isCurrent ? 'bg-primary text-white ring-2' : 'bg-body-tertiary text-muted border') }}" style="width: 38px; height: 38px;">
                         @if($isPassed)
                             <i class="fas fa-check"></i>
                         @else
@@ -274,7 +275,7 @@
                     <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
                         <i class="fas fa-file-invoice-dollar text-primary"></i> {{ __('Rincian Keuangan Rekber') }}
                     </h6>
-                    <span class="badge bg-light text-body border">
+                    <span class="badge bg-body-tertiary text-body border">
                         {{ __('Penanggung Fee:') }} 
                         <strong class="text-primary">{{ ucfirst($transaction->fee_payer) }}</strong>
                     </span>
@@ -282,13 +283,13 @@
 
                 <div class="row g-3">
                     <div class="col-6 col-md-3">
-                        <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="p-3 bg-body-tertiary rounded-3 border h-100">
                             <small class="text-muted d-block mb-1">{{ __('Nilai Barang') }}</small>
                             <strong class="text-body fs-6">Rp {{ number_format($transaction->amount, 0, ',', '.') }}</strong>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="p-3 bg-body-tertiary rounded-3 border h-100">
                             <small class="text-muted d-block mb-1">{{ __('Biaya Rekber') }}</small>
                             <strong class="text-info fs-6">Rp {{ number_format($transaction->fee_amount, 0, ',', '.') }}</strong>
                         </div>
@@ -346,7 +347,7 @@
                         </li>
                     </ul>
 
-                    <div class="tab-content border rounded-3 p-3 p-md-4 bg-light mb-4" id="paymentMethodTabContent">
+                    <div class="tab-content border rounded-3 p-3 p-md-4 bg-body-tertiary mb-4" id="paymentMethodTabContent">
                         {{-- Pane 1: QRIS --}}
                         <div class="tab-pane fade show active" id="qris-method" role="tabpanel" aria-labelledby="qris-tab">
                             @if(!empty($dynamicQris))
@@ -382,7 +383,7 @@
                                         </button>
                                     </div>
 
-                                    <div class="alert alert-light border small text-start mb-0 mx-auto" style="max-width: 520px;">
+                                    <div class="p-3 rounded-3 bg-body border small text-start mb-0 mx-auto" style="max-width: 520px;">
                                         <strong><i class="fas fa-info-circle text-primary me-1"></i> {{ __('Cara Pembayaran & Pendeteksian Otomatis:') }}</strong>
                                         <ol class="mb-0 ps-3 mt-1 text-muted">
                                             <li>{{ __('Buka aplikasi m-Banking (BCA, Mandiri, BRI, BNI, Seabank, dll) atau e-Wallet (GoPay, OVO, Dana, ShopeePay).') }}</li>
@@ -423,7 +424,7 @@
 
                         {{-- Pane 2: Transfer Bank --}}
                         <div class="tab-pane fade" id="bank-method" role="tabpanel" aria-labelledby="bank-tab">
-                            <div class="p-3 bg-white rounded-3 border">
+                            <div class="p-3 bg-body rounded-3 border">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <div>
                                         <span class="text-muted small fw-semibold">{{ __('Nominal yang Harus Ditransfer:') }}</span>
@@ -441,11 +442,11 @@
                                     </div>
                                 </div>
 
-                                <div class="p-3 bg-light rounded-3 border small mb-3" style="white-space: pre-line; line-height: 1.6;">
+                                <div class="p-3 bg-body-tertiary rounded-3 border small mb-3" style="white-space: pre-line; line-height: 1.6;">
                                     {!! nl2br(e($bankInfo)) !!}
                                 </div>
 
-                                <div class="alert alert-light border small text-muted mb-0">
+                                <div class="p-2.5 rounded-3 bg-body-tertiary border small text-muted mb-0">
                                     <i class="fas fa-shield-alt text-success me-1"></i>
                                     {{ __('Dana deposit akan disimpan secara aman di rekening perantara resmi Dzulfikrialifajri Store dan baru diteruskan ke penjual setelah pembeli mengonfirmasi kepuasan atas produk/akun yang diterima.') }}
                                 </div>
@@ -459,7 +460,7 @@
                             <div>
                                 <i class="fas fa-check-circle me-1.5 text-info"></i> {{ __('Bukti pembayaran telah diunggah. Menunggu verifikasi mutasi oleh Admin.') }}
                             </div>
-                            <a href="{{ \Illuminate\Support\Facades\Storage::url($transaction->deposit_proof) }}" target="_blank" class="fw-bold text-decoration-none btn btn-sm btn-light py-1 px-3 rounded-pill border">
+                            <a href="{{ \Illuminate\Support\Facades\Storage::url($transaction->deposit_proof) }}" target="_blank" class="fw-bold text-decoration-none btn btn-sm btn-tonal py-1 px-3 rounded-pill">
                                 <i class="fas fa-eye me-1"></i> {{ __('Lihat Bukti') }}
                             </a>
                         </div>
@@ -493,12 +494,12 @@
                     </h6>
 
                     @if($transaction->delivery_proof)
-                        <div class="p-3 bg-light rounded-3 border mb-3">
+                        <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="small fw-bold text-success"><i class="fas fa-check-circle me-1"></i> {{ __('Diserahkan oleh Penjual') }}</span>
                                 <span class="text-muted small">{{ $transaction->delivered_at ? $transaction->delivered_at->format('d M Y H:i') : '' }}</span>
                             </div>
-                            <div class="p-3 bg-white rounded-2 border font-monospace small" style="white-space: pre-wrap; word-break: break-all;">
+                            <div class="p-3 bg-body rounded-2 border font-monospace small" style="white-space: pre-wrap; word-break: break-all;">
                                 {{ $transaction->delivery_proof }}
                             </div>
                         </div>
@@ -511,9 +512,9 @@
                                     {{ __('Silakan login dan pastikan spesifikasi akun sesuai. Jika sudah sesuai, klik tombol di bawah untuk menyetujui rilis dana ke penjual.') }}
                                 </p>
                                 <div class="d-flex flex-wrap gap-2">
-                                    <form action="{{ $isPublicView ? route('escrow.public.confirm', $transaction->public_token) : route('escrow.confirm-complete', $transaction->transaction_code) }}" method="POST">
+                                    <form action="{{ $isPublicView ? route('escrow.public.confirm', $transaction->public_token) : route('escrow.confirm-complete', $transaction->transaction_code) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin akun sudah valid dan dana siap dirilis ke penjual?') }}', '{{ __('Konfirmasi Rilis Dana') }}')">
                                         @csrf
-                                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold" onclick="return confirm('{{ __('Apakah Anda yakin akun sudah valid dan dana siap dirilis ke penjual?') }}')">
+                                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
                                             <i class="fas fa-check-double me-1.5"></i> {{ __('Konfirmasi Selesai & Rilis Dana') }}
                                         </button>
                                     </form>
@@ -542,7 +543,7 @@
                                     <input type="file" name="delivery_file" class="form-control rounded-3" accept="image/*,application/pdf,application/zip,text/plain">
                                 </div>
 
-                                <div class="p-3 bg-light rounded-3 mb-3 border">
+                                <div class="p-3 bg-body-tertiary rounded-3 mb-3 border">
                                     <label class="form-label small fw-bold text-muted mb-2">{{ __('Rekening Pencairan Penjual (Wajib Diisi untuk Menerima Dana)') }}</label>
                                     <div class="row g-2">
                                         <div class="col-12 col-md-4">
@@ -613,7 +614,7 @@
     <div class="col-12 col-lg-4">
         {{-- Card 1: Pihak Terlibat --}}
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
-            <div class="card-header bg-white border-bottom p-3">
+            <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-users text-primary"></i> {{ __('Pihak Terlibat Transaksi') }}
                 </h6>
@@ -678,7 +679,7 @@
 
         {{-- Card 3: Jejak Waktu (Audit Timeline) --}}
         <div class="card border-0 shadow-sm" style="border-radius: 16px;">
-            <div class="card-header bg-white border-bottom p-3">
+            <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-clock-rotate-left text-primary"></i> {{ __('Jejak Waktu Rekber') }}
                 </h6>
@@ -687,7 +688,7 @@
                 <div class="timeline ps-2 py-1">
                     @forelse($transaction->timelines as $t)
                         <div class="d-flex gap-3 mb-3 position-relative">
-                            <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-primary" style="width: 30px; height: 30px; min-width: 30px; z-index: 1;">
+                            <div class="rounded-circle bg-body-tertiary border d-flex align-items-center justify-content-center text-primary" style="width: 30px; height: 30px; min-width: 30px; z-index: 1;">
                                 <i class="fas fa-circle-dot" style="font-size: 0.65rem;"></i>
                             </div>
                             <div>
@@ -721,10 +722,10 @@
 </div>
 
 {{-- OFFCANVAS / DRAWER OBROLAN RUANG REKBER --}}
-<div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="escrowChatDrawer" aria-labelledby="escrowChatDrawerLabel" style="width: 440px; max-width: 100vw;">
-    <div class="offcanvas-header border-bottom bg-light py-2.5 px-3">
+<div class="offcanvas offcanvas-end border-start" tabindex="-1" id="escrowChatDrawer" aria-labelledby="escrowChatDrawerLabel" style="width: 440px; max-width: 100vw; border-color: var(--outline-variant) !important;">
+    <div class="offcanvas-header border-bottom bg-body-tertiary py-2.5 px-3">
         <div class="d-flex align-items-center gap-2">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm" style="width: 38px; height: 38px;">
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
                 <i class="fas fa-comments fs-6"></i>
             </div>
             <div>
@@ -738,14 +739,14 @@
             </div>
         </div>
         <div class="d-flex align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-light rounded-circle text-muted" id="btnRefreshChat" onclick="manualRefreshChat()" title="{{ __('Segarkan Obrolan') }}" style="width: 32px; height: 32px;">
+            <button type="button" class="btn btn-sm btn-tonal rounded-circle text-muted" id="btnRefreshChat" onclick="manualRefreshChat()" title="{{ __('Segarkan Obrolan') }}" style="width: 32px; height: 32px; padding: 0;">
                 <i class="fas fa-rotate"></i>
             </button>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
     </div>
 
-    <div class="offcanvas-body d-flex flex-column p-3 bg-light" style="overflow-y: hidden;">
+    <div class="offcanvas-body d-flex flex-column p-3 bg-body-tertiary" style="overflow-y: hidden;">
         {{-- Area Pesan Chat (Scrollable) --}}
         <div class="flex-grow-1 overflow-y-auto pe-1 mb-3 d-flex flex-column" id="chatMessagesContainer">
             @forelse($transaction->messages as $msg)
@@ -781,7 +782,7 @@
                             <strong class="{{ $isMyMsg ? 'text-white' : ($isAdminMsg ? 'text-warning-emphasis' : 'text-primary') }}">
                                 {{ $msg->sender_name }}
                             </strong>
-                            <span class="badge {{ $isMyMsg ? 'bg-white bg-opacity-25 text-white' : ($isAdminMsg ? 'bg-warning-subtle text-body' : 'bg-light text-secondary') }}" style="font-size: 0.6rem;">
+                            <span class="badge {{ $isMyMsg ? 'bg-white bg-opacity-25 text-white' : ($isAdminMsg ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border') }}" style="font-size: 0.6rem;">
                                 {{ strtoupper($msg->sender_role) }}
                             </span>
                         </div>
@@ -795,7 +796,7 @@
                                         <img src="{{ $attachmentUrl }}" alt="Attachment" class="chat-attachment-img shadow-sm border">
                                     </a>
                                 @else
-                                    <a href="{{ $attachmentUrl }}" target="_blank" class="small {{ $isMyMsg ? 'text-white' : 'text-primary' }} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded {{ $isMyMsg ? 'bg-white bg-opacity-25' : 'bg-light border' }}">
+                                    <a href="{{ $attachmentUrl }}" target="_blank" class="small {{ $isMyMsg ? 'text-white' : 'text-primary' }} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded {{ $isMyMsg ? 'bg-white bg-opacity-25' : 'bg-body-tertiary border' }}">
                                         <i class="fas fa-file-arrow-down"></i>
                                         <span>{{ __('Unduh Lampiran File') }}</span>
                                     </a>
@@ -810,7 +811,7 @@
                 </div>
             @empty
                 <div class="text-center py-5 text-muted my-auto" id="emptyChatPlaceholder">
-                    <div class="rounded-circle bg-white border p-3 d-inline-flex mb-2 shadow-sm">
+                    <div class="rounded-circle bg-body border p-3 d-inline-flex mb-2">
                         <i class="far fa-comments fs-3 text-primary opacity-50"></i>
                     </div>
                     <div class="fw-semibold small text-body">{{ __('Belum ada pesan obrolan.') }}</div>
@@ -822,11 +823,11 @@
         </div>
 
         {{-- Form Kirim Pesan AJAX --}}
-        <div class="bg-white rounded-3 p-2.5 shadow-sm border mt-auto position-relative">
+        <div class="bg-body rounded-3 p-2.5 border mt-auto position-relative">
             <form action="{{ $isPublicView ? route('escrow.public.message', $transaction->public_token) : route('escrow.send-message', $transaction->transaction_code) }}" method="POST" enctype="multipart/form-data" id="escrowChatForm">
                 @csrf
                 <div class="input-group mb-1.5">
-                    <input type="text" name="message" id="chatInputMessage" class="form-control border-0 rounded-start-pill bg-light px-3" placeholder="{{ __('Tulis pesan Anda...') }}" required autocomplete="off">
+                    <input type="text" name="message" id="chatInputMessage" class="form-control border-0 rounded-start-pill bg-body-tertiary px-3" placeholder="{{ __('Tulis pesan Anda...') }}" required autocomplete="off">
                     <button type="submit" class="btn btn-primary rounded-end-pill px-3.5 shadow-sm" id="btnSubmitChat">
                         <i class="fas fa-paper-plane" id="chatSendIcon"></i>
                     </button>
@@ -871,7 +872,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="button" class="btn btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">{{ __('Buka Sengketa') }}</button>
                 </div>
             </form>
@@ -919,7 +920,7 @@
             link.click();
             document.body.removeChild(link);
         } else {
-            alert('{{ __('Gambar QRIS sedang dimuat. Silakan coba sesaat lagi.') }}');
+            window.m3Notify('{{ __('Gambar QRIS sedang dimuat. Silakan coba sesaat lagi.') }}', 'warning');
         }
     }
 </script>
@@ -927,33 +928,31 @@
 
 <script>
     function copyText(text, successMsg) {
+        if (typeof window.m3CopyText === 'function') {
+            window.m3CopyText(text, successMsg || '{{ __('Berhasil disalin!') }}');
+            return;
+        }
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(text).then(function() {
                 showToast(successMsg || '{{ __('Berhasil disalin!') }}');
-            }).catch(function() {
-                fallbackCopy(text);
             });
-        } else {
-            fallbackCopy(text);
         }
     }
 
-    function fallbackCopy(text) {
-        prompt('{{ __('Salin teks berikut:') }}', text);
-    }
-
-    function showToast(msg) {
+    function showToast(msg, type = 'success') {
+        if (typeof window.m3Notify === 'function') {
+            window.m3Notify(msg, type);
+            return;
+        }
         if (window.Swal) {
             Swal.fire({
-                icon: 'success',
+                icon: type,
                 title: msg,
                 timer: 2000,
                 showConfirmButton: false,
                 toast: true,
                 position: 'top-end'
             });
-        } else {
-            alert(msg);
         }
     }
 
@@ -1027,7 +1026,7 @@
         const avatarIcon = msg.is_admin ? '<i class="fas fa-shield-halved"></i>' : escapeHtml(msg.sender_name ? String(msg.sender_name).charAt(0).toUpperCase() : '?');
         const bubbleClass = msg.is_mine ? 'chat-bubble-me' : (msg.is_admin ? 'chat-bubble-admin' : 'chat-bubble-other');
         const nameClass = msg.is_mine ? 'text-white' : (msg.is_admin ? 'text-warning-emphasis' : 'text-primary');
-        const badgeClass = msg.is_mine ? 'bg-white bg-opacity-25 text-white' : (msg.is_admin ? 'bg-warning-subtle text-body' : 'bg-light text-secondary');
+        const badgeClass = msg.is_mine ? 'bg-white bg-opacity-25 text-white' : (msg.is_admin ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border');
         const timeClass = msg.is_mine ? 'text-white-50' : 'text-muted';
 
         let attachmentHtml = '';
@@ -1036,7 +1035,7 @@
             if (msg.is_image) {
                 attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="d-inline-block"><img src="${safeAttachmentUrl}" alt="Attachment" class="chat-attachment-img shadow-sm border"></a></div>`;
             } else {
-                const linkClass = msg.is_mine ? 'text-white bg-white bg-opacity-25' : 'text-primary bg-light border';
+                const linkClass = msg.is_mine ? 'text-white bg-white bg-opacity-25' : 'text-primary bg-body-tertiary border';
                 attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="small ${linkClass} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded"><i class="fas fa-file-arrow-down"></i><span>{{ __('Unduh Lampiran File') }}</span></a></div>`;
             }
         }
@@ -1178,7 +1177,7 @@
                     }
                 })
                 .catch(err => {
-                    alert('{{ __('Gagal mengirim pesan obrolan. Silakan coba kembali.') }}');
+                    window.m3Notify('{{ __('Gagal mengirim pesan obrolan. Silakan coba kembali.') }}', 'error');
                     console.error(err);
                 })
                 .finally(() => {

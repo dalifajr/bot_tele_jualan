@@ -379,9 +379,13 @@
                         title: "{{ $seller->full_name ?? $seller->username }} - {{ __('Profil Seller') }}",
                         url: window.location.href
                     }).catch(() => {});
+                } else if (typeof window.m3CopyText === 'function') {
+                    window.m3CopyText(window.location.href, '{{ __('Tautan profil toko berhasil disalin!') }}');
                 } else if (navigator.clipboard) {
                     navigator.clipboard.writeText(window.location.href).then(() => {
-                        if (typeof Swal !== 'undefined') {
+                        if (typeof window.m3Notify === 'function') {
+                            window.m3Notify('{{ __('Tautan profil toko berhasil disalin!') }}', 'success');
+                        } else if (typeof Swal !== 'undefined') {
                             Swal.fire({
                                 toast: true,
                                 position: 'top-end',
@@ -390,8 +394,6 @@
                                 showConfirmButton: false,
                                 timer: 2000
                             });
-                        } else {
-                            alert('{{ __('Tautan profil berhasil disalin!') }}');
                         }
                     });
                 }

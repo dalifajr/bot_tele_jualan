@@ -1284,20 +1284,44 @@
                            ($isSeller && (request()->routeIs('seller.*') || request('view') === 'seller'));
     @endphp
     <div id="sidebar" class="sidebar" style="z-index: 1040; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none;">
-        {{-- Mobile Bottom Sheet Grab Handle & Header (Mobile Only) --}}
-        <div class="sheet-header-mobile d-lg-none sticky-top pt-2 pb-2 border-bottom" style="background: var(--surface-container-low); border-top-left-radius: var(--radius-xl); border-top-right-radius: var(--radius-xl); z-index: 10;">
+        {{-- Mobile Bottom Sheet Grab Handle & Compact User Header (Mobile Only — zero duplicate store brand) --}}
+        <div class="sheet-header-mobile d-lg-none sticky-top pt-1 pb-2 border-bottom" style="background: var(--surface-container-low); border-top-left-radius: var(--radius-xl); border-top-right-radius: var(--radius-xl); z-index: 10;">
             <div class="sheet-handle-area" id="sheetHandleArea" title="{{ __('Geser ke atas untuk memperluas, geser ke bawah untuk menutup') }}">
                 <div class="sheet-handle-bar"></div>
             </div>
-            <div class="d-flex align-items-center justify-content-between px-3 pb-2 pt-1">
-                <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
-                    @include('partials.brand-logo', ['style' => 'width: 32px; height: 32px;'])
-                    <div class="d-flex flex-column text-start" style="line-height: 1.15;">
-                        <span class="fw-bold text-body" style="font-size: 0.92rem; letter-spacing: -0.01em;">{{ config('app.name', 'dzulfikrialifajri') }}</span>
-                        <small class="text-secondary" style="font-size: 0.72rem; font-weight: 500;">{{ __('digital store') }}</small>
-                    </div>
+            <div class="d-flex align-items-center gap-2.5 px-3 pb-2 pt-0.5">
+                @auth
+                <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-primary overflow-hidden" style="width: 38px; height: 38px; flex-shrink: 0;">
+                    @if(Auth::user()->avatar)
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url(Auth::user()->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+                    @else
+                        {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->username ?? 'U', 0, 1)) }}
+                    @endif
+                </div>
+                <div class="d-flex flex-column text-truncate min-w-0 flex-grow-1" style="line-height: 1.2;">
+                    <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ Str::limit(Auth::user()->full_name ?? Auth::user()->username ?? 'User', 22) }}</span>
+                    <small class="text-secondary text-truncate" style="font-size: 0.72rem;">{{ Auth::user()->telegram_id ? 'TG: ' . Auth::user()->telegram_id : ucfirst($userRole) }}</small>
+                </div>
+                <form action="{{ route('logout') }}" method="POST" class="m-0 flex-shrink-0">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1" aria-label="{{ __('Logout') }}" title="{{ __('Logout') }}">
+                        <i class="fas fa-sign-out-alt" style="font-size: 0.78rem;"></i>
+                        <span style="font-size: 0.74rem;" class="fw-semibold">{{ __('Keluar') }}</span>
+                    </button>
+                </form>
+                @else
+                <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-secondary" style="width: 38px; height: 38px; flex-shrink: 0;">
+                    <i class="fas fa-user" style="font-size: 0.85rem;"></i>
+                </div>
+                <div class="d-flex flex-column text-truncate min-w-0 flex-grow-1" style="line-height: 1.2;">
+                    <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ __('Tamu (Guest)') }}</span>
+                    <small class="text-secondary" style="font-size: 0.72rem;">{{ __('Belum masuk akun') }}</small>
+                </div>
+                <a href="{{ route('login') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold flex-shrink-0" style="font-size: 0.76rem;">
+                    {{ __('Masuk') }}
                 </a>
-                <button type="button" class="btn btn-sm btn-icon btn-light rounded-pill text-secondary" id="sidebarCloseBtn" aria-label="{{ __('Tutup') }}" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0;">
+                @endauth
+                <button type="button" class="btn btn-sm btn-icon btn-tonal rounded-pill text-secondary flex-shrink-0" id="sidebarCloseBtn" aria-label="{{ __('Tutup') }}" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; padding: 0;">
                     <i class="fas fa-times" style="font-size: 0.9rem;"></i>
                 </button>
             </div>
@@ -1348,70 +1372,21 @@
             @endif
         </div>
 
-        @auth
-        {{-- User Header on Mobile Sheet Only (< 992px) --}}
-        <div class="sidebar-header d-flex align-items-center gap-3 d-lg-none">
-            <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-primary overflow-hidden" style="width: 40px; height: 40px; flex-shrink: 0;">
-                @if(Auth::user()->avatar)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url(Auth::user()->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
-                @else
-                    {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->username ?? 'U', 0, 1)) }}
-                @endif
-            </div>
-            <div class="d-flex flex-column text-truncate">
-                <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ Str::limit(Auth::user()->full_name ?? Auth::user()->username ?? 'User', 20) }}</span>
-                <small class="text-secondary" style="font-size: 0.75rem;">ID: {{ Auth::user()->telegram_id ?: 'Web User' }}</small>
-            </div>
-            {{-- Logout Button on Mobile (#sidebar > div:nth-of-type(2)) --}}
-            <div class="ms-auto d-lg-none">
-                <form action="{{ route('logout') }}" method="POST" class="m-0">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-flex align-items-center gap-1.5" aria-label="{{ __('Logout') }}" title="{{ __('Logout') }}">
-                        <i class="fas fa-sign-out-alt"></i> <span style="font-size: 0.78rem;" class="fw-semibold">{{ __('Logout') }}</span>
-                    </button>
-                </form>
-            </div>
-        </div>
-        @else
-        <div class="sidebar-header d-flex align-items-center gap-3 bg-body-tertiary rounded-3 p-3 m-2 border d-lg-none">
-            <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-secondary" style="width: 40px; height: 40px; flex-shrink: 0;">
-                <i class="fas fa-user"></i>
-            </div>
-            <div class="d-flex flex-column text-truncate">
-                <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ __('Tamu (Guest)') }}</span>
-                <small class="text-muted" style="font-size: 0.75rem;">{{ __('Belum masuk akun') }}</small>
-            </div>
-            <div class="ms-auto">
-                <a href="{{ route('login') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 0.78rem;">
-                    {{ __('Login') }}
-                </a>
-            </div>
-        </div>
-        @endauth
-
         <div class="py-2">
-            @php
-                $userRole = Auth::check() ? Auth::user()->role : 'guest';
-                $isAdmin = $userRole === 'admin';
-                $isSeller = $userRole === 'seller';
-                $isManagementMode = ($isAdmin && (request()->routeIs('admin.*') || request('view') === 'admin')) || 
-                                   ($isSeller && (request()->routeIs('seller.*') || request('view') === 'seller'));
-            @endphp
-
             {{-- 1. MODE BELANJA (Untuk Customer, Tamu, atau Admin/Seller di tab Belanja) --}}
             <div id="sidebarMenuBelanja" class="{{ (in_array($userRole, ['admin', 'seller']) && $isManagementMode) ? 'd-none' : '' }}">
                 <div class="menu-group">
                     <div class="menu-header px-3"><i class="fas fa-compass me-1 text-primary"></i> {{ __('MENU UTAMA') }}</div>
                     <div class="menu-items-grid">
-                        <a href="{{ route('dashboard') }}" class="menu-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        <a href="{{ route('dashboard') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-home text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Home') }}</span>
                         </a>
-                        <a href="{{ route('catalog.index') }}" class="menu-item {{ request()->routeIs('catalog.*') ? 'active' : '' }}">
+                        <a href="{{ route('catalog.index') }}" class="menu-item {{ in_array($userRole, ['customer', 'guest'], true) ? 'm3-hide-on-mobile-sheet' : '' }} {{ request()->routeIs('catalog.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-store text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Katalog Produk') }}</span>
                         </a>
-                        <a href="{{ route('orders.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('riwayat pesanan') }}" @endguest class="menu-item {{ request()->routeIs('orders.*') ? 'active' : '' }}">
+                        <a href="{{ route('orders.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('riwayat pesanan') }}" @endguest class="menu-item {{ in_array($userRole, ['customer', 'guest'], true) ? 'm3-hide-on-mobile-sheet' : '' }} {{ request()->routeIs('orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-receipt text-success"></i></div>
                             <span class="menu-label-text">{{ __('Riwayat Pesanan') }}</span>
                         </a>
@@ -1441,7 +1416,7 @@
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $customerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="customerComplaintsCount" style="font-size: 0.7rem;" @if($customerComplaintsCount <= 0) hidden @endif>{{ $customerComplaintsCount }}</span>
                         </a>
-                        <a href="{{ route('chat.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pusat chat') }}" @endguest class="menu-item {{ request()->routeIs('chat.*') ? 'active' : '' }}">
+                        <a href="{{ route('chat.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pusat chat') }}" @endguest class="menu-item {{ $userRole === 'customer' ? 'm3-hide-on-mobile-sheet' : '' }} {{ request()->routeIs('chat.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-comments text-info"></i></div>
                             <span class="menu-label-text">{{ __('Pusat Chat') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $unreadChatsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="unreadChatsCount" style="font-size: 0.7rem;" @if($unreadChatsCount <= 0) hidden @endif>{{ $unreadChatsCount }}</span>
@@ -1507,7 +1482,7 @@
                             <div class="menu-icon-box"><i class="fas fa-chart-line text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Dashboard Admin') }}</span>
                         </a>
-                        <a href="{{ route('admin.products.index') }}" class="menu-item {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.products.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-boxes-stacked text-info"></i></div>
                             <span class="menu-label-text">{{ __('Katalog Admin') }}</span>
                         </a>
@@ -1515,12 +1490,12 @@
                             <div class="menu-icon-box"><i class="fas fa-cubes text-warning"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Stok') }}</span>
                         </a>
-                        <a href="{{ route('admin.orders.index') }}" class="menu-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.orders.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-cart-shopping text-success"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $adminOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminOrdersCount" style="font-size: 0.7rem;" @if($adminOrdersCount <= 0) hidden @endif>{{ $adminOrdersCount }}</span>
                         </a>
-                        <a href="{{ route('admin.complaints.index') }}" class="menu-item {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.complaints.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-headset text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $adminComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminComplaintsCount" style="font-size: 0.7rem;" @if($adminComplaintsCount <= 0) hidden @endif>{{ $adminComplaintsCount }}</span>
@@ -1654,7 +1629,7 @@
                             <div class="menu-icon-box"><i class="fas fa-chart-area text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Analitik Penjualan') }}</span>
                         </a>
-                        <a href="{{ route('seller.products.index') }}" class="menu-item {{ request()->routeIs('seller.products.*') ? 'active' : '' }}">
+                        <a href="{{ route('seller.products.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.products.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-box-open text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Produk Saya') }}</span>
                         </a>
@@ -1662,7 +1637,7 @@
                             <div class="menu-icon-box"><i class="fas fa-cubes text-warning"></i></div>
                             <span class="menu-label-text">{{ __('Stok Akun') }}</span>
                         </a>
-                        <a href="{{ route('seller.orders.index') }}" class="menu-item {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
+                        <a href="{{ route('seller.orders.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-receipt text-success"></i></div>
                             <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" style="font-size: 0.7rem;" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount }}</span>
@@ -1672,7 +1647,7 @@
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $sellerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerComplaintsCount" style="font-size: 0.7rem;" @if($sellerComplaintsCount <= 0) hidden @endif>{{ $sellerComplaintsCount }}</span>
                         </a>
-                        <a href="{{ route('seller.finance.index') }}" class="menu-item {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}">
+                        <a href="{{ route('seller.finance.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-wallet text-success"></i></div>
                             <span class="menu-label-text">{{ __('Dompet & Keuangan') }}</span>
                         </a>
@@ -1929,10 +1904,6 @@
             <i class="fas fa-shopping-bag"></i>
             <span>{{ __('Katalog') }}</span>
         </a>
-        <button type="button" class="mobile-nav-item" onclick="openGuestModal('{{ __('Keranjang Belanja') }}')" title="{{ __('Keranjang') }}">
-            <i class="fas fa-shopping-cart"></i>
-            <span>{{ __('Keranjang') }}</span>
-        </button>
         <button type="button" class="mobile-nav-item" onclick="openGuestModal('{{ __('Riwayat Pesanan') }}')" title="{{ __('Pesanan') }}">
             <i class="fas fa-receipt"></i>
             <span>{{ __('Pesanan') }}</span>
@@ -1941,6 +1912,10 @@
             <i class="fas fa-sign-in-alt"></i>
             <span>{{ __('Masuk') }}</span>
         </a>
+        <button type="button" class="mobile-nav-item" id="bottomNavMenuToggle" aria-label="{{ __('Menu Lainnya') }}">
+            <i class="fas fa-bars"></i>
+            <span>{{ __('Lainnya') }}</span>
+        </button>
     @endif
 </nav>
     @endunless
@@ -1960,7 +1935,7 @@
 <script>
     window.copyFullCredential = function (btn, text) {
         if (!text) return;
-        navigator.clipboard.writeText(text).then(() => {
+        const onCopied = () => {
             const span = btn.querySelector('span');
             const icon = btn.querySelector('i');
             const originalText = span ? span.textContent : '';
@@ -1970,9 +1945,18 @@
                 if (span) span.textContent = originalText;
                 if (icon) icon.className = 'fas fa-copy';
             }, 1500);
-        }).catch(() => {
-            prompt('{{ __('Salin data kredensial:') }}', text);
-        });
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(onCopied).catch(() => {
+                if (typeof window.m3CopyText === 'function') {
+                    window.m3CopyText(text, '{{ __("Kredensial tersalin!") }}');
+                    onCopied();
+                }
+            });
+        } else if (typeof window.m3CopyText === 'function') {
+            window.m3CopyText(text, '{{ __("Kredensial tersalin!") }}');
+            onCopied();
+        }
     };
 
     window.updateCartBadgeCount = function (qty) {

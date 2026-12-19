@@ -66,10 +66,10 @@
                         </div>
 
                         <div class="d-flex flex-wrap gap-2 mb-4">
-                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3" onclick="fillDemoSecret('JBSWY3DPEHPK3PXP')">
+                            <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3" onclick="fillDemoSecret('JBSWY3DPEHPK3PXP')">
                                 <i class="fas fa-magic me-1 text-warning"></i> {{ __('Coba Secret Demo 1') }}
                             </button>
-                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3" onclick="fillDemoSecret('HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ')">
+                            <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3" onclick="fillDemoSecret('HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ')">
                                 <i class="fas fa-magic me-1 text-info"></i> {{ __('Coba Secret Demo 2') }}
                             </button>
                         </div>
@@ -96,13 +96,13 @@
                         {{-- Circular Countdown Timer SVG (Responsive 85px-110px) --}}
                         <div class="position-relative d-inline-flex justify-content-center align-items-center my-2 my-md-3">
                             <svg width="90" height="90" viewBox="0 0 120 120" class="totp-svg-timer">
-                                <circle cx="60" cy="60" r="45" stroke="#e9ecef" stroke-width="8" fill="none" />
-                                <circle id="totp-timer-ring" cx="60" cy="60" r="45" stroke="#0d6efd" stroke-width="8" fill="none"
+                                <circle cx="60" cy="60" r="45" stroke="var(--outline-variant, #e9ecef)" stroke-width="8" fill="none" />
+                                <circle id="totp-timer-ring" cx="60" cy="60" r="45" stroke="var(--primary, #0d6efd)" stroke-width="8" fill="none"
                                         stroke-linecap="round"
                                         style="stroke-dasharray: 283; stroke-dashoffset: 0; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.8s linear, stroke 0.3s ease;" />
                             </svg>
                             <div class="position-absolute text-center">
-                                <span id="totp-seconds-left" class="fw-bold fs-4 text-dark">30s</span>
+                                <span id="totp-seconds-left" class="fw-bold fs-4 text-body">30s</span>
                             </div>
                         </div>
 
@@ -112,7 +112,7 @@
                                 ------
                             </div>
                             <div class="mt-1">
-                                <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="font-size: 0.72rem;">
+                                <span class="badge bg-body-tertiary text-muted border rounded-pill px-2.5 py-1 small" style="font-size: 0.72rem;">
                                     <i class="fas fa-hand-pointer me-1"></i>{{ __('Ketuk kode untuk salin cepat') }}
                                 </span>
                             </div>
@@ -202,8 +202,8 @@
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <div class="input-group input-group-sm" style="max-width: 250px;">
-                            <span class="input-group-text bg-light border-end-0 rounded-start-pill"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="search-saved-accounts" class="form-control bg-light border-start-0 rounded-end-pill" placeholder="{{ __('Cari akun...') }}" oninput="filterSavedAccounts()">
+                            <span class="input-group-text bg-body-tertiary border-end-0 rounded-start-pill"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="search-saved-accounts" class="form-control bg-body-tertiary border-start-0 rounded-end-pill" placeholder="{{ __('Cari akun...') }}" oninput="filterSavedAccounts()">
                         </div>
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-bold d-flex align-items-center gap-1.5 flex-shrink-0" onclick="promptAddNewAccount()">
                             <i class="fas fa-plus"></i>
@@ -245,16 +245,16 @@
                                                     {{ strtoupper(substr($account->name, 0, 1)) }}
                                                 </div>
                                                 <div class="overflow-hidden">
-                                                    <h6 class="fw-bold mb-0 text-truncate text-dark account-name-label" title="{{ $account->name }}">{{ $account->name }}</h6>
+                                                    <h6 class="fw-bold mb-0 text-truncate text-body account-name-label" title="{{ $account->name }}">{{ $account->name }}</h6>
                                                     @if($account->issuer)
-                                                        <span class="badge bg-light text-secondary border small py-0.5 px-2 mt-0.5">{{ $account->issuer }}</span>
+                                                        <span class="badge bg-body-tertiary text-secondary border small py-0.5 px-2 mt-0.5">{{ $account->issuer }}</span>
                                                     @else
                                                         <span class="text-muted small" style="font-size: 0.75rem;">{{ __('Akun 2FA') }}</span>
                                                     @endif
                                                 </div>
                                             </div>
                                             <div class="dropdown">
-                                                <button class="btn btn-sm btn-light rounded-circle text-muted" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Pilihan') }}" style="width: 32px; height: 32px; padding: 0;">
+                                                <button class="btn btn-sm btn-tonal rounded-circle text-muted" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Pilihan') }}" style="width: 32px; height: 32px; padding: 0;">
                                                     <i class="fas fa-ellipsis-v"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
@@ -279,7 +279,7 @@
                                         </div>
 
                                         {{-- OTP Code Display with Tap-to-Copy --}}
-                                        <div class="bg-light bg-opacity-75 rounded-4 p-3 my-2 text-center position-relative border border-light">
+                                        <div class="bg-body-tertiary rounded-4 p-3 my-2 text-center position-relative border">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
                                                 <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">{{ __('Kode Saat Ini') }}</span>
                                                 <span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 totp-timer fw-bold small">30s</span>
@@ -368,14 +368,14 @@
         window.copySingleTotpCode = function () {
             const rawText = codeDisplay.textContent.replace(/\s+/g, '');
             if (!rawText || rawText === '------') {
-                if (typeof Swal !== 'undefined') {
+                if (typeof window.m3Notify === 'function') {
+                    window.m3Notify('{{ __('Silakan masukkan secret key 2FA yang valid terlebih dahulu.') }}', 'warning', '{{ __('Perhatian') }}');
+                } else if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'warning',
                         title: '{{ __('Perhatian') }}',
                         text: '{{ __('Silakan masukkan secret key 2FA yang valid terlebih dahulu.') }}'
                     });
-                } else {
-                    alert('{{ __('Silakan masukkan secret key 2FA terlebih dahulu.') }}');
                 }
                 return;
             }
@@ -432,7 +432,9 @@
                     updateSingleCode();
                 }
             }).catch(() => {
-                alert('{{ __('Tidak dapat mengakses clipboard browser.') }}');
+                if (typeof window.m3Notify === 'function') {
+                    window.m3Notify('{{ __('Tidak dapat mengakses clipboard browser.') }}', 'warning');
+                }
             });
         };
 
@@ -531,7 +533,7 @@
                         computedCode = code;
                         codeHtml = `<span class="badge bg-success-subtle text-success fs-6 font-monospace px-2.5 py-1 border border-success-subtle" style="letter-spacing: 1px;">${code}</span>`;
                         actionHtml = `
-                            <button type="button" class="btn btn-sm btn-light text-primary rounded-circle" title="{{ __('Salin Kode') }}" onclick="copySpecificCode('${code}', this)">
+                            <button type="button" class="btn btn-sm btn-tonal text-primary rounded-circle" title="{{ __('Salin Kode') }}" onclick="copySpecificCode('${code}', this)">
                                 <i class="fas fa-copy"></i>
                             </button>
                         `;
@@ -549,9 +551,9 @@
                 `;
 
                 mobileHtml += `
-                    <div class="card border border-subtle shadow-sm rounded-4 p-3 bg-light bg-opacity-25">
+                    <div class="card border rounded-4 p-3 bg-body-tertiary">
                         <div class="d-flex justify-content-between align-items-center mb-1.5">
-                            <span class="badge bg-light text-secondary border rounded-pill">#${item.index}</span>
+                            <span class="badge bg-body text-secondary border rounded-pill">#${item.index}</span>
                             ${item.secret ? `<span class="badge bg-primary-subtle text-primary font-monospace">${item.secret.substring(0, 10)}...</span>` : `<span class="badge bg-danger-subtle text-danger">No Secret</span>`}
                         </div>
                         <div class="small font-monospace text-muted text-break mb-2">${escapeHtml(item.raw)}</div>
@@ -679,7 +681,7 @@
                     </div>
                     <div class="text-start">
                         <label class="form-label small fw-bold text-muted mb-1">{{ __("Secret Key") }}</label>
-                        <input type="text" id="swal-acc-secret" class="form-control font-monospace bg-light" readonly value="${cleanSecret}">
+                        <input type="text" id="swal-acc-secret" class="form-control font-monospace bg-body-tertiary" readonly value="${cleanSecret}">
                     </div>
                 `,
                 showCancelButton: true,

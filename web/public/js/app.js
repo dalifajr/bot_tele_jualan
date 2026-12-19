@@ -929,6 +929,7 @@ function initMobileNavFeedback() {
 function initModalSheetSwipeDismiss() {
     let activeDialog = null;
     let activeModal = null;
+    let activeCustomCloseBtn = null;
     let startY = 0;
     let startX = 0;
     let currentY = 0;
@@ -941,10 +942,32 @@ function initModalSheetSwipeDismiss() {
         const target = e.target;
         if (!target || typeof target.closest !== 'function') return;
 
-        // Only initiate drag from sheet handle or modal header, ignoring buttons/inputs/links
-        const handleOrHeader = target.closest('.m3-sheet-handle, .modal-header');
-        if (!handleOrHeader) return;
+        // Ignore interactive controls inside headers
         if (target.closest('button, a, input, select, textarea, .btn-close')) return;
+
+        // 1. Custom M3 Bottom Drawers (VCC & VPN checkout selectors)
+        const customHandle = target.closest('.vcc-drawer-handle, .vpn-drawer-handle');
+        if (customHandle) {
+            const container = customHandle.closest('.vcc-selector-container, .vpn-selector-container');
+            const backdrop = customHandle.closest('.vcc-selector-backdrop.show, .vpn-selector-backdrop.show');
+            if (container && backdrop) {
+                activeModal = backdrop;
+                activeDialog = container;
+                activeCustomCloseBtn = backdrop.querySelector('#btnVccCancel, #btnVpnSelCancel');
+                startY = e.touches[0].clientY;
+                startX = e.touches[0].clientX;
+                currentY = startY;
+                startTime = performance.now();
+                isDraggingModal = true;
+                isHorizontalScroll = false;
+                activeDialog.style.transition = 'none';
+                return;
+            }
+        }
+
+        // 2. Bootstrap Modals & Mobile Notification Hub Bottom Sheet
+        const handleOrHeader = target.closest('.m3-sheet-handle, .m3-mobile-hub-handle, .m3-mobile-hub-top, .modal-header');
+        if (!handleOrHeader) return;
 
         const modalEl = handleOrHeader.closest('.modal.show');
         if (!modalEl || modalEl.getAttribute('data-bs-backdrop') === 'static') return;
@@ -954,6 +977,7 @@ function initModalSheetSwipeDismiss() {
 
         activeModal = modalEl;
         activeDialog = dialogEl;
+        activeCustomCloseBtn = null;
         startY = e.touches[0].clientY;
         startX = e.touches[0].clientX;
         currentY = startY;
@@ -996,14 +1020,22 @@ function initModalSheetSwipeDismiss() {
         const velocity = deltaY / elapsed;
         const modalToClose = activeModal;
         const dialogToReset = activeDialog;
+        const customCloseBtn = activeCustomCloseBtn;
 
         activeModal = null;
         activeDialog = null;
+        activeCustomCloseBtn = null;
 
         if (deltaY > 85 || velocity > 0.42) {
             dialogToReset.style.transition = 'transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15)';
             dialogToReset.style.transform = 'translate3d(0, 100%, 0)';
-            if (window.bootstrap && window.bootstrap.Modal) {
+            if (customCloseBtn) {
+                setTimeout(() => {
+                    customCloseBtn.click();
+                    dialogToReset.style.transform = '';
+                    dialogToReset.style.transition = '';
+                }, 160);
+            } else if (window.bootstrap && window.bootstrap.Modal) {
                 const inst = window.bootstrap.Modal.getOrCreateInstance(modalToClose);
                 if (inst) inst.hide();
             }
@@ -1690,3 +1722,66 @@ window.M3Deferred = (function () {
         swapIslandsFromHtml: swapIslandsFromHtml,
     };
 })();
+
+/* =========================================================================
+ * Global M3 Toast & Clipboard Helpers (Replaces legacy alert() / prompt())
+ * ========================================================================= */
+window.m3Notify = function (message, type, title) {
+    const text = String(message || '').trim();
+    if (!text) return;
+    const tone = (type === 'danger' || type === 'error')
+        ? 'error'
+        : (type === 'warning' ? 'warning' : (type === 'success' ? 'success' : 'info'));
+
+    if (window.M3TaskHub && typeof window.M3TaskHub.showToast === 'function') {
+        window.M3TaskHub.showToast({
+            type: tone,
+            title: title || (tone === 'error' ? 'Terjadi Kesalahan' : (tone === 'warning' ? 'Perhatian' : (tone === 'success' ? 'Berhasil' : 'Informasi'))),
+            message: text,
+            duration: 3000,
+        });
+        return;
+    }
+
+    if (typeof window.Swal !== 'undefined' && typeof window.Swal.fire === 'function') {
+        window.Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: tone,
+            title: text,
+            showConfirmButton: false,
+            timer: 2600,
+        });
+    }
+};
+
+window.m3CopyText = function (text, successMsg) {
+    const val = String(text || '');
+    if (!val) return Promise.resolve(false);
+    const done = () => {
+        if (successMsg) window.m3Notify(successMsg, 'success');
+        return true;
+    };
+    const fallback = () => {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            if (ok) return done();
+        } catch (e) {}
+        window.m3Notify('Gagal menyalin otomatis. Silakan salin manual.', 'warning');
+        return false;
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(val).then(done).catch(fallback);
+    }
+    return Promise.resolve(fallback());
+};

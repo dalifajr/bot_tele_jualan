@@ -197,13 +197,13 @@
                                         <i class="fas {{ $key->is_active ? 'fa-pause' : 'fa-play' }}"></i>
                                     </button>
                                 </form>
-                                <form action="{{ route('developer.api.keys.rotate', $key->id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Rotasi kunci akan membatalkan kunci lama secara instan. Lanjutkan?') }}')">
+                                <form action="{{ route('developer.api.keys.rotate', $key->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Rotasi kunci akan membatalkan kunci lama secara instan. Lanjutkan?') }}', '{{ __('Rotasi API Key') }}')">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill" title="{{ __('Rotasi Kunci') }}">
                                         <i class="fas fa-arrows-rotate"></i>
                                     </button>
                                 </form>
-                                <form action="{{ route('developer.api.keys.destroy', $key->id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Cabut API Key ini secara permanen?') }}')">
+                                <form action="{{ route('developer.api.keys.destroy', $key->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Cabut API Key ini secara permanen?') }}', '{{ __('Cabut API Key') }}')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill" title="{{ __('Cabut Kunci') }}">
@@ -598,7 +598,7 @@ hash_equals($expected, $_SERVER['HTTP_X_RESELLER_SIGNATURE']);</pre>
                                     <td class="m3-tabular-nums">{{ number_format($gKey->requests_count) }} <span class="text-secondary">/ {{ $gKey->rate_limit_per_minute }}m</span></td>
                                     <td>{{ $gKey->last_used_at ? $gKey->last_used_at->diffForHumans() : '-' }}</td>
                                     <td class="text-end">
-                                        <form action="{{ route('developer.api.admin.keys.revoke', $gKey->id) }}" method="POST" onsubmit="return confirm('{{ __('Cabut paksa API Key milik reseller ini?') }}')">
+                                        <form action="{{ route('developer.api.admin.keys.revoke', $gKey->id) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Cabut paksa API Key milik reseller ini?') }}', '{{ __('Cabut API Key Reseller') }}')">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">{{ __('Cabut') }}</button>
                                         </form>
@@ -643,7 +643,7 @@ hash_equals($expected, $_SERVER['HTTP_X_RESELLER_SIGNATURE']);</pre>
                                     <div class="small text-secondary mb-2.5 m3-tabular-nums">
                                         <div><i class="fas fa-chart-simple me-1"></i>{{ number_format($gKey->requests_count) }} hits ({{ $gKey->rate_limit_per_minute }}/m)</div>
                                     </div>
-                                    <form action="{{ route('developer.api.admin.keys.revoke', $gKey->id) }}" method="POST" class="m-0" onsubmit="return confirm('{{ __('Cabut paksa API Key milik reseller ini?') }}')">
+                                    <form action="{{ route('developer.api.admin.keys.revoke', $gKey->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Cabut paksa API Key milik reseller ini?') }}', '{{ __('Cabut API Key Reseller') }}')">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn w-100">
                                             <i class="fas fa-ban"></i><span>{{ __('Cabut API Key') }}</span>
@@ -666,8 +666,8 @@ hash_equals($expected, $_SERVER['HTTP_X_RESELLER_SIGNATURE']);</pre>
 {{-- Modal Buat API Key Baru (M3 Bottom Sheet pada Mobile) --}}
 <div class="modal fade" id="createApiKeyModal" tabindex="-1" aria-labelledby="createApiKeyModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="m3-sheet-handle d-md-none"></div>
+        <div class="modal-content border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="modal-title fw-bold" id="createApiKeyModalLabel">
                     <i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat API Key Baru') }}

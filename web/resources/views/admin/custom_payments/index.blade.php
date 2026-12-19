@@ -144,23 +144,6 @@
         padding: 5px 12px;
         min-height: 34px;
     }
-    @media (max-width: 767.98px) {
-        .modal.cp-sheet-modal .modal-dialog {
-            margin: 0;
-            max-width: 100%;
-            min-height: 100%;
-            display: flex;
-            align-items: flex-end;
-        }
-        .modal.cp-sheet-modal .modal-content {
-            border-radius: 24px 24px 0 0 !important;
-            max-height: 92dvh;
-            overflow: hidden;
-        }
-        .modal.cp-sheet-modal .modal-body {
-            overflow-y: auto;
-        }
-    }
 </style>
 @endpush
 
@@ -228,9 +211,10 @@
 {{-- ===================================================================== --}}
 {{-- MODAL: BUAT TAGIHAN CUSTOM PAYMENT BARU + POST-CREATE QRIS SHARE      --}}
 {{-- ===================================================================== --}}
-<div class="modal fade cp-sheet-modal" id="createCustomPaymentModal" tabindex="-1" aria-labelledby="createCustomPaymentLabel" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="createCustomPaymentModal" tabindex="-1" aria-labelledby="createCustomPaymentLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content rounded-4 border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-bottom px-4 py-3">
                 <div>
                     <h5 class="modal-title fw-bold mb-0" id="createCustomPaymentLabel">
@@ -478,9 +462,10 @@
 {{-- ===================================================================== --}}
 {{-- MODAL: DETAIL & PREVIEW QRIS TAGIHAN                                  --}}
 {{-- ===================================================================== --}}
-<div class="modal fade cp-sheet-modal" id="detailCustomPaymentModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="detailCustomPaymentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-bottom px-4 py-3">
                 <div>
                     <h6 class="modal-title fw-bold mb-0" id="cpDetailTitle">{{ __('Detail Tagihan') }}</h6>

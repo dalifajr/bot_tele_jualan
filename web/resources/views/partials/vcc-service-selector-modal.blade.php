@@ -145,18 +145,21 @@
     }
 }
 
-/* Drawer Handle Pill */
+/* Drawer Handle Pill (M3 32x4px) */
 .vcc-drawer-handle {
     display: flex;
     justify-content: center;
-    padding: 6px 0 10px;
+    padding: 8px 0 12px;
+    cursor: grab;
+    touch-action: none;
 }
 
 .vcc-drawer-pill {
     display: block;
-    width: 38px;
-    height: 4.5px;
-    background: var(--outline-variant, #cbd5e1);
+    width: 32px;
+    height: 4px;
+    background: var(--on-surface-variant, #49454f);
+    opacity: 0.4;
     border-radius: 9999px;
 }
 
@@ -776,13 +779,17 @@
                             });
                         }
                     } else {
-                        alert(data.message || '{{ __('Gagal menambahkan ke keranjang.') }}');
+                        if (typeof window.m3Notify === 'function') {
+                            window.m3Notify(data.message || '{{ __('Gagal menambahkan ke keranjang.') }}', 'error');
+                        }
                     }
                 })
                 .catch(err => {
                     console.error('Cart add error:', err);
                     killPageLoader();
-                    alert('{{ __('Terjadi kesalahan saat menambahkan produk ke keranjang.') }}');
+                    if (typeof window.m3Notify === 'function') {
+                        window.m3Notify('{{ __('Terjadi kesalahan saat menambahkan produk ke keranjang.') }}', 'error');
+                    }
                 })
                 .finally(() => {
                     btnProceed.disabled = false;

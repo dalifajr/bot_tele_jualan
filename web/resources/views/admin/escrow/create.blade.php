@@ -11,7 +11,7 @@
                 <a href="{{ route('admin.escrow.index') }}" class="btn btn-sm btn-link text-muted p-0 text-decoration-none mb-1">
                     <i class="fas fa-arrow-left me-1"></i> {{ __('Kembali ke Daftar Rekber') }}
                 </a>
-                <h4 class="fw-bold mb-0 text-dark">{{ __('Inisiasi Ruang Rekber oleh Admin') }}</h4>
+                <h4 class="fw-bold mb-0 text-body">{{ __('Inisiasi Ruang Rekber oleh Admin') }}</h4>
             </div>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1.5 rounded-pill">
                 <i class="fas fa-shield-halved me-1"></i> {{ __('Escrow Resmi Platform') }}
@@ -31,7 +31,7 @@
                     <div class="row g-4">
                         {{-- Sisi Pembeli --}}
                         <div class="col-12 col-md-6 border-end-md">
-                            <h6 class="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                            <h6 class="fw-bold text-body mb-2 d-flex align-items-center gap-1.5">
                                 <i class="fas fa-shopping-cart text-primary"></i> {{ __('Pihak Pembeli (Buyer)') }}
                             </h6>
 
@@ -70,7 +70,7 @@
 
                         {{-- Sisi Penjual --}}
                         <div class="col-12 col-md-6">
-                            <h6 class="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                            <h6 class="fw-bold text-body mb-2 d-flex align-items-center gap-1.5">
                                 <i class="fas fa-store text-success"></i> {{ __('Pihak Penjual (Seller)') }}
                             </h6>
 
@@ -132,7 +132,7 @@
                             <label class="form-label small fw-bold text-muted">{{ __('Batas Waktu Pemeriksaan Akun (Jam)') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <input type="number" name="inspection_hours" class="form-control rounded-start-3" value="{{ old('inspection_hours', 24) }}" min="1" max="168" required>
-                                <span class="input-group-text bg-light text-muted">{{ __('Jam') }}</span>
+                                <span class="input-group-text bg-body-tertiary text-muted">{{ __('Jam') }}</span>
                             </div>
                         </div>
                     </div>
@@ -150,7 +150,7 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-muted">{{ __('Nilai Barang (Rp)') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <span class="input-group-text bg-light fw-bold text-muted">Rp</span>
+                                <span class="input-group-text bg-body-tertiary fw-bold text-muted">Rp</span>
                                 <input type="number" name="amount" id="amountInput" class="form-control form-control-lg fw-bold rounded-end-3" placeholder="0" min="10000" step="1000" required value="{{ old('amount', 50000) }}" oninput="calculateEscrowFee()">
                             </div>
                         </div>
@@ -165,10 +165,10 @@
                     </div>
 
                     {{-- Live Fee Breakdown Box --}}
-                    <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="small text-muted">{{ __('Nilai Pokok Barang:') }}</span>
-                            <span class="fw-semibold text-dark" id="displayAmount">Rp 50.000</span>
+                            <span class="fw-semibold text-body" id="displayAmount">Rp 50.000</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="small text-muted">{{ __('Biaya Admin Rekber (:percent%):', ['percent' => $feePercent]) }}</span>
@@ -176,7 +176,7 @@
                         </div>
                         <hr class="my-2 opacity-25">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="fw-bold text-dark">{{ __('Estimasi Bayar Pembeli:') }}</span>
+                            <span class="fw-bold text-body">{{ __('Estimasi Bayar Pembeli:') }}</span>
                             <span class="fs-5 fw-bold text-primary" id="displayTotalBuyer">Rp 50.750</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center">
@@ -207,8 +207,8 @@
             </div>
 
             <div class="d-flex justify-content-end gap-2 mb-5">
-                <a href="{{ route('admin.escrow.index') }}" class="btn btn-light rounded-pill px-4">{{ __('Batal') }}</a>
-                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold shadow-sm">
+                <a href="{{ route('admin.escrow.index') }}" class="btn btn-tonal rounded-pill px-4">{{ __('Batal') }}</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold">
                     <i class="fas fa-check-circle me-1.5"></i> {{ __('Buat Ruang Rekber') }}
                 </button>
             </div>

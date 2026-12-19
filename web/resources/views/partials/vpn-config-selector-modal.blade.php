@@ -104,10 +104,10 @@
         </div>
 
         <div class="d-flex gap-2 mt-2 flex-shrink-0">
-            <button type="button" class="btn btn-light border rounded-pill py-2.5 px-3 fw-bold flex-grow-1" id="btnVpnSelCancel">
+            <button type="button" class="btn btn-tonal rounded-pill py-2.5 px-3 fw-bold flex-grow-1" id="btnVpnSelCancel">
                 {{ __('Batal') }}
             </button>
-            <button type="button" class="btn btn-primary rounded-pill py-2.5 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 shadow-sm" id="btnVpnSelProceed" disabled>
+            <button type="button" class="btn btn-primary rounded-pill py-2.5 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5" id="btnVpnSelProceed" disabled>
                 <i class="fas fa-bolt"></i>
                 <span>{{ __('Lanjut Checkout') }}</span>
             </button>
@@ -191,13 +191,16 @@
     .vpn-drawer-handle {
         display: flex;
         justify-content: center;
-        padding-bottom: 10px;
+        padding: 8px 0 12px;
+        cursor: grab;
+        touch-action: none;
     }
     .vpn-drawer-pill {
-        width: 38px;
+        width: 32px;
         height: 4px;
-        border-radius: 99px;
-        background: var(--outline-variant, #cbd5e1);
+        border-radius: 9999px;
+        background: var(--on-surface-variant, #49454f);
+        opacity: 0.4;
     }
 }
 </style>

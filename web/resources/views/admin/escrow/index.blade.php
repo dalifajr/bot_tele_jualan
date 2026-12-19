@@ -172,7 +172,7 @@
                                             </li>
                                             <li><hr class="dropdown-divider my-1"></li>
                                             <li>
-                                                <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" onsubmit="return confirm('{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}')">
+                                                <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}', '{{ __('Hapus Transaksi Rekber') }}')">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item small py-2 text-danger">
@@ -248,7 +248,7 @@
                                     <a href="{{ route('escrow.public.show', $trx->public_token) }}" target="_blank" class="btn btn-sm btn-outline-info m3-compact-action-btn px-2.5" title="{{ __('Buka Ruang Publik') }}">
                                         <i class="fas fa-external-link-alt"></i>
                                     </a>
-                                    <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" class="m-0" onsubmit="return confirm('{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}')">
+                                    <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}', '{{ __('Hapus Transaksi Rekber') }}')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus Permanen') }}">
