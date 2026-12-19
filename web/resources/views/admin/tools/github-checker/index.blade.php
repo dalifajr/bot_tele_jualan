@@ -29,7 +29,7 @@
     }
     .counter-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        border-color: var(--primary) !important;
     }
     .counter-card .counter-value {
         font-size: 2rem;

@@ -1146,7 +1146,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="adminVpnActionSheetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 420px;">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-2">
                 <div>
@@ -1285,7 +1285,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="adminVpnDeviceLogModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 22px;">
+        <div class="modal-content border-0" style="border-radius: 22px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <div>
@@ -1379,7 +1379,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="adminVpnTransferOwnerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 22px;">
+        <div class="modal-content border-0" style="border-radius: 22px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <div>
@@ -1483,7 +1483,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="adminCreateVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat Akun VPN Manual') }}</h5>
@@ -1706,7 +1706,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="adminEditVpnInfoModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 22px;">
+        <div class="modal-content border-0" style="border-radius: 22px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <div>
@@ -1826,7 +1826,7 @@
 {{-- Suspend Modal (Admin Lock) --}}
 <div class="modal fade" id="adminSuspendVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold text-warning-emphasis"><i class="fas fa-ban me-2"></i>{{ __('Suspend Akun VPN (Kunci Admin)') }}</h5>
@@ -1859,7 +1859,7 @@
 {{-- Sync Server Modal --}}
 <div class="modal fade" id="syncServerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-rotate text-primary me-2"></i>{{ __('Sync Akun dari Panel vpnxray-main') }}</h5>
@@ -1888,7 +1888,7 @@
 {{-- Config & QR Modal (with Lazy Auto-Fetch) --}}
 <div class="modal fade" id="vpnConfigViewerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold" id="vpnConfigViewerTitle">{{ __('Konfigurasi VPN') }}</h5>
@@ -1942,7 +1942,7 @@
 {{-- ===================================================================== --}}
 <div class="modal fade" id="addVpnServerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-server text-primary me-2"></i>{{ __('Tambah Server VPN Baru') }}</h5>
@@ -2094,7 +2094,7 @@
 @foreach($servers as $server)
 <div class="modal fade" id="editVpnServerModal{{ $server->id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-pen text-primary me-2"></i>{{ __('Edit Server:') }} {{ $server->name }}</h5>
@@ -2247,7 +2247,7 @@
 {{-- Deep 5-Stage Diagnostic Modal --}}
 <div class="modal fade" id="vpnDiagnoseModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
@@ -2281,7 +2281,7 @@
 {{-- Remote Pure API & Emergency Recovery Modal --}}
 <div class="modal fade" id="vpnPureApiModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
@@ -2343,7 +2343,7 @@
 {{-- Remote SSH Banner Editor Modal (OpenSSH & Dropbear via REST API + HTML Styling Toolbar) --}}
 <div class="modal fade" id="vpnSshBannerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
@@ -2440,7 +2440,7 @@
 {{-- 1-Click Mass Migration / Disaster Recovery Modal --}}
 <div class="modal fade" id="vpnMigrateAccountsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">

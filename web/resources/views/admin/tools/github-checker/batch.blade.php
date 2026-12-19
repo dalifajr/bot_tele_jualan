@@ -34,7 +34,7 @@
     }
     .counter-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        border-color: var(--primary) !important;
     }
     .counter-card .counter-value {
         font-size: 2rem;
@@ -65,7 +65,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">
-            <a href="{{ route('admin.tools.github-checker') }}" class="text-decoration-none text-dark me-2">
+            <a href="{{ route('admin.tools.github-checker') }}" class="text-decoration-none text-body me-2">
                 <i class="fas fa-arrow-left"></i>
             </a>
             {{ __('Pengecekan Batch #') }}{{ $batch->id }}
@@ -152,7 +152,7 @@
     <div class="card-body p-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold text-dark"><span id="action-selected-count">0</span> {{ __('akun dipilih') }}</span>
+                <span class="fw-bold text-body"><span id="action-selected-count">0</span> {{ __('akun dipilih') }}</span>
                 <span class="text-muted">|</span>
                 <div class="dropdown">
                     <button class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" data-bs-toggle="dropdown">
@@ -296,7 +296,7 @@
                     <td class="fw-bold text-muted">${i + 1}</td>
                     <td class="fw-medium">${r.username}</td>
                     <td><span class="badge ${cfg.badge} status-badge rounded-pill px-3">${cfg.icon} ${cfg.label}</span></td>
-                    <td class="fw-semibold small text-dark">${formatJoinedDate(r.github_joined_at)}</td>
+                    <td class="fw-semibold small text-body">${formatJoinedDate(r.github_joined_at)}</td>
                     <td class="text-muted small">${r.detail}</td>
                     <td class="text-muted small">${r.checked_at}</td>
                 `;
@@ -414,7 +414,7 @@
             <td class="fw-bold text-muted">${currentIndex + 1}</td>
             <td class="fw-medium">${result.username}</td>
             <td><span class="badge ${cfg.badge} status-badge rounded-pill px-3">${cfg.icon} ${cfg.label}</span></td>
-            <td class="fw-semibold small text-dark">${formatJoinedDate(result.github_joined_at)}</td>
+            <td class="fw-semibold small text-body">${formatJoinedDate(result.github_joined_at)}</td>
             <td class="text-muted small" style="max-width:300px;">${result.detail}</td>
             <td class="text-muted small">${now}</td>
         `;

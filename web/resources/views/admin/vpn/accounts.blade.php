@@ -348,7 +348,7 @@
 {{-- Create Manual Modal --}}
 <div class="modal fade" id="adminCreateVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat Akun VPN Manual') }}</h5>
@@ -421,7 +421,7 @@
 {{-- Renew & Reduce Modal --}}
 <div class="modal fade" id="adminRenewVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold" id="renewModalTitle">
@@ -499,7 +499,7 @@
 {{-- Suspend Modal (Admin Lock) --}}
 <div class="modal fade" id="adminSuspendVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold text-warning-emphasis"><i class="fas fa-ban me-2"></i>{{ __('Suspend Akun VPN (Kunci Admin)') }}</h5>
@@ -532,7 +532,7 @@
 {{-- Sync Server Modal --}}
 <div class="modal fade" id="syncServerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-rotate text-primary me-2"></i>{{ __('Sync Akun dari Panel vpnxray-main') }}</h5>
@@ -561,7 +561,7 @@
 {{-- Config & QR Modal --}}
 <div class="modal fade" id="vpnConfigViewerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold" id="vpnConfigViewerTitle">{{ __('Konfigurasi VPN') }}</h5>

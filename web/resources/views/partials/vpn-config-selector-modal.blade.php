@@ -158,7 +158,7 @@
         border: 1px solid var(--outline-variant, #cac4d0);
         border-radius: 28px;
         padding: 24px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+        box-shadow: var(--elevate2, 0 4px 16px rgba(0, 0, 0, 0.12));
         opacity: 0;
         transition: transform 220ms ease, opacity 200ms ease;
         max-height: 90vh;

@@ -98,17 +98,17 @@
                         <td class="px-4 fw-bold text-primary font-monospace">{{ $order->reference }}</td>
                         <td>
                             <div class="d-flex flex-column">
-                                <span class="fw-bold text-dark">{{ $order->user->full_name ?? $order->user->username ?? 'User' }}</span>
+                                <span class="fw-bold text-body">{{ $order->user->full_name ?? $order->user->username ?? 'User' }}</span>
                                 @if($order->user && $order->user->telegram_id)
                                     <small class="text-muted">TG: {{ $order->user->telegram_id }}</small>
                                 @endif
                             </div>
                         </td>
                         <td>
-                            <span class="text-dark fw-medium">{{ Str::limit($order->product->name ?? '-', 26) }}</span>
+                            <span class="text-body fw-medium">{{ Str::limit($order->product->name ?? '-', 26) }}</span>
                             <small class="text-muted d-block">{{ $order->quantity }} unit</small>
                         </td>
-                        <td class="fw-bold text-dark">{{ $order->formatted_total }}</td>
+                        <td class="fw-bold text-body">{{ $order->formatted_total }}</td>
                         <td>
                             <span class="badge bg-{{ $order->status_color }}-subtle text-{{ $order->status_color }} rounded-pill px-2.5 py-1 small fw-bold">
                                 {{ $order->status_label }}
@@ -161,7 +161,7 @@
                     </span>
                 </div>
                 <div class="mb-2">
-                    <div class="fw-semibold text-dark mb-0.5">{{ Str::limit($order->product->name ?? '-', 35) }}</div>
+                    <div class="fw-semibold text-body mb-0.5">{{ Str::limit($order->product->name ?? '-', 35) }}</div>
                     <div class="small text-muted">
                         <i class="fas fa-user me-1"></i>{{ $order->user->full_name ?? $order->user->username ?? 'User' }}
                         @if($order->user && $order->user->telegram_id)
@@ -171,7 +171,7 @@
                 </div>
                 <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                     <div>
-                        <div class="fw-bold text-dark">{{ $order->formatted_total }}</div>
+                        <div class="fw-bold text-body">{{ $order->formatted_total }}</div>
                         <div class="text-secondary" style="font-size: 0.72rem;">{{ $order->created_at->format('d M Y H:i') }}</div>
                     </div>
                     <div class="d-flex align-items-center gap-1.5" onclick="event.stopPropagation();">

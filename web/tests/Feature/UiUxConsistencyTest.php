@@ -129,6 +129,17 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('m3-hide-on-mobile-sheet', $adminHtml);
         $this->assertStringContainsString('m3-sheet-modal', $adminHtml);
         $this->assertStringContainsString('m3-sheet-handle', $adminHtml);
+        $this->assertStringContainsString('cp-qr-caption', $adminHtml);
+
+        // Admin wallet page must render visible Desktop & Mobile header buttons (not trapped in dead action_bar_buttons)
+        $walletHtml = $this->actingAs($admin)
+            ->withSession(['active_panel_mode' => 'admin'])
+            ->get(route('admin.wallet.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('id="btnOpenNewUserRuleTop"', $walletHtml);
+        $this->assertStringContainsString('data-bs-target="#injectWalletModal"', $walletHtml);
+        $this->assertStringNotContainsString('class="d-flex d-md-none gap-2 mb-3"', $walletHtml);
 
         // Admin should NOT see duplicate API Reseller (H2H) inside #sidebarMenuBelanja
         if (preg_match('/<div id="sidebarMenuBelanja"[^>]*>(.*?)<div id="sidebarMenuManagement"/s', $adminHtml, $belanjaMatch)) {

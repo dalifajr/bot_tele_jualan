@@ -658,7 +658,7 @@
 {{-- M3 Action Sheet Modal for Customer VPN Account Actions --}}
 <div class="modal fade" id="myVpnActionSheetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 420px;">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-2">
                 <div>
@@ -760,7 +760,7 @@
 @if($vpnProducts->isNotEmpty())
 <div class="modal fade" id="customerCreateVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>{{ __('Buat Akun VPN Baru') }}</h5>
@@ -918,7 +918,7 @@
 {{-- Customer Renew Modal with Quick-Preset (+1, +7, +30, +60) & Expiry Preview --}}
 <div class="modal fade" id="customerRenewVpnModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-calendar-plus text-primary me-2"></i>{{ __('Perpanjang Akun VPN') }}</h5>
@@ -1034,7 +1034,7 @@
 {{-- Customer Config & QR Modal (with Lazy Auto-Fetch) --}}
 <div class="modal fade" id="myVpnConfigModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold" id="myVpnConfigTitle">{{ __('Konfigurasi VPN') }}</h5>

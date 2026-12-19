@@ -3,13 +3,6 @@
 @section('title', __('Keranjang Belanja'))
 @section('page_subtitle', __('Kelola dan periksa produk pilihan Anda'))
 
-@section('action_bar_buttons')
-    <a href="{{ route('catalog.index') }}" class="cm-btn-outline">
-        <i class="fas fa-arrow-left"></i>
-        <span>{{ __('Kembali ke Katalog') }}</span>
-    </a>
-@endsection
-
 @section('content')
 <div class="row g-3 g-lg-4 has-mobile-action-bar" data-m3-island="cart-content">
     <div class="col-lg-8">

@@ -286,7 +286,7 @@
         background: var(--surface-container-lowest, #ffffff) !important;
         color: var(--on-surface, #1d1b20) !important;
         border: 1px solid var(--outline-variant, #cac4d0);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18) !important;
+        box-shadow: var(--elevate2, 0 2px 10px rgba(0, 0, 0, 0.08)) !important;
     }
     .leaflet-popup-content {
         margin: 14px 16px !important;
@@ -345,15 +345,6 @@
     }
 </style>
 @endpush
-
-@section('action_bar_buttons')
-    @if(request()->filled('search') || request()->filled('status') || request()->filled('device_type') || request()->filled('fw_search') || (request()->filled('fw_type') && request('fw_type') !== 'all'))
-        <a href="{{ route('admin.logins.index', ['tab' => $activeTab]) }}" class="cm-btn-outline">
-            <i class="fas fa-undo"></i>
-            <span>{{ __('Reset Filter') }}</span>
-        </a>
-    @endif
-@endsection
 
 @section('content')
 @php

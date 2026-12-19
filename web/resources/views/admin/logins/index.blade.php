@@ -209,7 +209,7 @@
         background: var(--surface-container-lowest, #ffffff) !important;
         color: var(--on-surface, #1d1b20) !important;
         border: 1px solid var(--outline-variant, #cac4d0);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18) !important;
+        box-shadow: var(--elevate2, 0 2px 10px rgba(0, 0, 0, 0.08)) !important;
     }
     .leaflet-popup-content {
         margin: 14px 16px !important;
@@ -224,15 +224,6 @@
     }
 </style>
 @endpush
-
-@section('action_bar_buttons')
-    @if(request()->filled('search') || request()->filled('status') || request()->filled('device_type'))
-        <a href="{{ route('admin.logins.index') }}" class="cm-btn-outline">
-            <i class="fas fa-undo"></i>
-            <span>{{ __('Reset Filter') }}</span>
-        </a>
-    @endif
-@endsection
 
 @section('content')
 {{-- KPI Metric Cards Keamanan (Google Cloud Console Outlined Surfaces) --}}
@@ -1013,7 +1004,7 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="swal_block_device" checked>
                         <label class="form-check-label fw-bold" for="swal_block_device">
-                            <i class="fas fa-laptop text-dark me-1"></i> {{ __("Blokir Perangkat (Fingerprint & Cookie)") }}
+                            <i class="fas fa-laptop text-body me-1"></i> {{ __("Blokir Perangkat (Fingerprint & Cookie)") }}
                         </label>
                         <div class="text-muted small ms-4">{{ __("Perangkat tetap diblokir meskipun pengguna berganti IP publik / VPN.") }}</div>
                     </div>

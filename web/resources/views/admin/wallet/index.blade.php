@@ -3,17 +3,6 @@
 @section('title', __('Top-Up & Injeksi Saldo Dompet'))
 @section('page_subtitle', __('Verifikasi top-up QRIS, injeksi saldo, serta aturan penggunaan saldo global & per-user'))
 
-@section('action_bar_buttons')
-    <button type="button" class="cm-btn-primary" data-bs-toggle="modal" data-bs-target="#injectWalletModal">
-        <i class="fas fa-bolt"></i>
-        <span>{{ __('Injeksi / Potong Saldo') }}</span>
-    </button>
-    <button type="button" class="cm-btn-outline" id="btnOpenNewUserRuleTop" data-bs-toggle="modal" data-bs-target="#userSpendRuleModal">
-        <i class="fas fa-user-shield"></i>
-        <span>{{ __('Atur Rules User') }}</span>
-    </button>
-@endsection
-
 @push('styles')
 <style>
     .wallet-mode-card {
@@ -92,14 +81,23 @@
 @endpush
 
 @section('content')
-{{-- Mobile Quick Action Bar --}}
-<div class="d-flex d-md-none gap-2 mb-3">
-    <button type="button" class="btn btn-primary rounded-pill flex-grow-1 fw-semibold py-2" data-bs-toggle="modal" data-bs-target="#injectWalletModal">
-        <i class="fas fa-bolt me-1.5"></i>{{ __('Injeksi / Potong Saldo') }}
-    </button>
-    <button type="button" class="btn btn-tonal rounded-pill fw-semibold px-3 py-2 btn-open-new-user-rule" data-bs-toggle="modal" data-bs-target="#userSpendRuleModal">
-        <i class="fas fa-user-shield me-1"></i>{{ __('Rules User') }}
-    </button>
+{{-- Unified Responsive M3 Page Header (Desktop & Mobile) --}}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2.5 mb-3">
+    <div>
+        <h4 class="fw-bold text-body mb-0.5 d-flex align-items-center gap-2">
+            <i class="fas fa-coins text-primary"></i>
+            <span>{{ __('Top-Up & Injeksi Saldo Dompet') }}</span>
+        </h4>
+        <p class="small text-secondary mb-0">{{ __('Verifikasi top-up QRIS, injeksi saldo, serta aturan penggunaan saldo global & per-user') }}</p>
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+        <button type="button" class="btn btn-primary rounded-pill flex-grow-1 flex-md-grow-0 fw-semibold px-3.5 py-2" data-bs-toggle="modal" data-bs-target="#injectWalletModal">
+            <i class="fas fa-bolt me-1.5"></i>{{ __('Injeksi / Potong Saldo') }}
+        </button>
+        <button type="button" class="btn btn-tonal rounded-pill fw-semibold px-3 py-2 btn-open-new-user-rule" id="btnOpenNewUserRuleTop" data-bs-toggle="modal" data-bs-target="#userSpendRuleModal">
+            <i class="fas fa-user-shield me-1"></i>{{ __('Rules User') }}
+        </button>
+    </div>
 </div>
 
 {{-- 4 KPI Metric Cards --}}
@@ -741,7 +739,7 @@
 {{-- Modal Injeksi / Potong Saldo ke User (Desktop & Mobile) --}}
 <div class="modal fade" id="injectWalletModal" tabindex="-1" aria-labelledby="injectWalletModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg">
+        <div class="modal-content border-0">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="modal-title fw-bold" id="injectWalletModalLabel">
@@ -762,7 +760,7 @@
 {{-- Modal Atur Rules Saldo Per-User --}}
 <div class="modal fade" id="userSpendRuleModal" tabindex="-1" aria-labelledby="userSpendRuleModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg">
+        <div class="modal-content border-0">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="modal-title fw-bold" id="userSpendRuleModalLabel">
@@ -880,7 +878,7 @@
 {{-- Modal Konfirmasi Manual Top-Up (Khusus Status Menunggu) --}}
 <div class="modal fade" id="manualConfirmTopupModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg">
+        <div class="modal-content border-0">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="modal-title fw-bold">

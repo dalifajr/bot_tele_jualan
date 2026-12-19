@@ -626,7 +626,7 @@ async function resendBroadcast(jobId) {
         confirmButtonText: '{{ __("Ya, Kirim Ulang!") }}',
         cancelButtonText: '{{ __("Batal") }}',
         customClass: {
-            popup: 'rounded-4 border-0 shadow-lg',
+            popup: 'rounded-4 border-0',
             confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
             cancelButton: 'btn btn-secondary rounded-pill px-4'
         },
@@ -867,7 +867,7 @@ async function cancelBroadcast() {
         confirmButtonText: '{{ __('Ya, Hentikan!') }}',
         cancelButtonText: '{{ __('Batal') }}',
         customClass: {
-            popup: 'rounded-4 border-0 shadow-lg',
+            popup: 'rounded-4 border-0',
             confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
             cancelButton: 'btn btn-secondary rounded-pill px-4'
         },
@@ -906,7 +906,7 @@ async function cancelBroadcast() {
                 title: '{{ __('Gagal') }}',
                 text: e.message,
                 customClass: {
-                    popup: 'rounded-4 border-0 shadow-lg'
+                    popup: 'rounded-4 border-0'
                 }
             });
         }

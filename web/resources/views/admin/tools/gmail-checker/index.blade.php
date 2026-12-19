@@ -34,7 +34,7 @@
     }
     .counter-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        border-color: var(--primary) !important;
     }
     .counter-card .counter-value {
         font-size: 2rem;
@@ -161,7 +161,7 @@
         <div class="card-body p-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="fw-bold text-dark"><span id="action-selected-count">0</span> {{ __('akun dipilih') }}</span>
+                    <span class="fw-bold text-body"><span id="action-selected-count">0</span> {{ __('akun dipilih') }}</span>
                     <span class="text-muted">|</span>
                     <div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" data-bs-toggle="dropdown">

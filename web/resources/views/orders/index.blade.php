@@ -3,13 +3,6 @@
 @section('title', __('Riwayat Pesanan'))
 @section('page_subtitle', __('Daftar transaksi dan status pembelian Anda'))
 
-@section('action_bar_buttons')
-    <a href="{{ route('dashboard') }}" class="cm-btn-outline">
-        <i class="fas fa-arrow-left"></i>
-        <span>{{ __('Home') }}</span>
-    </a>
-@endsection
-
 @section('content')
 <div class="orders-page-container mx-auto" style="max-width: 1040px;">
 {{-- Header Riwayat Pesanan (Flat Material 3 Style) --}}

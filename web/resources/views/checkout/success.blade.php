@@ -26,7 +26,7 @@
                     @if($order->customer)
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">{{ __('Customer') }}</span>
-                        <span class="fw-semibold text-dark">
+                        <span class="fw-semibold text-body">
                             {{ $order->customer->full_name ?? $order->customer->username }}
                             @if($order->customer->username)
                                 <small class="text-muted">(@<span>{{ $order->customer->username }}</span>)</small>

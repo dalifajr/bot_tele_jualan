@@ -455,7 +455,7 @@
 {{-- Add Stock Modal --}}
 <div class="modal fade" id="addStockModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal" style="max-width: 860px;">
-        <div class="modal-content shadow-lg" style="border-radius: 18px; border: none;">
+        <div class="modal-content" style="border-radius: 18px; border: none;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0 d-flex justify-content-between align-items-center px-4 pt-4">
                 <div class="d-flex align-items-center gap-2.5">
@@ -586,7 +586,7 @@
 {{-- Master Detail Stock Modal with Prev/Next Navigation --}}
 <div class="modal fade" id="detailStockModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content shadow-lg" style="border-radius: 16px; border: none;">
+        <div class="modal-content" style="border-radius: 16px; border: none;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0 d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
@@ -819,7 +819,7 @@
 {{-- Bulk Checkout Modal with Optional Customer Assignment --}}
 <div class="modal fade" id="bulkCheckoutModal" tabindex="-1" aria-labelledby="bulkCheckoutModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+        <div class="modal-content border-0" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">

@@ -53,6 +53,12 @@
         0%, 100% { transform: scale(0.9); opacity: 0.45; }
         50% { transform: scale(1.2); opacity: 1; }
     }
+    .cp-qr-caption {
+        color: #1e293b !important;
+    }
+    .cp-qr-subcaption {
+        color: #475569 !important;
+    }
     .cp-paid-badge-circle {
         width: 68px;
         height: 68px;
@@ -186,13 +192,13 @@
                 {{-- QRIS Dynamic Canvas --}}
                 @if(!empty($qris['configured']) && !empty($qris['dynamic_payload']))
                     <div class="text-center mb-3">
-                        <div class="cp-qr-stage mx-auto">
+                        <div class="cp-qr-stage mx-auto" data-keep-white="true">
                             <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
                                 <span class="badge rounded-pill bg-dark text-white px-3 py-1" style="font-size: 0.72rem; letter-spacing: 0.08em;">QRIS</span>
-                                <span class="small fw-semibold text-dark">{{ __('Scan Semua E-Wallet & M-Banking') }}</span>
+                                <span class="small fw-semibold cp-qr-caption">{{ __('Scan Semua E-Wallet & M-Banking') }}</span>
                             </div>
                             <canvas id="publicQrisCanvas" width="260" height="260" style="max-width: 100%; height: auto;"></canvas>
-                            <div class="small text-muted mt-2" style="font-size: 0.73rem;">
+                            <div class="small cp-qr-subcaption mt-2" style="font-size: 0.73rem;">
                                 DANA • GoPay • OVO • ShopeePay • BCA • BRI • Mandiri • SeaBank
                             </div>
                         </div>

@@ -10,8 +10,8 @@
         transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .lift-hover:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08) !important;
+        transform: translateY(-2px);
+        border-color: var(--primary) !important;
     }
     .hero-banner-seller {
         background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #1e88e5 100%);

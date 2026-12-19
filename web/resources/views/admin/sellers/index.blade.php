@@ -440,7 +440,7 @@
                         <div class="mb-3 p-3 bg-light rounded-3 border">
                             <div class="d-flex align-items-center justify-content-between">
                                 <div>
-                                    <label class="form-check-label fw-bold text-dark mb-0" for="comm_per_prod_{{ $user->id }}">
+                                    <label class="form-check-label fw-bold text-body mb-0" for="comm_per_prod_{{ $user->id }}">
                                         {{ __('Skema Komisi Khusus Per-Produk') }}
                                     </label>
                                     <div class="text-muted small" style="font-size: 0.75rem;">

@@ -3,15 +3,6 @@
 @section('title', __('Log Audit Sistem'))
 @section('page_subtitle', __('Logs Explorer & Operational Intelligence'))
 
-@section('action_bar_buttons')
-    @if(request()->filled('search') || request()->filled('actor_type') || request()->filled('entity_type') || request()->filled('start_date') || request()->filled('end_date'))
-        <a href="{{ route('admin.audit-logs.index') }}" class="cm-btn-outline">
-            <i class="fas fa-undo"></i>
-            <span>{{ __('Reset Filter') }}</span>
-        </a>
-    @endif
-@endsection
-
 @section('content')
 {{-- KPI Metric Cards (Google Cloud Console Outlined Surfaces) --}}
 <div class="row g-3 mb-4">

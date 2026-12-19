@@ -174,7 +174,7 @@
         {{-- Customer Info Card --}}
         <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
-                <h6 class="fw-bold text-dark mb-0">
+                <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-user text-primary me-2"></i>{{ __('Informasi Pembeli') }}
                 </h6>
             </div>
@@ -188,7 +188,7 @@
                         @endif
                     </div>
                     <div class="min-w-0">
-                        <h6 class="fw-bold mb-0 text-dark text-truncate">{{ $order->user->full_name ?? '-' }}</h6>
+                        <h6 class="fw-bold mb-0 text-body text-truncate">{{ $order->user->full_name ?? '-' }}</h6>
                         <small class="text-muted text-truncate d-block">{{ $order->user->username ? '@'.$order->user->username : '-' }}</small>
                     </div>
                 </div>
@@ -213,7 +213,7 @@
         {{-- Transaction Log & Timeline Card --}}
         <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
-                <h6 class="fw-bold text-dark mb-0">
+                <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-history text-secondary me-2"></i>{{ __('Log Transaksi') }}
                 </h6>
             </div>

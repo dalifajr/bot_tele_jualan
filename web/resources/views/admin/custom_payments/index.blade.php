@@ -130,12 +130,16 @@
     }
     .cp-qr-box {
         background: #ffffff;
+        color: #1e293b;
         border-radius: 18px;
         padding: 14px;
         display: inline-flex;
         flex-direction: column;
         align-items: center;
         border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .cp-qr-caption {
+        color: #1e293b !important;
     }
     .cp-chip-preset {
         border-radius: 9999px;
@@ -421,9 +425,9 @@
                     </div>
 
                     <div id="cpSuccessQrWrap" class="mb-3 d-none">
-                        <div class="cp-qr-box mx-auto">
+                        <div class="cp-qr-box mx-auto" data-keep-white="true">
                             <canvas id="cpSuccessQrCanvas" width="220" height="220"></canvas>
-                            <div class="small fw-semibold text-dark mt-2">QRIS Dinamis</div>
+                            <div class="small fw-semibold cp-qr-caption mt-2">QRIS Dinamis</div>
                         </div>
                     </div>
 
@@ -935,7 +939,7 @@
 
             if (inv.status === 'pending' && inv.qris_configured && inv.qris_payload) {
                 html += '<div class="text-center mb-3">';
-                html += '<div class="cp-qr-box mx-auto"><canvas id="cpDetailQrCanvas" width="220" height="220"></canvas><div class="small fw-semibold text-dark mt-2">QRIS Dinamis</div></div>';
+                html += '<div class="cp-qr-box mx-auto" data-keep-white="true"><canvas id="cpDetailQrCanvas" width="220" height="220"></canvas><div class="small fw-semibold cp-qr-caption mt-2">QRIS Dinamis</div></div>';
                 html += '<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="cpDetailDownloadQr"><i class="fas fa-download me-1"></i>{{ __("Unduh QRIS PNG") }}</button></div>';
                 html += '</div>';
             }

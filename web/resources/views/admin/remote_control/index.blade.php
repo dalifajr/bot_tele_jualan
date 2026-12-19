@@ -295,7 +295,7 @@
                                         <i class="fas fa-mobile-screen fs-5"></i>
                                     </div>
                                     <div>
-                                        <h6 class="fw-bold m-0 text-dark">{{ $dev['device_name'] ?? 'Android Device' }}</h6>
+                                        <h6 class="fw-bold m-0 text-body">{{ $dev['device_name'] ?? 'Android Device' }}</h6>
                                         <span class="text-muted small font-monospace">ID: {{ $dev['device_id'] }} | IP: {{ $dev['ip'] ?? '-' }}</span>
                                     </div>
                                 </div>
