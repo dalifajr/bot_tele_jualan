@@ -485,9 +485,10 @@
 {{-- ===================================================================== --}}
 {{-- MODAL: PERPANJANG MASA BERLAKU                                        --}}
 {{-- ===================================================================== --}}
-<div class="modal fade" id="extendCustomPaymentModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="extendCustomPaymentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content rounded-4 border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <form id="extendCustomPaymentForm" method="POST" action="#" data-m3-soft-form="true">
                 @csrf
                 <div class="modal-header border-bottom px-4 py-3">

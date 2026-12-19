@@ -225,7 +225,7 @@
                                         </button>
                                     </form>
                                 @endif
-                                <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Hapus permanen akun VPN ini dari server VPS & database?') }}')">
+                                <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Hapus permanen akun VPN ini dari server VPS & database?') }}', '{{ __('Hapus Akun VPN') }}')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Hapus Permanen') }}">
@@ -326,7 +326,7 @@
                                 </button>
                             @endif
                         @endif
-                        <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" onsubmit="return confirm('{{ __('Hapus permanen akun ini?') }}')">
+                        <form action="{{ route('admin.vpn-accounts.destroy', $acc->id) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Hapus permanen akun ini?') }}', '{{ __('Hapus Akun VPN') }}')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3"><i class="fas fa-trash"></i></button>

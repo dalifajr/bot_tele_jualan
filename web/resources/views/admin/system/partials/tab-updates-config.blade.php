@@ -243,9 +243,10 @@
 </div>
 
 {{-- Modal Konfirmasi Rollback dengan Verifikasi Password (Di luar island, keep-modal jika password salah) --}}
-<div class="modal fade" id="rollbackConfirmModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="rollbackConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-content rounded-4 border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-0 pb-1">
                 <h6 class="modal-title fw-bold text-danger"><i class="fas fa-rotate-left me-1.5"></i>{{ __('Konfirmasi Rollback Commit') }}</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
@@ -272,7 +273,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">{{ __('Ya, Jalankan Rollback') }}</button>
                 </div>
             </form>

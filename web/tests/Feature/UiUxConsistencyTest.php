@@ -41,12 +41,23 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('.m3-mobile-hub-handle', $css);
         $this->assertStringContainsString('.sheet-handle-bar', $css);
 
+        // Static modal handle suppression, top-anchored mobile search, 2-col compact mobile grid, zero height-jitter
+        $this->assertStringContainsString('.modal[data-bs-backdrop="static"] .modal-header::before', $css);
+        $this->assertStringContainsString('.modal.m3-cmd-modal .modal-dialog', $css);
+        $this->assertStringContainsString('.menu-items-grid.m3-grid-2', $css);
+        $this->assertStringNotContainsString('height: 5px !important;', $css);
+
         // Extended swipe-to-dismiss coverage & global M3 helpers
         $this->assertStringContainsString('.m3-mobile-hub-handle', $js);
         $this->assertStringContainsString('.vcc-drawer-handle', $js);
         $this->assertStringContainsString('.vpn-drawer-handle', $js);
         $this->assertStringContainsString('window.m3Notify =', $js);
         $this->assertStringContainsString('window.m3CopyText =', $js);
+
+        // Public JS totp-engine must also be free of native alert/prompt calls
+        $totpJs = file_get_contents(public_path('js/totp-engine.js'));
+        $this->assertNotFalse($totpJs);
+        $this->assertDoesNotMatchRegularExpression('/\b(alert|confirm|prompt)\s*\(/', $totpJs);
     }
 
     public function test_guest_bottom_nav_exposes_more_menu_without_duplicate_cart_and_compact_sheet_header(): void
@@ -74,6 +85,8 @@ class UiUxConsistencyTest extends TestCase
 
         $custHtml = $this->actingAs($customer)->get(route('dashboard'))->assertOk()->getContent();
         $this->assertStringContainsString('Ui_customer', $custHtml);
+        $this->assertStringContainsString('href="' . route('profile') . '"', $custHtml);
+        $this->assertStringContainsString('m3-grid-2', $custHtml);
         $this->assertStringContainsString('m3-hide-on-mobile-sheet', $custHtml);
         $this->assertStringNotContainsString('class="sidebar-header"', $custHtml);
 
@@ -102,6 +115,11 @@ class UiUxConsistencyTest extends TestCase
             route('escrow.create'),
             route('admin.escrow.create'),
             route('admin.custom-payments.index'),
+            route('admin.products.index'),
+            route('admin.settings.index'),
+            route('admin.panel-licenses.index'),
+            route('admin.vpn-accounts.index'),
+            route('admin.vpn-servers.index'),
             route('sellers.show', $seller->id),
         ];
 

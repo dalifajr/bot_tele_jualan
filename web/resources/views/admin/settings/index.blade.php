@@ -125,7 +125,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text bg-danger-subtle border-0"><i class="fas fa-stopwatch text-danger"></i></span>
                                     <input type="number" name="settings[checkout_expiry_minutes]" class="form-control" value="{{ $settings['checkout_expiry_minutes'] ?? 15 }}" min="1" max="1440" required>
-                                    <span class="input-group-text bg-light border-0 small text-muted">{{ __('menit') }}</span>
+                                    <span class="input-group-text bg-body-tertiary border-0 small text-muted">{{ __('menit') }}</span>
                                 </div>
                                 <div class="form-text">{{ __('Berapa lama pelanggan diberi waktu untuk melakukan pembayaran QRIS setelah pesanan dibuat sebelum pesanan kedaluwarsa dan stok dilepas kembali.') }}</div>
                             </div>
@@ -164,7 +164,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-warning-subtle border-0"><i class="fas fa-hourglass-half text-warning"></i></span>
                                         <input type="number" name="settings[github_pack.awaiting_hours]" class="form-control" value="{{ $settings['github_pack.awaiting_hours'] ?? 78 }}" min="1" max="720" required>
-                                        <span class="input-group-text bg-light border-0 small text-muted">{{ __('jam') }}</span>
+                                        <span class="input-group-text bg-body-tertiary border-0 small text-muted">{{ __('jam') }}</span>
                                     </div>
                                     <div class="form-text">{!! __('Default: 78 jam. Berapa lama akun di <em>awaiting benefits</em> sebelum otomatis menjadi <em>ready</em>.') !!}</div>
                                 </div>
@@ -173,7 +173,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-info-subtle border-0"><i class="fas fa-save text-info"></i></span>
                                         <input type="number" name="settings[github_pack.save_hours]" class="form-control" value="{{ $settings['github_pack.save_hours'] ?? 80 }}" min="1" max="720" required>
-                                        <span class="input-group-text bg-light border-0 small text-muted">{{ __('jam') }}</span>
+                                        <span class="input-group-text bg-body-tertiary border-0 small text-muted">{{ __('jam') }}</span>
                                     </div>
                                     <div class="form-text">{!! __('Default: 80 jam. Berapa lama akun <em>simpan akun</em> ditahan sebelum bisa diajukan verifikasi.') !!}</div>
                                 </div>
@@ -373,7 +373,7 @@
                                     <i class="fas fa-check-circle fs-3 me-3 text-success"></i>
                                     <div>
                                         <h6 class="fw-bold mb-0 text-success">{{ __('QRIS Dinamis Siap Digunakan') }}</h6>
-                                        <small class="text-dark">{{ __('Payload berhasil diekstrak dan siap untuk transaksi.') }}</small>
+                                        <small class="text-body">{{ __('Payload berhasil diekstrak dan siap untuk transaksi.') }}</small>
                                     </div>
                                 </div>
                                 
@@ -382,7 +382,7 @@
                                         @if($qrisImagePath)
                                             <img src="{{ route('admin.settings.qris.image') }}" alt="{{ __('QRIS Tersimpan') }}" class="img-fluid rounded border p-2 bg-white" style="max-height: 150px;">
                                         @else
-                                            <div class="border rounded p-4 bg-white text-muted">
+                                            <div class="border rounded p-4 bg-body-tertiary text-muted">
                                                 <i class="fas fa-image fs-1 mb-2"></i><br>
                                                 <small>{{ __('Gambar disetup via Bot Telegram') }}</small>
                                             </div>
@@ -422,8 +422,8 @@
                                 <div class="d-flex align-items-center">
                                     <i class="fas fa-exclamation-triangle fs-3 me-3 text-warning"></i>
                                     <div>
-                                        <h6 class="fw-bold mb-0 text-dark">{{ __('QRIS Belum Dikonfigurasi') }}</h6>
-                                        <small class="text-dark">{{ __('Sistem belum memiliki referensi QRIS untuk checkout. Silakan upload gambar QRIS.') }}</small>
+                                        <h6 class="fw-bold mb-0 text-body">{{ __('QRIS Belum Dikonfigurasi') }}</h6>
+                                        <small class="text-body">{{ __('Sistem belum memiliki referensi QRIS untuk checkout. Silakan upload gambar QRIS.') }}</small>
                                     </div>
                                 </div>
                             </div>
@@ -459,8 +459,8 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted">{{ __('ENDPOINT URL (MASUKKAN KE APLIKASI ANDROID)') }}</label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-link text-primary"></i></span>
-                                    <input type="text" id="listenerEndpointUrl" class="form-control bg-light font-monospace small" value="{{ url('/listener/payment') }}" readonly>
+                                    <span class="input-group-text bg-body-tertiary border-end-0"><i class="fas fa-link text-primary"></i></span>
+                                    <input type="text" id="listenerEndpointUrl" class="form-control bg-body-tertiary font-monospace small" value="{{ url('/listener/payment') }}" readonly>
                                     <button type="button" class="btn btn-outline-secondary px-3" onclick="copyListenerValue('listenerEndpointUrl', 'URL Endpoint')">
                                         <i class="fas fa-copy me-1"></i> {{ __('Salin') }}
                                     </button>
@@ -471,7 +471,7 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted">{{ __('SHARED SECRET KEY (HMAC SHA-256 SIGNATURE)') }}</label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-key text-warning"></i></span>
+                                    <span class="input-group-text bg-body-tertiary border-end-0"><i class="fas fa-key text-warning"></i></span>
                                     <input type="password" id="listenerSharedSecretInput" name="settings[listener_shared_secret]" class="form-control font-monospace" value="{{ $settings['listener_shared_secret'] ?? env('LISTENER_SHARED_SECRET', 'change-me') }}" placeholder="{{ __('Masukkan Secret Key...') }}" required>
                                     <button type="button" class="btn btn-outline-secondary" onclick="toggleSecretVisibility('listenerSharedSecretInput', 'eyeIconSecret')">
                                         <i class="fas fa-eye" id="eyeIconSecret"></i>
@@ -585,7 +585,7 @@
                             <input type="hidden" name="settings_tab" value="vcc">
 
                             <div class="mb-4">
-                                <label class="form-label fw-bold text-dark">{{ __('Daftar Layanan VCC yang Diterima') }}</label>
+                                <label class="form-label fw-bold text-body">{{ __('Daftar Layanan VCC yang Diterima') }}</label>
                                 <p class="text-muted small mb-2">{{ __('Masukkan daftar layanan yang diakomodasi untuk transaksi VCC (misal: Shopee, Lazada, DigitalOcean, Linode, Vultr, Google Cloud, AWS, PayPal, OpenAI).') }}</p>
                                 
                                 @php
@@ -595,7 +595,7 @@
                                 <div class="p-3 rounded-4 border bg-body-tertiary mb-3">
                                     <div class="d-flex flex-wrap gap-2 mb-3" id="vccServicesBadgeContainer">
                                         @foreach($vccServices as $service)
-                                            <span class="badge bg-white text-dark border shadow-sm px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2 vcc-service-pill" data-service="{{ $service }}">
+                                            <span class="badge bg-body-tertiary text-body border px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2 vcc-service-pill" data-service="{{ $service }}">
                                                 <i class="fas fa-check-circle text-primary"></i>
                                                 <span class="fw-semibold">{{ $service }}</span>
                                                 <button type="button" class="btn-close btn-close-sm" style="font-size: 0.65rem;" onclick="removeVccService('{{ $service }}')"></button>
@@ -864,7 +864,7 @@
 
                         @if(($oidcSum['source'] ?? 'none') === 'database' || ($oidcSum['source'] ?? 'none') === 'database+env')
                             <hr class="my-4 opacity-25">
-                            <form action="{{ route('admin.settings.telegram-oidc.update') }}" method="POST" onsubmit="return confirm('{{ __('Hapus semua override Sign in with Telegram di database agar kembali mengikuti web/.env?') }}')">
+                            <form action="{{ route('admin.settings.telegram-oidc.update') }}" method="POST" onsubmit="confirmAction(event, '{{ __('Hapus semua override Sign in with Telegram di database agar kembali mengikuti web/.env?') }}', '{{ __('Reset Override Telegram') }}')">
                                 @csrf
                                 <input type="hidden" name="reset_to_env" value="1">
                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -1087,7 +1087,7 @@
 
                         @if(($gSum['source'] ?? 'none') === 'database' || ($gSum['source'] ?? 'none') === 'database+env')
                             <hr class="my-4 opacity-25">
-                            <form action="{{ route('admin.settings.google-oidc.update') }}" method="POST" onsubmit="return confirm(@js(__('Hapus semua override Sign in with Google di database agar kembali mengikuti web/.env?')))">
+                            <form action="{{ route('admin.settings.google-oidc.update') }}" method="POST" onsubmit="confirmAction(event, @js(__('Hapus semua override Sign in with Google di database agar kembali mengikuti web/.env?')), '{{ __('Reset Override Google') }}')">
                                 @csrf
                                 <input type="hidden" name="reset_to_env" value="1">
                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -1116,7 +1116,7 @@
         container.innerHTML = '';
         unique.forEach(service => {
             const span = document.createElement('span');
-            span.className = 'badge bg-white text-dark border shadow-sm px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2 vcc-service-pill';
+            span.className = 'badge bg-body-tertiary text-body border px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2 vcc-service-pill';
             span.setAttribute('data-service', service);
             span.innerHTML = `<i class="fas fa-check-circle text-primary"></i>
                 <span class="fw-semibold">${escapeHtml(service)}</span>
@@ -1208,14 +1208,17 @@
         const input = document.getElementById(elementId);
         if (!input) return;
         const text = input.value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        const msg = label + ' ' + '{{ __('berhasil disalin ke clipboard!') }}';
+        if (typeof window.m3CopyText === 'function') {
+            window.m3CopyText(text, msg);
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => {
-                alert(label + ' ' + '{{ __('berhasil disalin ke clipboard!') }}');
+                if (typeof window.m3Notify === 'function') window.m3Notify(msg, 'success');
             });
         } else {
             input.select();
             document.execCommand('copy');
-            alert(label + ' ' + '{{ __('berhasil disalin ke clipboard!') }}');
+            if (typeof window.m3Notify === 'function') window.m3Notify(msg, 'success');
         }
     }
 

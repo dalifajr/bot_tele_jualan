@@ -55,7 +55,7 @@
             </div>
 
             <div class="card-body p-4">
-                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 rounded-4 bg-light border mb-3">
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 rounded-4 bg-body-tertiary border mb-3">
                     <div class="d-flex align-items-center gap-3">
                         @if($product->image_url)
                             <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded-3 object-fit-cover shadow-sm" style="width: 58px; height: 58px;">
@@ -110,25 +110,25 @@
                     @endphp
                     <div class="row g-2 small">
                         <div class="col-6 col-sm-3">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Protokol') }}</span>
                                 <strong class="text-primary">{{ strtoupper($vpnProtocol ?? $product->vpn_protocol ?? 'VMESS') }}</strong>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Username') }}</span>
                                 <strong class="text-body font-monospace">{{ $vpnUsername ?: '-' }}</strong>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Masa Aktif') }}</span>
                                 <strong class="text-body">{{ $vpnDays ?? $product->vpn_duration_days }} {{ __('Hari') }}</strong>
                             </div>
                         </div>
                         <div class="col-6 col-sm-3">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Limit Perangkat (IP)') }}</span>
                                 <strong class="text-body">
                                     {{ $vpnIpLimit ?? max(1, (int) ($product->vpn_ip_limit ?? 1)) }} IP
@@ -140,7 +140,7 @@
                         </div>
                         @if(($vpnProtocol ?? $product->vpn_protocol) !== 'ssh')
                         <div class="col-6 col-sm-6">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Preset SNI') }}</span>
                                 <strong class="text-body">{{ $sniPresetLabel }}</strong>
                             </div>
@@ -148,7 +148,7 @@
                         @endif
                         @if(isset($vpnServerObj) && $vpnServerObj)
                         <div class="col-6 col-sm-6">
-                            <div class="bg-white bg-opacity-75 rounded-3 p-2 border border-primary-subtle">
+                            <div class="bg-body rounded-3 p-2 border border-primary-subtle">
                                 <span class="text-muted d-block" style="font-size: 0.72rem;">{{ __('Server') }}</span>
                                 <strong class="text-body">{{ $vpnServerObj->name }}</strong>
                             </div>
@@ -358,7 +358,7 @@
                     </a>
                 </div>
 
-                <div class="p-3 bg-light rounded-4 mt-4 text-center">
+                <div class="p-3 bg-body-tertiary border rounded-4 mt-4 text-center">
                     <div class="d-flex justify-content-center align-items-center gap-2 text-success small fw-semibold mb-1">
                         <i class="fas fa-shield-check"></i> {{ __('Transaksi Aman & Terverifikasi') }}
                     </div>

@@ -226,12 +226,11 @@
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
                                     @if($lic->status === 'active')
                                         <li>
-                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
+                                            <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?') }}', '{{ __('Cabut Lisensi') }}')">
                                                 @csrf
                                                 <input type="hidden" name="status" value="revoked">
                                                 <button type="submit"
-                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold"
-                                                        onclick="return confirm('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?')">
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold">
                                                     <i class="fas fa-ban fa-fw"></i>
                                                     <span>{{ __('Revoke & Push Instan') }}</span>
                                                 </button>
@@ -271,9 +270,9 @@
                                         </form>
                                     </li>
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Reset ikatan IP & Machine ID lisensi ini?') }}', '{{ __('Reset Binding') }}')">
                                             @csrf
-                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                 <i class="fas fa-rotate-left text-warning fa-fw"></i>
                                                 <span>{{ __('Reset IP & Machine ID') }}</span>
                                             </button>
@@ -281,10 +280,10 @@
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Hapus permanen lisensi ini?') }}', '{{ __('Hapus Lisensi') }}')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
+                                            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
                                                 <i class="fas fa-trash fa-fw"></i>
                                                 <span>{{ __('Hapus Permanen') }}</span>
                                             </button>
@@ -474,12 +473,11 @@
                                             {{-- Merged Status + Instant Push-Sync --}}
                                             @if($lic->status === 'active')
                                                 <li>
-                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}">
+                                                    <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?') }}', '{{ __('Cabut Lisensi') }}')">
                                                         @csrf
                                                         <input type="hidden" name="status" value="revoked">
                                                         <button type="submit"
-                                                                class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold"
-                                                                onclick="return confirm('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?')">
+                                                                class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger fw-semibold">
                                                             <i class="fas fa-ban fa-fw"></i>
                                                             <span>{{ __('Revoke & Push Instan') }}</span>
                                                         </button>
@@ -554,9 +552,9 @@
                                                 </form>
                                             </li>
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.reset-binding', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Reset Binding Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Reset ikatan IP & Machine ID lisensi ini?') }}', '{{ __('Reset Binding') }}')">
                                                     @csrf
-                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2" onclick="return confirm('Reset ikatan IP & Machine ID lisensi ini?')">
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2">
                                                         <i class="fas fa-rotate-left text-warning fa-fw"></i>
                                                         <span>{{ __('Reset IP & Machine ID') }}</span>
                                                     </button>
@@ -566,10 +564,10 @@
                                             <li><hr class="dropdown-divider my-1"></li>
 
                                             <li>
-                                                <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}">
+                                                <form method="POST" action="{{ route('admin.panel-licenses.destroy', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Hapus permanen lisensi ini?') }}', '{{ __('Hapus Lisensi') }}')">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" onclick="return confirm('Hapus permanen lisensi ini?')">
+                                                    <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
                                                         <i class="fas fa-trash fa-fw"></i>
                                                         <span>{{ __('Hapus Permanen') }}</span>
                                                     </button>
@@ -632,12 +630,12 @@
                                     <i class="fas fa-shield-halved me-1"></i>Signed Manifest ({{ $rel->manifestFileCount() }})
                                 </span>
                             @else
-                                <span class="badge bg-light text-muted border rounded-pill px-2" style="font-size: 0.68rem;">No Manifest</span>
+                                <span class="badge bg-body-tertiary text-muted border rounded-pill px-2" style="font-size: 0.68rem;">No Manifest</span>
                             @endif
-                            <span class="badge bg-light text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
+                            <span class="badge bg-body-tertiary text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
                                 enc: {{ substr($rel->enc_sha256, 0, 10) }}…
                             </span>
-                            <span class="badge bg-light text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
+                            <span class="badge bg-body-tertiary text-muted border rounded-pill font-monospace px-2" style="font-size: 0.66rem;">
                                 tar: {{ substr($rel->plain_sha256, 0, 10) }}…
                             </span>
                         </div>
@@ -662,10 +660,10 @@
                                     </button>
                                 </form>
                             @endif
-                            <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="{{ $rel->is_active ? 'w-100' : '' }} m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}">
+                            <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="{{ $rel->is_active ? 'w-100' : '' }} m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}" onsubmit="confirmAction(event, @js(__('Hapus rilis :ver?', ['ver' => $rel->version])), '{{ __('Hapus Rilis') }}')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-3 {{ $rel->is_active ? 'w-100' : '' }} px-tap-btn" onclick="return confirm('Hapus rilis {{ $rel->version }}?')">
+                                <button type="submit" class="btn btn-sm btn-tonal border text-danger rounded-pill px-3 {{ $rel->is_active ? 'w-100' : '' }} px-tap-btn">
                                     <i class="fas fa-trash me-1"></i>{{ __('Hapus') }}
                                 </button>
                             </form>
@@ -714,7 +712,7 @@
                                                 <i class="fas fa-shield-halved me-1"></i>Signed Manifest ({{ $rel->manifestFileCount() }})
                                             </span>
                                         @else
-                                            <span class="badge bg-light text-muted border rounded-pill px-2" style="font-size: 0.68rem;">
+                                            <span class="badge bg-body-tertiary text-muted border rounded-pill px-2" style="font-size: 0.68rem;">
                                                 No Manifest
                                             </span>
                                         @endif
@@ -728,10 +726,10 @@
                                                 <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2.5">{{ __('Aktifkan') }}</button>
                                             </form>
                                         @endif
-                                        <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}">
+                                        <form method="POST" action="{{ route('admin.panel-licenses.releases.destroy', $rel->id) }}" class="no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Rilis') }}" onsubmit="confirmAction(event, @js(__('Hapus rilis :ver?', ['ver' => $rel->version])), '{{ __('Hapus Rilis') }}')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-2" onclick="return confirm('Hapus rilis {{ $rel->version }}?')">
+                                            <button type="submit" class="btn btn-sm btn-tonal border text-danger rounded-pill px-2">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
@@ -761,7 +759,7 @@
                         @if($hasKeys)
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                                 <label class="form-label small fw-semibold mb-0">{{ __('Public Key PEM Aktif') }}</label>
-                                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5" style="font-size: 0.72rem;" onclick="navigator.clipboard?.writeText(document.getElementById('pxPublicKeyPemArea').value); this.innerHTML='<i class=\'fas fa-check text-success me-1\'></i>Tersalin'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy me-1\'></i>Salin PEM', 1600);">
+                                <button type="button" class="btn btn-sm btn-tonal border rounded-pill px-2.5 py-0.5" style="font-size: 0.72rem;" onclick="navigator.clipboard?.writeText(document.getElementById('pxPublicKeyPemArea').value); this.innerHTML='<i class=\'fas fa-check text-success me-1\'></i>Tersalin'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy me-1\'></i>Salin PEM', 1600);">
                                     <i class="fas fa-copy me-1"></i>{{ __('Salin PEM') }}
                                 </button>
                             </div>
@@ -771,9 +769,9 @@
                                 {{ __('Belum ada pasangan kunci ECDSA P-256. Klik tombol di bawah untuk membuatnya sekarang.') }}
                             </div>
                         @endif
-                        <form method="POST" action="{{ route('admin.panel-licenses.keys.generate') }}">
+                        <form method="POST" action="{{ route('admin.panel-licenses.keys.generate') }}" onsubmit="confirmAction(event, '{{ __('Generate pasangan kunci ECDSA P-256 baru? VPS lama perlu heartbeat ulang untuk menyegarkan lease.') }}', '{{ __('Rotasi Keypair ECDSA') }}')">
                             @csrf
-                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn" onclick="return confirm('Generate pasangan kunci ECDSA P-256 baru? VPS lama perlu heartbeat ulang untuk menyegarkan lease.')">
+                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn">
                                 <i class="fas fa-key me-1"></i>{{ $hasKeys ? __('Rotasi Keypair ECDSA P-256') : __('Generate Keypair ECDSA P-256') }}
                             </button>
                         </form>
@@ -881,7 +879,7 @@
                             <div class="alert alert-success border-0 rounded-4 mb-3">
                                 <div class="fw-bold small mb-1"><i class="fas fa-key me-1"></i>{{ __('Publish Token Baru (Salin sekarang — hanya ditampilkan 1 kali):') }}</div>
                                 <div class="input-group input-group-sm mb-2">
-                                    <input type="text" class="form-control font-monospace bg-white" id="freshPublishTokenInput" value="{{ $freshPublishToken }}" readonly>
+                                    <input type="text" class="form-control font-monospace bg-body-tertiary" id="freshPublishTokenInput" value="{{ $freshPublishToken }}" readonly>
                                     <button type="button" class="btn btn-success fw-semibold px-3" onclick="navigator.clipboard?.writeText(document.getElementById('freshPublishTokenInput').value); this.textContent='Tersalin!';">
                                         <i class="fas fa-copy me-1"></i>{{ __('Salin Token') }}
                                     </button>
@@ -894,9 +892,9 @@
                             </div>
                         @endif
 
-                        <form method="POST" action="{{ route('admin.panel-licenses.publish-token.generate') }}">
+                        <form method="POST" action="{{ route('admin.panel-licenses.publish-token.generate') }}" onsubmit="confirmAction(event, '{{ __('Buat / rotasi Auto-Publish Release Token baru? Token lama akan langsung tidak berlaku.') }}', '{{ __('Rotasi Publish Token') }}')">
                             @csrf
-                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn" onclick="return confirm('Buat / rotasi Auto-Publish Release Token baru? Token lama akan langsung tidak berlaku.')">
+                            <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold w-100 w-sm-auto px-tap-btn">
                                 <i class="fas fa-rotate me-1"></i>{{ $hasPublishToken ? __('Rotasi Publish Token') : __('Generate Publish Token') }}
                             </button>
                         </form>
@@ -908,10 +906,11 @@
 </div>
 
 {{-- Create License Modal --}}
-<div class="modal fade" id="createLicenseModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="createLicenseModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form method="POST" action="{{ route('admin.panel-licenses.store') }}" class="modal-content rounded-4 border-0">
             @csrf
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-bottom">
                 <h6 class="modal-title fw-bold">{{ __('Buat Lisensi PanelXray Baru') }}</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -963,7 +962,7 @@
                 </div>
             </div>
             <div class="modal-footer border-top">
-                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                <button type="button" class="btn btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                 <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">{{ __('Simpan Lisensi') }}</button>
             </div>
         </form>
@@ -971,10 +970,11 @@
 </div>
 
 {{-- Create Encrypted Release Modal --}}
-<div class="modal fade" id="createReleaseModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="createReleaseModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form method="POST" action="{{ route('admin.panel-licenses.releases.store') }}" class="modal-content rounded-4 border-0">
             @csrf
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-bottom">
                 <h6 class="modal-title fw-bold">{{ __('Daftarkan Rilis Terenkripsi (.enc)') }}</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -1010,7 +1010,7 @@
                 </div>
             </div>
             <div class="modal-footer border-top">
-                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                <button type="button" class="btn btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                 <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">{{ __('Simpan Rilis') }}</button>
             </div>
         </form>

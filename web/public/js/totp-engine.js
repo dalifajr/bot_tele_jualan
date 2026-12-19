@@ -251,12 +251,14 @@
         }
 
         if (!code) {
-            alert('Gagal mendapatkan kode 2FA.');
+            if (typeof window.m3Notify === 'function') {
+                window.m3Notify('Gagal mendapatkan kode 2FA.', 'error');
+            }
             return;
         }
 
         // Copy to clipboard
-        navigator.clipboard.writeText(code).then(() => {
+        const onCopied = () => {
             const icon = btnElement.querySelector('i');
             if (icon) {
                 const originalClass = icon.className;
@@ -266,8 +268,9 @@
                 }, 1500);
             }
 
-            // Optional toast if SweetAlert2 is present
-            if (typeof Swal !== 'undefined') {
+            if (typeof window.m3Notify === 'function') {
+                window.m3Notify('Kode ' + code + ' disalin!', 'success');
+            } else if (typeof Swal !== 'undefined') {
                 const Toast = Swal.mixin({
                     toast: true,
                     position: 'top-end',
@@ -280,10 +283,19 @@
                     title: 'Kode ' + code + ' disalin!'
                 });
             }
-        }).catch(() => {
-            // Fallback
-            prompt('Salin kode 2FA:', code);
-        });
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(code).then(onCopied).catch(() => {
+                if (typeof window.m3CopyText === 'function') {
+                    window.m3CopyText(code, 'Kode ' + code + ' disalin!');
+                    onCopied();
+                }
+            });
+        } else if (typeof window.m3CopyText === 'function') {
+            window.m3CopyText(code, 'Kode ' + code + ' disalin!');
+            onCopied();
+        }
     };
 
     /**

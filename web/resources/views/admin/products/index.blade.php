@@ -36,7 +36,7 @@
 {{-- Filter & Search Card --}}
 @php $filterOpen = request()->hasAny(['search', 'seller_id']); @endphp
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 p-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="{{ $filterOpen ? 'true' : 'false' }}" aria-controls="filterCollapse" role="button" style="cursor: pointer;">
+    <div class="card-header bg-transparent border-0 p-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="{{ $filterOpen ? 'true' : 'false' }}" aria-controls="filterCollapse" role="button" style="cursor: pointer;">
         <div class="d-flex justify-content-between align-items-center">
             <span class="fw-bold text-primary small"><i class="fas fa-search me-2"></i>{{ __('Cari & Filter Produk') }}</span>
             <i class="fas fa-chevron-down text-muted m3-collapse-chevron"></i>
@@ -46,14 +46,14 @@
         <form method="GET" action="{{ route('admin.products.index') }}" class="row g-2 align-items-center">
             <div class="col-12 col-md-5">
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control bg-light border-0" placeholder="{{ __('Cari nama, deskripsi, atau ID produk...') }}" value="{{ request('search') }}">
+                    <span class="input-group-text bg-body-tertiary border-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control bg-body-tertiary border-0" placeholder="{{ __('Cari nama, deskripsi, atau ID produk...') }}" value="{{ request('search') }}">
                 </div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-0"><i class="fas fa-store text-muted"></i></span>
-                    <select name="seller_id" class="form-select bg-light border-0">
+                    <span class="input-group-text bg-body-tertiary border-0"><i class="fas fa-store text-muted"></i></span>
+                    <select name="seller_id" class="form-select bg-body-tertiary border-0">
                         <option value="">{{ __('-- Semua Pemilik / Seller --') }}</option>
                         <option value="admin" {{ request('seller_id') === 'admin' ? 'selected' : '' }}>{{ __('Admin Utama') }}</option>
                         @foreach($sellers as $seller)
@@ -92,7 +92,7 @@
                     </span>
                 </div>
                 <div>
-                    <span class="badge bg-white text-primary rounded-pill fw-bold shadow-sm" style="font-size: 0.75rem;">
+                    <span class="badge bg-body text-primary border rounded-pill fw-bold" style="font-size: 0.75rem;">
                         {{ $product->formatted_price }}
                     </span>
                 </div>
@@ -137,7 +137,7 @@
                         {{ $product->description ?: __('Tidak ada deskripsi.') }}
                     </p>
 
-                    <div class="bg-light px-2 py-1.5 rounded-3 mb-2 d-flex justify-content-between align-items-center" style="font-size: 0.73rem;">
+                    <div class="bg-body-tertiary px-2 py-1.5 rounded-3 mb-2 d-flex justify-content-between align-items-center" style="font-size: 0.73rem;">
                         <span title="{{ __('Stok Ready') }}"><i class="fas fa-cubes text-info me-1"></i><strong>{{ $product->stockUnits->where('is_sold', false)->count() }}</strong></span>
                         <span title="{{ __('Stok Terjual') }}"><i class="fas fa-shopping-bag text-success me-1"></i><strong>{{ $product->stockUnits->where('is_sold', true)->count() }}</strong></span>
                         <span title="{{ __('Worker') }}"><i class="fas fa-users text-secondary me-1"></i><strong>{{ $product->workers->count() }}</strong></span>
@@ -204,7 +204,7 @@
             <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-body">
-                    <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-3" id="addProductTab" role="tablist">
+                    <ul class="nav nav-pills nav-fill bg-body-tertiary p-1 rounded-pill mb-3" id="addProductTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active rounded-pill py-1.5 small fw-bold" id="general-add-tab" data-bs-toggle="tab" data-bs-target="#general-add" type="button" role="tab"><i class="fas fa-info-circle me-1"></i>{{ __('Informasi Umum') }}</button>
                         </li>
@@ -227,7 +227,7 @@
                                     <label class="form-label text-muted small fw-bold">{{ __('Komisi Platform (%)') }}</label>
                                     <div class="input-group">
                                         <input type="number" name="platform_fee_percent" class="form-control" placeholder="{{ __('Opsional (cth: 10)') }}" min="0" max="100">
-                                        <span class="input-group-text bg-light text-muted">%</span>
+                                        <span class="input-group-text bg-body-tertiary text-muted">%</span>
                                     </div>
                                     <div class="form-text small" style="font-size: 0.72rem;">{{ __('Berlaku jika seller menggunakan skema per-produk.') }}</div>
                                 </div>
@@ -251,7 +251,7 @@
                                 <label class="form-label text-muted small fw-bold">{{ __('Masa Garansi (Hari)') }}</label>
                                 <div class="input-group">
                                     <input type="number" name="warranty_days" id="warrantyDaysAdd" class="form-control" placeholder="{{ __('Contoh: 3') }}" min="1">
-                                    <span class="input-group-text bg-light text-muted">{{ __('hari') }}</span>
+                                    <span class="input-group-text bg-body-tertiary text-muted">{{ __('hari') }}</span>
                                 </div>
                                 <div class="form-text small">{{ __('Menahan saldo seller hingga masa garansi berakhir.') }}</div>
                             </div>
@@ -261,7 +261,7 @@
                                 <label class="form-check-label text-primary small fw-bold" for="isVpnAdd"><i class="fas fa-network-wired me-1"></i> {{ __('Jadikan Produk VPN?') }}</label>
                             </div>
                             
-                            <div id="vpnOptionsAddContainer" style="display: none;" class="bg-light p-3 rounded-4 mb-3 border">
+                            <div id="vpnOptionsAddContainer" style="display: none;" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                                 <div class="mb-2.5">
                                     <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
                                         <span>{{ __('Protokol VPN yang Didukung:') }}</span>
@@ -273,7 +273,7 @@
                                     <div class="row g-2 mt-1">
                                         @foreach(['vmess' => 'VMESS', 'vless' => 'VLESS', 'trojan' => 'TROJAN', 'shadowsocks' => 'SHADOWSOCKS', 'ssh' => 'SSH'] as $pKey => $pLabel)
                                             <div class="col-6 col-md-4">
-                                                <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                                <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                                     <input class="form-check-input vpn-proto-check-add ms-1 me-2" type="checkbox" name="vpn_protocols[]" value="{{ $pKey }}" id="vpnProtoAdd_{{ $pKey }}" checked>
                                                     <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vpnProtoAdd_{{ $pKey }}">{{ $pLabel }}</label>
                                                 </div>
@@ -285,7 +285,7 @@
                                     <label class="form-label text-muted small fw-bold">{{ __('Durasi Acuan Harga (Hari)') }}</label>
                                     <div class="input-group">
                                         <input type="number" name="vpn_duration_days" id="vpnDurationAdd" class="form-control" value="30" placeholder="30" min="1" max="365">
-                                        <span class="input-group-text bg-white text-muted">{{ __('hari') }}</span>
+                                        <span class="input-group-text bg-body text-muted">{{ __('hari') }}</span>
                                     </div>
                                     <div class="form-text small">{{ __('Pembeli dapat memilih durasi lain saat checkout dengan harga otomatis dihitung proporsional.') }}</div>
                                 </div>
@@ -315,7 +315,7 @@
                                 <div class="mb-2">
                                     <label class="form-label text-muted small fw-bold">{{ __('Harga Tambah Perangkat (Rp / +1 Device)') }}</label>
                                     <div class="input-group">
-                                        <span class="input-group-text bg-white text-muted fw-bold">+Rp</span>
+                                        <span class="input-group-text bg-body text-muted fw-bold">+Rp</span>
                                         <input type="number" name="vpn_extra_ip_price" class="form-control" value="0" min="0" max="100000000" placeholder="5000">
                                     </div>
                                     <div class="form-text small">{{ __('Biaya tambahan per +1 perangkat (IP) untuk durasi acuan. Ikut dihitung proporsional dengan durasi. Isi Maks. Perangkat sama dengan Perangkat Bawaan jika ingin mengunci limit.') }}</div>
@@ -328,7 +328,7 @@
                                 <label class="form-check-label text-success small fw-bold" for="isVccAdd"><i class="fas fa-credit-card me-1"></i> {{ __('Jadikan Produk VCC?') }}</label>
                             </div>
 
-                            <div id="vccOptionsAddContainer" style="display: none;" class="bg-light p-3 rounded-4 mb-3 border">
+                            <div id="vccOptionsAddContainer" style="display: none;" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                                 <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
                                     <span>{{ __('Layanan yang Didukung VCC:') }}</span>
                                     <div class="d-flex gap-2">
@@ -339,7 +339,7 @@
                                 <div class="row g-2 mt-1">
                                     @foreach(\App\Models\BotSetting::getVccServicesList() as $srv)
                                         <div class="col-6 col-md-4">
-                                            <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                            <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                                 <input class="form-check-input vcc-check-add ms-1 me-2" type="checkbox" name="vcc_services[]" value="{{ $srv }}" id="vccSrvAdd_{{ Str::slug($srv) }}">
                                                 <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vccSrvAdd_{{ Str::slug($srv) }}">
                                                     {{ $srv }}
@@ -379,7 +379,7 @@
                 @csrf
                 @method('PUT')
                 <div class="modal-body">
-                    <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-3" id="editProductTab{{ $product->id }}" role="tablist">
+                    <ul class="nav nav-pills nav-fill bg-body-tertiary p-1 rounded-pill mb-3" id="editProductTab{{ $product->id }}" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active rounded-pill py-1.5 small fw-bold" id="general-edit-tab-{{ $product->id }}" data-bs-toggle="tab" data-bs-target="#general-edit-{{ $product->id }}" type="button" role="tab"><i class="fas fa-info-circle me-1"></i>{{ __('Informasi Umum') }}</button>
                         </li>
@@ -402,7 +402,7 @@
                                     <label class="form-label text-muted small fw-bold">{{ __('Komisi Platform (%)') }}</label>
                                     <div class="input-group">
                                         <input type="number" name="platform_fee_percent" class="form-control" value="{{ $product->platform_fee_percent }}" placeholder="{{ __('Ikuti seller') }}" min="0" max="100">
-                                        <span class="input-group-text bg-light text-muted">%</span>
+                                        <span class="input-group-text bg-body-tertiary text-muted">%</span>
                                     </div>
                                     <div class="form-text small" style="font-size: 0.72rem;">{{ __('Berlaku jika seller menggunakan skema per-produk.') }}</div>
                                 </div>
@@ -414,7 +414,7 @@
                             <div class="mb-3">
                                 <label class="form-label text-muted small fw-bold"><i class="fas fa-image me-1 text-primary"></i>{{ __('Gambar Produk (Opsional)') }}</label>
                                 @if($product->image)
-                                    <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-light rounded-3 border">
+                                    <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-body-tertiary rounded-3 border">
                                         <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
                                         <div class="small">
                                             <span class="d-block fw-semibold text-body">{{ __('Gambar saat ini') }}</span>
@@ -435,7 +435,7 @@
                                 <label class="form-label text-muted small fw-bold">{{ __('Masa Garansi (Hari)') }}</label>
                                 <div class="input-group">
                                     <input type="number" name="warranty_days" id="warrantyDaysEdit{{ $product->id }}" class="form-control" value="{{ $product->warranty_days > 0 ? $product->warranty_days : '' }}" min="1">
-                                    <span class="input-group-text bg-light text-muted">{{ __('hari') }}</span>
+                                    <span class="input-group-text bg-body-tertiary text-muted">{{ __('hari') }}</span>
                                 </div>
                                 <div class="form-text small">{{ __('Menahan saldo seller hingga masa garansi berakhir.') }}</div>
                             </div>
@@ -445,7 +445,7 @@
                                 <label class="form-check-label text-primary small fw-bold" for="isVpnEdit{{ $product->id }}"><i class="fas fa-network-wired me-1"></i> {{ __('Jadikan Produk VPN?') }}</label>
                             </div>
 
-                            <div id="vpnOptionsEditContainer{{ $product->id }}" style="display: {{ $product->is_vpn ? 'block' : 'none' }};" class="bg-light p-3 rounded-4 mb-3 border">
+                            <div id="vpnOptionsEditContainer{{ $product->id }}" style="display: {{ $product->is_vpn ? 'block' : 'none' }};" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                                 @php $currentVpnProtos = $product->getAvailableVpnProtocols(); @endphp
                                 <div class="mb-2.5">
                                     <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
@@ -458,7 +458,7 @@
                                     <div class="row g-2 mt-1">
                                         @foreach(['vmess' => 'VMESS', 'vless' => 'VLESS', 'trojan' => 'TROJAN', 'shadowsocks' => 'SHADOWSOCKS', 'ssh' => 'SSH'] as $pKey => $pLabel)
                                             <div class="col-6 col-md-4">
-                                                <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                                <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                                     <input class="form-check-input vpn-proto-check-edit-{{ $product->id }} ms-1 me-2" type="checkbox" name="vpn_protocols[]" value="{{ $pKey }}" id="vpnProtoEdit_{{ $product->id }}_{{ $pKey }}" {{ in_array($pKey, $currentVpnProtos, true) ? 'checked' : '' }}>
                                                     <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vpnProtoEdit_{{ $product->id }}_{{ $pKey }}">{{ $pLabel }}</label>
                                                 </div>
@@ -470,7 +470,7 @@
                                     <label class="form-label text-muted small fw-bold">{{ __('Durasi Acuan Harga (Hari)') }}</label>
                                     <div class="input-group">
                                         <input type="number" name="vpn_duration_days" class="form-control" value="{{ $product->vpn_duration_days > 0 ? $product->vpn_duration_days : 30 }}" min="1" max="365">
-                                        <span class="input-group-text bg-white text-muted">{{ __('hari') }}</span>
+                                        <span class="input-group-text bg-body text-muted">{{ __('hari') }}</span>
                                     </div>
                                 </div>
                                 <div class="mb-2">
@@ -499,7 +499,7 @@
                                 <div class="mb-0">
                                     <label class="form-label text-muted small fw-bold">{{ __('Harga Tambah Perangkat (Rp / +1 Device)') }}</label>
                                     <div class="input-group">
-                                        <span class="input-group-text bg-white text-muted fw-bold">+Rp</span>
+                                        <span class="input-group-text bg-body text-muted fw-bold">+Rp</span>
                                         <input type="number" name="vpn_extra_ip_price" class="form-control" value="{{ (int) ($product->vpn_extra_ip_price ?? 0) }}" min="0" max="100000000" placeholder="5000">
                                     </div>
                                     <div class="form-text small">{{ __('Biaya tambahan per +1 perangkat (IP) untuk durasi acuan. Ikut dihitung proporsional dengan durasi.') }}</div>
@@ -511,7 +511,7 @@
                                 <label class="form-check-label text-success small fw-bold" for="isVccEdit{{ $product->id }}"><i class="fas fa-credit-card me-1"></i> {{ __('Jadikan Produk VCC?') }}</label>
                             </div>
 
-                            <div id="vccOptionsEditContainer{{ $product->id }}" style="display: {{ $product->is_vcc ? 'block' : 'none' }};" class="bg-light p-3 rounded-4 mb-3 border">
+                            <div id="vccOptionsEditContainer{{ $product->id }}" style="display: {{ $product->is_vcc ? 'block' : 'none' }};" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                                 <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
                                     <span>{{ __('Layanan yang Didukung VCC:') }}</span>
                                     <div class="d-flex gap-2">
@@ -525,7 +525,7 @@
                                     @endphp
                                     @foreach(\App\Models\BotSetting::getVccServicesList() as $srv)
                                         <div class="col-6 col-md-4">
-                                            <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                            <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                                 <input class="form-check-input vcc-check-edit-{{ $product->id }} ms-1 me-2" type="checkbox" name="vcc_services[]" value="{{ $srv }}" id="vccSrvEdit_{{ $product->id }}_{{ Str::slug($srv) }}" {{ in_array($srv, $currentServices) ? 'checked' : '' }}>
                                                 <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vccSrvEdit_{{ $product->id }}_{{ Str::slug($srv) }}">
                                                     {{ $srv }}

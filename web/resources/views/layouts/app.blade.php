@@ -1291,17 +1291,19 @@
             </div>
             <div class="d-flex align-items-center gap-2.5 px-3 pb-2 pt-0.5">
                 @auth
-                <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-primary overflow-hidden" style="width: 38px; height: 38px; flex-shrink: 0;">
-                    @if(Auth::user()->avatar)
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url(Auth::user()->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
-                    @else
-                        {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->username ?? 'U', 0, 1)) }}
-                    @endif
-                </div>
-                <div class="d-flex flex-column text-truncate min-w-0 flex-grow-1" style="line-height: 1.2;">
-                    <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ Str::limit(Auth::user()->full_name ?? Auth::user()->username ?? 'User', 22) }}</span>
-                    <small class="text-secondary text-truncate" style="font-size: 0.72rem;">{{ Auth::user()->telegram_id ? 'TG: ' . Auth::user()->telegram_id : ucfirst($userRole) }}</small>
-                </div>
+                <a href="{{ route('profile') }}" class="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1 text-decoration-none" title="{{ __('Buka Profil Saya') }}">
+                    <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-primary overflow-hidden" style="width: 38px; height: 38px; flex-shrink: 0;">
+                        @if(Auth::user()->avatar)
+                            <img src="{{ \Illuminate\Support\Facades\Storage::url(Auth::user()->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+                        @else
+                            {{ strtoupper(substr(Auth::user()->full_name ?? Auth::user()->username ?? 'U', 0, 1)) }}
+                        @endif
+                    </div>
+                    <div class="d-flex flex-column text-truncate min-w-0 flex-grow-1" style="line-height: 1.2;">
+                        <span class="fw-bold text-body text-truncate" style="font-size: 0.9rem;">{{ Str::limit(Auth::user()->full_name ?? Auth::user()->username ?? 'User', 22) }}</span>
+                        <small class="text-secondary text-truncate" style="font-size: 0.72rem;">{{ Auth::user()->telegram_id ? 'TG: ' . Auth::user()->telegram_id : ucfirst($userRole) }} &middot; {{ __('Profil') }}</small>
+                    </div>
+                </a>
                 <form action="{{ route('logout') }}" method="POST" class="m-0 flex-shrink-0">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1" aria-label="{{ __('Logout') }}" title="{{ __('Logout') }}">
@@ -1435,7 +1437,7 @@
 
                 <div class="menu-group mt-2">
                     <div class="menu-header px-3"><i class="fas fa-user-circle me-1 text-primary"></i> {{ __('AKUN') }}</div>
-                    <div class="menu-items-grid">
+                    <div class="menu-items-grid m3-grid-2">
                         <a href="{{ route('profile') }}" @guest data-guest-modal="true" data-feature-name="{{ __('profil saya') }}" @endguest class="menu-item {{ request()->routeIs('profile') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-user-circle text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Profil Saya') }}</span>
@@ -2372,10 +2374,11 @@
 @endauth
 
 {{-- Guest Authentication Modal (M3 Alert Dialog) --}}
-<div class="modal fade" id="guestAuthModal" tabindex="-1" aria-labelledby="guestAuthModalLabel" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="guestAuthModal" tabindex="-1" aria-labelledby="guestAuthModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header border-0 pb-0 pt-3 px-3 position-relative">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
+            <div class="modal-header border-0 pb-0 pt-2 px-3 position-relative">
                 <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center px-3 pt-1 pb-3">

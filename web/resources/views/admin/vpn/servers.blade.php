@@ -167,7 +167,7 @@
                                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}">
                                     <i class="fas fa-pen"></i>
                                 </button>
-                                <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('Hapus server VPN ini? Akun lokal tetap tersimpan namun tidak lagi terhubung ke server ini.') }}')">
+                                <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" class="d-inline" onsubmit="confirmAction(event, '{{ __('Hapus server VPN ini? Akun lokal tetap tersimpan namun tidak lagi terhubung ke server ini.') }}', '{{ __('Hapus Server VPN') }}')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5">
@@ -238,7 +238,7 @@
                             </button>
                         </form>
                         @endif
-                        <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" onsubmit="return confirm('{{ __('Hapus server VPN ini?') }}')">
+                        <form action="{{ route('admin.vpn-servers.destroy', $server->id) }}" method="POST" onsubmit="confirmAction(event, '{{ __('Hapus server VPN ini?') }}', '{{ __('Hapus Server VPN') }}')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -541,8 +541,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         confirmButtonText: 'OK'
                     }).then(() => window.location.reload());
                 } else {
-                    alert(msg);
-                    window.location.reload();
+                    if (typeof window.m3Notify === 'function') {
+                        window.m3Notify(msg, 'info');
+                    }
+                    setTimeout(() => window.location.reload(), 900);
                 }
             } catch (e) {
                 if (typeof Swal !== 'undefined') {

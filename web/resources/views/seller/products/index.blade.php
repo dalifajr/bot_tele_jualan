@@ -30,7 +30,7 @@
                         <h6 class="fw-bold m-0 text-truncate" title="{{ $product->name }}">{{ $product->name }}</h6>
                     </div>
                     <div class="d-flex align-items-center gap-1.5">
-                        <span class="badge bg-white text-primary rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                        <span class="badge bg-body text-primary border rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
                         <button class="btn btn-sm btn-light text-primary rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#editProductModal{{ $product->id }}" title="{{ __('Edit Info Produk') }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
                             <i class="fas fa-edit" style="font-size: 0.8rem;"></i>
                         </button>
@@ -64,7 +64,7 @@
                         @if($product->workers->count() > 0)
                             <div class="d-flex flex-column gap-2 max-height-150 overflow-y-auto pr-1">
                                 @foreach($product->workers as $worker)
-                                <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded-3 small">
+                                <div class="d-flex justify-content-between align-items-center bg-body-tertiary p-2 rounded-3 small">
                                     <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 70%;">
                                         <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center fw-bold" style="width: 24px; height: 24px; font-size: 0.7rem; flex-shrink: 0;">
                                             {{ strtoupper(substr($worker->full_name ?? $worker->username ?? 'W', 0, 1)) }}
@@ -93,7 +93,7 @@
         @endforeach
     </div>
     @else
-    <div class="text-center py-4 bg-white shadow-sm rounded-4">
+    <div class="text-center py-4 bg-body-tertiary border rounded-4">
         <i class="fas fa-box text-muted mb-2 fs-3"></i>
         <p class="text-muted small mb-0">{{ __('Anda belum pernah membuat produk mandiri apapun.') }}</p>
     </div>
@@ -111,7 +111,7 @@
             <div class="card border-0 shadow-sm overflow-hidden h-100" style="border-radius: 20px; background: rgba(248,249,250,0.8);">
                 <div class="bg-info p-3 text-white d-flex justify-content-between align-items-center">
                     <h6 class="fw-bold m-0 text-truncate" style="max-width: 70%;">{{ $product->name }}</h6>
-                    <span class="badge bg-white text-info rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                    <span class="badge bg-body text-info border rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
                 </div>
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div class="mb-3">
@@ -135,7 +135,7 @@
         @endforeach
     </div>
     @else
-    <div class="text-center py-4 bg-white shadow-sm rounded-4">
+    <div class="text-center py-4 bg-body-tertiary border rounded-4">
         <i class="fas fa-briefcase text-muted mb-2 fs-3"></i>
         <p class="text-muted small mb-0">{{ __('Anda tidak terdaftar sebagai worker pada produk eksternal manapun saat ini.') }}</p>
     </div>
@@ -162,7 +162,7 @@
                     <div class="mb-3">
                         <label class="form-label text-muted small fw-bold">{{ __('Harga Produk (Rupiah)') }}</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light text-muted">Rp</span>
+                            <span class="input-group-text bg-body-tertiary text-muted">Rp</span>
                             <input type="number" name="price" class="form-control" placeholder="70000" min="0" required>
                         </div>
                     </div>
@@ -183,7 +183,7 @@
                         <label class="form-label text-muted small fw-bold">{{ __('Masa Garansi (Hari)') }}</label>
                         <div class="input-group">
                             <input type="number" name="warranty_days" id="warrantyDaysAdd" class="form-control" placeholder="{{ __('Contoh: 3') }}" min="1" disabled>
-                            <span class="input-group-text bg-light text-muted">{{ __('hari') }}</span>
+                            <span class="input-group-text bg-body-tertiary text-muted">{{ __('hari') }}</span>
                         </div>
                         <div class="form-text small">{{ __('Menahan saldo komisi Anda hingga masa garansi berakhir.') }}</div>
                     </div>
@@ -194,7 +194,7 @@
                             <i class="fas fa-credit-card me-1"></i> {{ __('Jadikan Produk VCC?') }}
                         </label>
                     </div>
-                    <div id="vccOptionsAddContainerSeller" style="display: none;" class="bg-light p-3 rounded-4 mb-3 border">
+                    <div id="vccOptionsAddContainerSeller" style="display: none;" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                         <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
                             <span>{{ __('Layanan yang Didukung VCC:') }}</span>
                             <div class="d-flex gap-2">
@@ -205,7 +205,7 @@
                         <div class="row g-2 mt-1">
                             @foreach(\App\Models\BotSetting::getVccServicesList() as $srv)
                                 <div class="col-6">
-                                    <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                    <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                         <input class="form-check-input vcc-check-add-seller ms-1 me-2" type="checkbox" name="vcc_services[]" value="{{ $srv }}" id="vccSrvAddSeller_{{ Str::slug($srv) }}">
                                         <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vccSrvAddSeller_{{ Str::slug($srv) }}">
                                             {{ $srv }}
@@ -241,7 +241,7 @@
             <form action="{{ route('seller.products.workers.store', $product->id) }}" method="POST">
                 @csrf
                 <div class="modal-body p-4">
-                    <div class="mb-3 bg-light p-3 rounded-4 mb-3">
+                    <div class="mb-3 bg-body-tertiary p-3 rounded-4 border">
                         <p class="mb-1 text-muted small">{{ __('Produk Saya') }}</p>
                         <h6 class="fw-bold text-primary m-0">{{ $product->name }}</h6>
                     </div>
@@ -292,7 +292,7 @@
                     <div class="mb-3">
                         <label class="form-label text-muted small fw-bold">{{ __('Harga Produk (Rupiah)') }}</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light text-muted">Rp</span>
+                            <span class="input-group-text bg-body-tertiary text-muted">Rp</span>
                             <input type="number" name="price" class="form-control" value="{{ $product->price }}" min="0" required>
                         </div>
                     </div>
@@ -303,7 +303,7 @@
                     <div class="mb-3">
                         <label class="form-label text-muted small fw-bold"><i class="fas fa-image me-1 text-primary"></i>{{ __('Gambar Produk (Opsional)') }}</label>
                         @if($product->image)
-                            <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-light rounded-3 border">
+                            <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-body-tertiary rounded-3 border">
                                 <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
                                 <div class="small">
                                     <span class="d-block fw-semibold text-body">{{ __('Gambar saat ini') }}</span>
@@ -322,7 +322,7 @@
                         <label class="form-label text-muted small fw-bold">{{ __('Masa Garansi (Hari)') }}</label>
                         <div class="input-group">
                             <input type="number" name="warranty_days" id="warrantyDaysEditInput{{ $product->id }}" class="form-control" value="{{ $product->warranty_days > 0 ? $product->warranty_days : '' }}" min="1" {{ $product->warranty_days > 0 ? '' : 'disabled' }}>
-                            <span class="input-group-text bg-light text-muted">{{ __('hari') }}</span>
+                            <span class="input-group-text bg-body-tertiary text-muted">{{ __('hari') }}</span>
                         </div>
                         <div class="form-text small">{{ __('Menahan saldo komisi Anda hingga masa garansi berakhir.') }}</div>
                     </div>
@@ -333,7 +333,7 @@
                             <i class="fas fa-credit-card me-1"></i> {{ __('Jadikan Produk VCC?') }}
                         </label>
                     </div>
-                    <div id="vccOptionsEditContainerSeller{{ $product->id }}" style="display: {{ $product->is_vcc ? 'block' : 'none' }};" class="bg-light p-3 rounded-4 mb-3 border">
+                    <div id="vccOptionsEditContainerSeller{{ $product->id }}" style="display: {{ $product->is_vcc ? 'block' : 'none' }};" class="bg-body-tertiary p-3 rounded-4 mb-3 border">
                         <label class="form-label text-body small fw-bold d-flex justify-content-between align-items-center mb-1">
                             <span>{{ __('Layanan yang Didukung VCC:') }}</span>
                             <div class="d-flex gap-2">
@@ -347,7 +347,7 @@
                             @endphp
                             @foreach(\App\Models\BotSetting::getVccServicesList() as $srv)
                                 <div class="col-6">
-                                    <div class="form-check p-2 bg-white rounded-3 border d-flex align-items-center">
+                                    <div class="form-check p-2 bg-body rounded-3 border d-flex align-items-center">
                                         <input class="form-check-input vcc-check-edit-seller-{{ $product->id }} ms-1 me-2" type="checkbox" name="vcc_services[]" value="{{ $srv }}" id="vccSrvEditSeller_{{ $product->id }}_{{ Str::slug($srv) }}" {{ in_array($srv, $sellerCurrentServices) ? 'checked' : '' }}>
                                         <label class="form-check-label small fw-semibold text-truncate d-block mb-0" for="vccSrvEditSeller_{{ $product->id }}_{{ Str::slug($srv) }}">
                                             {{ $srv }}

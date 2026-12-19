@@ -3428,7 +3428,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('adminCreateVpnForm')?.addEventListener('submit', function (e) {
         if (assignCustRadio && assignCustRadio.checked && (!custIdInput || !custIdInput.value)) {
             e.preventDefault();
-            alert('{{ __("Silakan pilih customer tujuan terlebih dahulu.") }}');
+            if (typeof window.m3Notify === 'function') {
+                window.m3Notify('{{ __("Silakan pilih customer tujuan terlebih dahulu.") }}', 'warning');
+            }
         }
     });
 
@@ -3605,8 +3607,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         showDenyButton: false,
                         confirmButtonText: 'OK'
                     });
-                } else {
-                    alert(errMsg);
+                } else if (typeof window.m3Notify === 'function') {
+                    window.m3Notify(errMsg, 'error');
                 }
                 return;
             }
@@ -4443,14 +4445,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.M3TaskHub.showToast({ type: ok ? 'success' : 'error', title: name, message: msg });
             } else if (typeof window.showToast === 'function') {
                 window.showToast((ok ? '✅ ' : '❌ ') + name + ': ' + msg, ok ? 'success' : 'danger');
-            } else {
-                alert(name + ': ' + msg);
+            } else if (typeof window.m3Notify === 'function') {
+                window.m3Notify(msg, ok ? 'success' : 'error', name);
             }
         } catch (e) {
             if (window.M3TaskHub) {
                 window.M3TaskHub.showToast({ type: 'error', title: name, message: '{{ __("Gagal menghubungi endpoint uji Cloudflare.") }}' });
-            } else {
-                alert(name + ': {{ __("Gagal menghubungi endpoint uji Cloudflare.") }}');
+            } else if (typeof window.m3Notify === 'function') {
+                window.m3Notify('{{ __("Gagal menghubungi endpoint uji Cloudflare.") }}', 'error', name);
             }
         } finally {
             btn.disabled = false;

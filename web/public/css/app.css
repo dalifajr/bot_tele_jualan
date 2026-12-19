@@ -2665,8 +2665,8 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     }
 
     .sidebar.is-dragging .sheet-handle-bar {
-        width: 50px !important;
-        height: 5px !important;
+        width: 44px !important;
+        height: 4px !important;
         background-color: var(--primary) !important;
         opacity: 1 !important;
     }
@@ -2733,6 +2733,75 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     /* Single item group (e.g. Home) displays as a full-width clean row */
     .menu-items-grid:has(> .menu-item:only-child) {
         grid-template-columns: 1fr !important;
+    }
+
+    /* Compact 2-column grid for 2-item mobile groups (e.g. AKUN) so no half-empty row */
+    .menu-items-grid.m3-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .menu-items-grid.m3-grid-2 .menu-item {
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        text-align: left !important;
+        min-height: 52px !important;
+        padding: 8px 10px !important;
+        gap: 10px !important;
+    }
+
+    .menu-items-grid.m3-grid-2 .menu-icon-box {
+        margin-bottom: 0 !important;
+    }
+
+    .menu-items-grid.m3-grid-2 .menu-label-text {
+        text-align: left !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        width: auto !important;
+    }
+
+    /* Compact single-row mobile bottom sheet footer (Help Pill + Language Switcher) */
+    .sidebar .m3-sidebar-footer {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 10px 12px 4px !important;
+        gap: 8px !important;
+        flex-wrap: wrap;
+    }
+
+    .sidebar .m3-help-card {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 6px 12px !important;
+        border-radius: 9999px !important;
+        background: var(--surface-container-lowest) !important;
+    }
+
+    .sidebar .m3-help-sub {
+        display: none !important;
+    }
+
+    .sidebar .m3-help-title {
+        font-size: 0.75rem !important;
+        white-space: nowrap;
+    }
+
+    .sidebar .m3-help-link {
+        font-size: 0.75rem !important;
+        white-space: nowrap;
+    }
+
+    .sidebar .m3-lang-row {
+        padding: 0 !important;
+        gap: 6px !important;
+    }
+
+    .sidebar .m3-lang-footer {
+        display: none !important;
     }
 
     .menu-item {
@@ -5530,6 +5599,40 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
         opacity: 0.4 !important;
         border-radius: 9999px !important;
     }
+
+    /* Never render a fake drag handle on static / non-dismissible modals or top-anchored search */
+    .modal[data-bs-backdrop="static"] .modal-header::before,
+    .modal.m3-cmd-modal .modal-header::before {
+        display: none !important;
+    }
+
+    .modal[data-bs-backdrop="static"] .modal-header {
+        padding-top: 16px !important;
+    }
+
+    /* Anchor Global Command Search near the top on smartphones so virtual keyboard never obscures it */
+    .modal.m3-cmd-modal .modal-dialog {
+        position: fixed !important;
+        top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+        bottom: auto !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: calc(100% - 24px) !important;
+        max-width: 580px !important;
+        margin: 0 auto !important;
+        justify-content: flex-start !important;
+        transform: translate3d(0, -16px, 0) !important;
+    }
+
+    .modal.m3-cmd-modal.fade.show .modal-dialog {
+        transform: translate3d(0, 0, 0) !important;
+    }
+
+    .modal.m3-cmd-modal .modal-content {
+        border-radius: 24px !important;
+        border: 1px solid var(--outline-variant) !important;
+        max-height: 70dvh !important;
+    }
 }
 
 .modal-header {
@@ -5564,7 +5667,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 [data-bs-theme="dark"] .modal-header::before {
-    background: var(--outline-variant, #49454f) !important;
+    background: var(--on-surface-variant, #c4c6d0) !important;
+    opacity: 0.4 !important;
 }
 
 /* === M3 FORM CONTROLS (SINGLE SOURCE — PRESERVING SM/LG VARIANTS) === */

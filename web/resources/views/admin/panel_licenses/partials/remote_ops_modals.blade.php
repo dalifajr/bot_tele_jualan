@@ -230,7 +230,7 @@
 {{-- Modal 0: Interactive Web SSH Terminal (xterm.js + Real Linux PTY) --}}
 <div class="modal fade" id="pxWebTerminalModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-xl modal-dialog-centered" id="pxWebTermDialog">
-        <div class="modal-content shadow-lg">
+        <div class="modal-content">
             <div class="modal-header d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                     <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-1.5 min-w-0">
@@ -327,7 +327,7 @@
                     <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 d-none" id="pxRemoteUpdateReloadBtn" onclick="if (window.M3TaskHub && typeof window.M3TaskHub.refreshPageRegions === 'function') { window.M3TaskHub.refreshPageRegions(); bootstrap.Modal.getInstance(document.getElementById('pxRemoteUpdateModal'))?.hide(); } else { window.location.reload(); }">
                         <i class="fas fa-rotate me-1"></i>{{ __('Segarkan Data') }}
                     </button>
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
+                    <button type="button" class="btn btn-sm btn-tonal rounded-pill px-3" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
                 </div>
             </div>
         </div>
@@ -335,12 +335,13 @@
 </div>
 
 {{-- Modal 2: Ephemeral Admin SSH Support (15 Menit) --}}
-<div class="modal fade" id="pxSshSupportModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade m3-sheet-modal" id="pxSshSupportModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-content rounded-4 border-0">
+            <div class="m3-sheet-handle d-md-none" aria-hidden="true"></div>
             <div class="modal-header border-bottom py-3">
                 <h6 class="modal-title fw-bold mb-0">
-                    <i class="fas fa-terminal text-dark me-1"></i>
+                    <i class="fas fa-terminal text-body me-1"></i>
                     <span id="pxSshModalTitle">{{ __('Akses SSH Support Sementara') }}</span>
                 </h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -407,7 +408,7 @@
                     <div class="mb-2">
                         <label class="form-label small fw-semibold mb-1">{{ __('Perintah Login SSH (Terminal / PowerShell)') }}</label>
                         <div class="input-group input-group-sm">
-                            <input type="text" id="pxSshCommandOutput" class="form-control font-monospace bg-light" readonly>
+                            <input type="text" id="pxSshCommandOutput" class="form-control font-monospace bg-body-tertiary" readonly>
                             <button type="button" class="btn btn-primary fw-semibold px-3" id="pxSshCopyCmdBtn">
                                 <i class="fas fa-copy me-1"></i>{{ __('Salin') }}
                             </button>

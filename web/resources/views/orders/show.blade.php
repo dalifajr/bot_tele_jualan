@@ -365,7 +365,7 @@
                                         <div class="fw-bold mb-1"><i class="fas fa-circle-exclamation me-1"></i>{{ __('Pembuatan Akun VPN Gagal di Server') }}</div>
                                         <div class="text-body-secondary mb-2">{{ __('Pembayaran Anda sudah tercatat aman, namun provisioning akun pada server VPN mengalami kendala. Silakan hubungi admin untuk provisioning ulang atau penggantian username.') }}</div>
                                         @if($vpn->last_error)
-                                            <div class="p-2 rounded-3 bg-white bg-opacity-75 border font-monospace text-danger text-break mb-2" style="font-size: 0.78rem;">{{ \App\Services\VpnService::sanitizeErrorMessage($vpn->last_error) }}</div>
+                                            <div class="p-2 rounded-3 bg-body border font-monospace text-danger text-break mb-2" style="font-size: 0.78rem;">{{ \App\Services\VpnService::sanitizeErrorMessage($vpn->last_error) }}</div>
                                         @endif
                                         @if($orderDefaultAdminId)
                                             <a href="{{ route('chat.index', ['contact_id' => $orderDefaultAdminId]) }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">
@@ -502,7 +502,7 @@
                                                 <i class="fas fa-copy me-1"></i>{{ __('Salin Payload') }}
                                             </button>
                                         </div>
-                                        <div class="font-monospace small p-2 rounded-3 bg-white border text-break" style="font-size: 0.76rem;">{{ $sshPayload }}</div>
+                                        <div class="font-monospace small p-2 rounded-3 bg-body border text-break" style="font-size: 0.76rem;">{{ $sshPayload }}</div>
                                     </div>
                                     <details class="small">
                                         <summary class="text-muted fw-semibold" style="cursor: pointer;">{{ __('Lihat Teks Mentah') }}</summary>
@@ -811,7 +811,7 @@
 @push('modals')
 <div class="modal fade" id="complaintModal" tabindex="-1" aria-labelledby="complaintModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="fw-bold" id="complaintModalLabel"><i class="fas fa-toolbox text-warning me-2"></i>{{ __('Ajukan Klaim Garansi') }}</h5>
@@ -858,7 +858,7 @@
 @push('modals')
 <div class="modal fade" id="orderVpnQrModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">

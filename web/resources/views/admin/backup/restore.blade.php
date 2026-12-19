@@ -71,11 +71,10 @@
     </div>
 </div>
 
-{{-- Upload Progress Modal --}}
+{{-- Upload Progress Modal (Static non-dismissible — no drag handle) --}}
 <div class="modal fade" id="uploadProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true" style="z-index: 1070 !important;">
-    <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; background: var(--surface-container-lowest, var(--bs-body-bg)); backdrop-filter: none; -webkit-backdrop-filter: none; opacity: 1;">
-            <div class="m3-sheet-handle d-md-none"></div>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0" style="border-radius: 24px; background: var(--surface-container-high, var(--bs-body-bg)); backdrop-filter: none; -webkit-backdrop-filter: none; opacity: 1;">
             <div class="modal-body p-4 text-center">
                 <div class="spinner-border text-danger mb-3" role="status" style="width: 3rem; height: 3rem;">
                     <span class="visually-hidden">{{ __('Loading...') }}</span>

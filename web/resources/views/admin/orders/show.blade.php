@@ -689,8 +689,8 @@
                         executeBulkFormSubmit(url, ids);
                     }
                 });
-            } else if (confirm(confirmMsg)) {
-                executeBulkFormSubmit(url, ids);
+            } else if (typeof window.m3Notify === 'function') {
+                window.m3Notify('{{ __('Dialog konfirmasi belum siap. Muat ulang halaman lalu coba kembali.') }}', 'warning');
             }
             return;
         }
@@ -721,8 +721,8 @@
                     executeBulkFormSubmit(url, ids, selectedDest);
                 }
             });
-        } else if (confirm("{{ __('Proses refund sebagian untuk akun terpilih?') }}")) {
-            executeBulkFormSubmit(url, ids, 'external');
+        } else if (typeof window.m3Notify === 'function') {
+            window.m3Notify('{{ __('Dialog konfirmasi belum siap. Muat ulang halaman lalu coba kembali.') }}', 'warning');
         }
     }
 
