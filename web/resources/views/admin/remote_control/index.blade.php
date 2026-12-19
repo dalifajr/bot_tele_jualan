@@ -184,46 +184,56 @@
         </div>
     </div>
 
-    <!-- Alert Status Layanan VPS -->
+    <!-- Alert Status Layanan VPS (Deferred Async Hydration) -->
+    @php $rcDeferred = (bool) ($serviceStatus['deferred'] ?? false); @endphp
     <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-        <div class="card-body p-3 bg-light border-start border-4 {{ ($serviceStatus['is_running'] ?? false) ? 'border-success' : 'border-warning' }}">
+        <div id="rcServiceBannerBody" class="card-body p-3 bg-light border-start border-4 {{ $rcDeferred ? 'border-primary' : (($serviceStatus['is_running'] ?? false) ? 'border-success' : 'border-warning') }}">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center p-2 {{ ($serviceStatus['is_running'] ?? false) ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }}" style="width: 44px; height: 44px;">
-                        <i class="fas {{ ($serviceStatus['is_running'] ?? false) ? 'fa-circle-check fs-5' : 'fa-triangle-exclamation fs-5' }}"></i>
+                    <div id="rcServiceBannerIconWrap" class="rounded-circle d-flex align-items-center justify-content-center p-2 {{ $rcDeferred ? 'bg-primary-subtle text-primary' : (($serviceStatus['is_running'] ?? false) ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning') }}" style="width: 44px; height: 44px;">
+                        @if($rcDeferred)
+                            <span class="m3-inline-spinner" aria-hidden="true"></span>
+                        @else
+                            <i class="fas {{ ($serviceStatus['is_running'] ?? false) ? 'fa-circle-check fs-5' : 'fa-triangle-exclamation fs-5' }}"></i>
+                        @endif
                     </div>
                     <div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
                             <span class="fw-bold">{{ __('Status Service Relay VPS:') }}</span>
-                            @if($serviceStatus['is_running'] ?? false)
-                                <span class="badge bg-success rounded-pill px-2.5 py-1"><i class="fas fa-signal me-1"></i> ONLINE (127.0.0.1:{{ $relayPort }})</span>
-                            @elseif($serviceStatus['is_installed'] ?? false)
-                                <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1"><i class="fas fa-pause me-1"></i> STOPPED / INACTIVE</span>
-                            @else
-                                <span class="badge bg-danger rounded-pill px-2.5 py-1"><i class="fas fa-circle-xmark me-1"></i> {{ __('BELUM TERPASANG DI VPS') }}</span>
-                            @endif
+                            <span id="rcServiceStatusBadge">
+                                @if($rcDeferred)
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">
+                                        <span class="m3-inline-spinner is-xs me-1" aria-hidden="true"></span>{{ __('Memeriksa status...') }}
+                                    </span>
+                                @elseif($serviceStatus['is_running'] ?? false)
+                                    <span class="badge bg-success rounded-pill px-2.5 py-1"><i class="fas fa-signal me-1"></i> ONLINE (127.0.0.1:{{ $relayPort }})</span>
+                                @elseif($serviceStatus['is_installed'] ?? false)
+                                    <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1"><i class="fas fa-pause me-1"></i> STOPPED / INACTIVE</span>
+                                @else
+                                    <span class="badge bg-danger rounded-pill px-2.5 py-1"><i class="fas fa-circle-xmark me-1"></i> {{ __('BELUM TERPASANG DI VPS') }}</span>
+                                @endif
+                            </span>
 
-                            @if($serviceStatus['is_nginx_configured'] ?? false)
+                            <span id="rcNginxStatusBadge" class="{{ ($serviceStatus['is_nginx_configured'] ?? false) ? '' : 'd-none' }}">
                                 <span class="badge bg-info-subtle text-info rounded-pill px-2 py-1"><i class="fas fa-network-wired me-1"></i> Nginx WSS OK</span>
-                            @endif
+                            </span>
                         </div>
-                        <p class="text-muted small m-0 mt-1">
+                        <p id="rcServiceStatusDetail" class="text-muted small m-0 mt-1">
                             {{ $serviceStatus['detail'] ?? __('Memeriksa status daemon di port :port', ['port' => $relayPort]) }}
-                            @if(!($serviceStatus['is_running'] ?? false))
-                                <span class="text-danger fw-semibold"> — {{ __('HP Android akan menerima 404 Handshake sampai service & reverse proxy Nginx diaktifkan.') }}</span>
-                            @endif
                         </p>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    @if(!($serviceStatus['is_running'] ?? false))
-                        <button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-semibold" onclick="triggerVpsInstaller()">
-                            <i class="fas fa-play me-1"></i> {{ __('Pasang / Aktifkan di VPS') }}
-                        </button>
-                    @else
-                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="triggerVpsRestart()">
-                            <i class="fas fa-arrows-rotate me-1"></i> {{ __('Restart Daemon') }}
-                        </button>
+                <div class="d-flex align-items-center gap-2" id="rcServiceActionWrap">
+                    @if(!$rcDeferred)
+                        @if(!($serviceStatus['is_running'] ?? false))
+                            <button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-semibold" onclick="triggerVpsInstaller()">
+                                <i class="fas fa-play me-1"></i> {{ __('Pasang / Aktifkan di VPS') }}
+                            </button>
+                        @else
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="triggerVpsRestart()">
+                                <i class="fas fa-arrows-rotate me-1"></i> {{ __('Restart Daemon') }}
+                            </button>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -294,10 +304,9 @@
                                 <span class="badge bg-success rounded-pill px-3 py-1.5"><i class="fas fa-link me-1"></i> {{ __('Hubungkan') }}</span>
                             </div>
                         @empty
-                            <div id="noDevicesAlert" class="text-center py-4 text-muted">
-                                <i class="fas fa-mobile-screen-button fs-2 text-secondary mb-2 opacity-50"></i>
-                                <p class="small mb-1">{{ __('Belum ada HP Android yang terhubung ke Relay Gateway.') }}</p>
-                                <span class="badge bg-light text-secondary border font-monospace">wss://{{ request()->getHost() }}/ws/device</span>
+                            <div id="noDevicesAlert" class="m3-deferred-card-loader is-compact">
+                                <span class="m3-inline-spinner" aria-hidden="true"></span>
+                                <span class="small fw-semibold">{{ __('Memindai perangkat Android yang terhubung ke Relay Gateway...') }}</span>
                             </div>
                         @endforelse
                     </div>
@@ -758,6 +767,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
             box.scrollTop = box.scrollHeight;
         }
 
+        refreshVpsStatus();
         fetchDevices();
         setInterval(fetchDevices, 5000);
     });
@@ -818,9 +828,11 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
         });
     }
 
-    // Periksa Ulang Status Layanan VPS
+    // Periksa Ulang Status Layanan VPS (hydrates top banner + modal asynchronously)
     function refreshVpsStatus() {
-        fetch('{{ route("admin.remote-control.service-status") }}')
+        fetch('{{ route("admin.remote-control.service-status") }}', {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
             .then(res => res.json())
             .then(data => {
                 if (data.status) {
@@ -834,6 +846,49 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                     if (nginxEl) {
                         nginxEl.className = 'fw-bold ' + (st.is_nginx_configured ? 'text-success' : 'text-warning');
                         nginxEl.innerHTML = `<i class="fas ${st.is_nginx_configured ? 'fa-check' : 'fa-triangle-exclamation'} me-1"></i> ${st.is_nginx_configured ? '{{ __("Terkonfigurasi") }}' : '{{ __("Perlu Diterapkan") }}'}`;
+                    }
+
+                    // Hydrate Top VPS Status Banner
+                    const bannerBody = document.getElementById('rcServiceBannerBody');
+                    const iconWrap = document.getElementById('rcServiceBannerIconWrap');
+                    const badgeWrap = document.getElementById('rcServiceStatusBadge');
+                    const nginxBadge = document.getElementById('rcNginxStatusBadge');
+                    const detailEl = document.getElementById('rcServiceStatusDetail');
+                    const actionWrap = document.getElementById('rcServiceActionWrap');
+
+                    if (bannerBody) {
+                        bannerBody.classList.remove('border-primary', 'border-success', 'border-warning');
+                        bannerBody.classList.add(st.is_running ? 'border-success' : 'border-warning');
+                    }
+                    if (iconWrap) {
+                        iconWrap.className = 'rounded-circle d-flex align-items-center justify-content-center p-2 ' + (st.is_running ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning');
+                        iconWrap.innerHTML = `<i class="fas ${st.is_running ? 'fa-circle-check' : 'fa-triangle-exclamation'} fs-5"></i>`;
+                    }
+                    if (badgeWrap) {
+                        if (st.is_running) {
+                            badgeWrap.innerHTML = `<span class="badge bg-success rounded-pill px-2.5 py-1"><i class="fas fa-signal me-1"></i> ONLINE (127.0.0.1:{{ $relayPort }})</span>`;
+                        } else if (st.is_installed) {
+                            badgeWrap.innerHTML = `<span class="badge bg-warning text-dark rounded-pill px-2.5 py-1"><i class="fas fa-pause me-1"></i> STOPPED / INACTIVE</span>`;
+                        } else {
+                            badgeWrap.innerHTML = `<span class="badge bg-danger rounded-pill px-2.5 py-1"><i class="fas fa-circle-xmark me-1"></i> {{ __("BELUM TERPASANG DI VPS") }}</span>`;
+                        }
+                    }
+                    if (nginxBadge) {
+                        nginxBadge.classList.toggle('d-none', !st.is_nginx_configured);
+                    }
+                    if (detailEl) {
+                        detailEl.textContent = st.detail || '';
+                        if (!st.is_running) {
+                            const warn = document.createElement('span');
+                            warn.className = 'text-danger fw-semibold';
+                            warn.textContent = ' — {{ __("HP Android akan menerima 404 Handshake sampai service & reverse proxy Nginx diaktifkan.") }}';
+                            detailEl.appendChild(warn);
+                        }
+                    }
+                    if (actionWrap) {
+                        actionWrap.innerHTML = st.is_running
+                            ? `<button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="triggerVpsRestart()"><i class="fas fa-arrows-rotate me-1"></i> {{ __("Restart Daemon") }}</button>`
+                            : `<button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-semibold" onclick="triggerVpsInstaller()"><i class="fas fa-play me-1"></i> {{ __("Pasang / Aktifkan di VPS") }}</button>`;
                     }
                 }
             })

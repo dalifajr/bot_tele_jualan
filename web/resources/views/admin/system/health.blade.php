@@ -255,6 +255,14 @@
                     <i class="fas fa-server me-1"></i>{{ $bridgeStatus['available'] ? __('VPS Bridge Aktif') : ($bridgeStatus['is_linux'] ? __('Mode Laravel') : __('Lokal')) }}
                 </span>
             </span>
+            <button type="button"
+                    id="sysHealthHydratePill"
+                    class="m3-sync-pill {{ ($heavyDeferred ?? false) ? 'is-loading' : 'is-synced' }}"
+                    title="{{ __('Klik untuk memindai ulang telemetri disk, layanan systemd & Git secara live') }}">
+                <span class="m3-inline-spinner is-xs {{ ($heavyDeferred ?? false) ? '' : 'd-none' }}" id="sysHealthHydrateSpinner" aria-hidden="true"></span>
+                <i class="fas fa-check-circle {{ ($heavyDeferred ?? false) ? 'd-none' : '' }}" id="sysHealthHydrateIcon" aria-hidden="true"></i>
+                <span id="sysHealthHydrateText">{{ ($heavyDeferred ?? false) ? __('Memuat telemetri VPS...') : __('Live') }}</span>
+            </button>
         </div>
         <small class="text-secondary d-block">{{ __('Diagnostik infrastruktur server, kontrol layanan Panel Jualan VPS, pemeliharaan scheduler, pembaruan GitHub, dan log real-time.') }}</small>
     </div>
@@ -1054,6 +1062,76 @@ document.addEventListener('DOMContentLoaded', function() {
             }, 180);
         });
     }
+
+    // Deferred Async Hydration for Heavy Disk / Systemd / Git / DB Table Probes
+    (function initSystemHealthDeferredHydration() {
+        const shouldHydrate = @json((bool) ($heavyDeferred ?? false));
+        const hydrateBaseUrl = @json(route('admin.system.health.hydrate'));
+        const pill = document.getElementById('sysHealthHydratePill');
+        const pillSpinner = document.getElementById('sysHealthHydrateSpinner');
+        const pillIcon = document.getElementById('sysHealthHydrateIcon');
+        const pillText = document.getElementById('sysHealthHydrateText');
+        const islands = [
+            'sys-health-header-badges',
+            'sys-health-kpis',
+            'sys-health-overview',
+            'sys-health-services',
+            'sys-health-maintenance',
+            'sys-health-git-meta',
+        ];
+
+        async function runHydration(force) {
+            if (!window.M3Deferred) return;
+            if (pill) {
+                pill.classList.remove('is-synced', 'is-warn');
+                pill.classList.add('is-loading');
+                if (pillSpinner) pillSpinner.classList.remove('d-none');
+                if (pillIcon) pillIcon.classList.add('d-none');
+                if (pillText) pillText.textContent = @json(__('Memuat telemetri VPS...'));
+            }
+
+            try {
+                const currentParams = new URLSearchParams(window.location.search);
+                if (force) currentParams.set('force', '1');
+                const url = hydrateBaseUrl + (currentParams.toString() ? '?' + currentParams.toString() : '');
+                const res = await window.M3Deferred.fetchJson('sys-health-hydrate', url, { method: 'GET' });
+                if (!res.ok || !res.data || !res.data.html) {
+                    throw new Error('Hydration failed');
+                }
+                window.M3Deferred.swapIslandsFromHtml(res.data.html, islands);
+
+                if (pill) {
+                    pill.classList.remove('is-loading', 'is-warn');
+                    pill.classList.add('is-synced');
+                    if (pillSpinner) pillSpinner.classList.add('d-none');
+                    if (pillIcon) {
+                        pillIcon.classList.remove('d-none', 'fa-triangle-exclamation');
+                        pillIcon.classList.add('fa-check-circle');
+                    }
+                    if (pillText) pillText.textContent = '{{ __("Live") }} • ' + (res.data.hydrated_at || '');
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                if (pill) {
+                    pill.classList.remove('is-loading', 'is-synced');
+                    pill.classList.add('is-warn');
+                    if (pillSpinner) pillSpinner.classList.add('d-none');
+                    if (pillIcon) {
+                        pillIcon.classList.remove('d-none', 'fa-check-circle');
+                        pillIcon.classList.add('fa-triangle-exclamation');
+                    }
+                    if (pillText) pillText.textContent = @json(__('Gagal memuat — klik ulang'));
+                }
+            }
+        }
+
+        if (pill) {
+            pill.addEventListener('click', () => runHydration(true));
+        }
+        if (shouldHydrate) {
+            window.requestAnimationFrame(() => runHydration(false));
+        }
+    })();
 });
 </script>
 @endpush

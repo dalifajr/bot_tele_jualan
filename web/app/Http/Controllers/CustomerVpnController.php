@@ -28,11 +28,8 @@ class CustomerVpnController extends Controller
     {
         $user = Auth::user();
 
-        // Auto-refresh traffic for customer's VPN accounts from active VPN servers with cooldown
-        // Skip external round-trip on M3 partial island refreshes so UI updates in <50ms from fresh DB state
-        if ($request->header('X-M3-Partial-Refresh') !== '1') {
-            $this->autoSyncUserTraffic($vpnService, $user->id);
-        }
+        // Instant Blade Shell: skip blocking VPS REST/SSH traffic sync during initial HTML render.
+        // Live traffic & remote status are hydrated asynchronously after paint via POST /my-vpn/live-sync.
 
         $query = VpnAccount::with(['vpnServer', 'order.items.product', 'suspendedBy'])
             ->where('user_id', $user->id)
@@ -111,6 +108,7 @@ class CustomerVpnController extends Controller
         }
 
         $autoRenewAccountId = $request->filled('renew') ? (int) $request->query('renew') : null;
+        $needsLiveSync = $accounts->isNotEmpty();
 
         return view('vpn.my_accounts', compact(
             'accounts',
@@ -120,8 +118,63 @@ class CustomerVpnController extends Controller
             'renewPricing',
             'trafficRange',
             'trafficSummary',
-            'autoRenewAccountId'
+            'autoRenewAccountId',
+            'needsLiveSync'
         ));
+    }
+
+    /**
+     * Deferred async endpoint: sync live traffic & remote account statuses for the logged-in customer
+     * after the Blade page has already painted.
+     */
+    public function liveSync(Request $request, VpnService $vpnService)
+    {
+        $user = Auth::user();
+        $trafficRange = in_array((string) $request->input('traffic_range', 'all'), ['all', 'today', '7d', '30d', 'month'], true)
+            ? (string) $request->input('traffic_range', 'all')
+            : 'all';
+
+        $requestedIds = collect((array) $request->input('account_ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->take(30)
+            ->values()
+            ->all();
+
+        $ownedIds = VpnAccount::where('user_id', $user->id)
+            ->when(!empty($requestedIds), fn ($q) => $q->whereIn('id', $requestedIds))
+            ->pluck('id')
+            ->all();
+
+        $force = $request->boolean('force');
+        $syncReport = $this->runUserTrafficSync($vpnService, (int) $user->id, $force);
+
+        $trafficSummary = $vpnService->resolveTrafficForRange($trafficRange, (int) $user->id, $ownedIds);
+        $perAccountFormatted = [];
+        foreach ($ownedIds as $accId) {
+            $row = $trafficSummary['per_account'][$accId] ?? ['uplink' => 0, 'downlink' => 0, 'total' => 0];
+            $perAccountFormatted[(string) $accId] = [
+                'uplink' => (int) ($row['uplink'] ?? 0),
+                'downlink' => (int) ($row['downlink'] ?? 0),
+                'uplink_fmt' => VpnAccount::formatBytes((int) ($row['uplink'] ?? 0)),
+                'downlink_fmt' => VpnAccount::formatBytes((int) ($row['downlink'] ?? 0)),
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'from_cache' => (bool) ($syncReport['from_cache'] ?? false),
+            'failed_servers' => $syncReport['failed_servers'] ?? [],
+            'synced_at' => now()->format('H:i'),
+            'traffic_summary' => [
+                'total_bytes' => (int) ($trafficSummary['total_bytes'] ?? 0),
+                'total_bytes_fmt' => VpnAccount::formatBytes((int) ($trafficSummary['total_bytes'] ?? 0)),
+                'total_uplink_fmt' => VpnAccount::formatBytes((int) ($trafficSummary['total_uplink'] ?? 0)),
+                'total_downlink_fmt' => VpnAccount::formatBytes((int) ($trafficSummary['total_downlink'] ?? 0)),
+            ],
+            'per_account' => $perAccountFormatted,
+        ]);
     }
 
     public function fetchConfig(Request $request, $id, VpnService $vpnService)
@@ -1310,34 +1363,49 @@ class CustomerVpnController extends Controller
         return max(1, (int) round(($pricing['base_price'] / $pricing['base_days']) * max(1, $days)));
     }
 
-    private function autoSyncUserTraffic(VpnService $vpnService, int $userId): void
+    private function runUserTrafficSync(VpnService $vpnService, int $userId, bool $force = false): array
     {
         $cacheKey = "vpn_customer_traffic_cooldown_{$userId}";
-        if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
-            return;
+        if (!$force && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            return ['from_cache' => true, 'failed_servers' => []];
         }
-        \Illuminate\Support\Facades\Cache::put($cacheKey, true, 30); // 30 seconds cooldown
+
+        $lock = \Illuminate\Support\Facades\Cache::lock("vpn_customer_live_sync_lock_{$userId}", 20);
+        if (!$lock->get()) {
+            return ['from_cache' => true, 'failed_servers' => []];
+        }
+
+        $failedServers = [];
 
         try {
+            \Illuminate\Support\Facades\Cache::put($cacheKey, true, 30);
+
             $serverIds = VpnAccount::where('user_id', $userId)
                 ->whereNotNull('vpn_server_id')
                 ->pluck('vpn_server_id')
                 ->unique();
 
             if ($serverIds->isNotEmpty()) {
-                $servers = \App\Models\VpnServer::whereIn('id', $serverIds)
+                $servers = VpnServer::whereIn('id', $serverIds)
                     ->where('is_active', true)
                     ->get();
 
                 foreach ($servers as $server) {
-                    $vpnService->syncServerTraffic($server);
-                    if ($server->isApiDriver()) {
-                        $vpnService->syncServerStatuses($server);
+                    try {
+                        $vpnService->syncServerTraffic($server);
+                        if ($server->isApiDriver()) {
+                            $vpnService->syncServerStatuses($server);
+                        }
+                    } catch (\Throwable $e) {
+                        $failedServers[] = $server->name ?: ('Server #' . $server->id);
+                        \Illuminate\Support\Facades\Log::warning("Customer async live-sync server {$server->id} failed: " . $e->getMessage());
                     }
                 }
             }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Customer auto traffic sync issue: " . $e->getMessage());
+        } finally {
+            optional($lock)->release();
         }
+
+        return ['from_cache' => false, 'failed_servers' => $failedServers];
     }
 }

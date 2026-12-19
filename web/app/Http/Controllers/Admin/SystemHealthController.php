@@ -20,8 +20,30 @@ class SystemHealthController extends Controller
 
     public function index(Request $request)
     {
-        $data = $this->healthService->buildDashboardData($request);
+        $deferHeavy = !$request->boolean('sync') && $request->header('X-M3-Partial-Refresh') !== '1';
+        $data = $this->healthService->buildDashboardData($request, $deferHeavy);
         return view('admin.system.health', $data);
+    }
+
+    /**
+     * Deferred async hydration endpoint: executes heavy disk, systemd, git & DB table probes
+     * after the Blade shell has painted, returning fresh HTML islands.
+     */
+    public function hydrate(Request $request)
+    {
+        if ($request->boolean('force')) {
+            Cache::forget('sys_health:heavy_snapshot');
+        }
+
+        $data = $this->healthService->buildDashboardData($request, false);
+        $html = view('admin.system.health', $data)->render();
+
+        return response()->json([
+            'success' => true,
+            'ok' => true,
+            'hydrated_at' => now()->format('H:i:s'),
+            'html' => $html,
+        ]);
     }
 
     public function pingTelegram()

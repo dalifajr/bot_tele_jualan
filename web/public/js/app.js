@@ -1603,3 +1603,90 @@ function initStockDetailNavigator() {
         }
     });
 }
+
+/* =========================================================================
+ * M3 Progressive Deferred Hydration Helper (Abort-Safe, Zero-Reload)
+ * ========================================================================= */
+window.M3Deferred = (function () {
+    const controllers = new Map();
+
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') || '' : '';
+    }
+
+    function abort(key) {
+        if (controllers.has(key)) {
+            try { controllers.get(key).abort(); } catch (e) {}
+            controllers.delete(key);
+        }
+    }
+
+    async function fetchJson(key, url, options) {
+        abort(key);
+        const controller = new AbortController();
+        controllers.set(key, controller);
+        const opts = Object.assign({ method: 'GET', headers: {} }, options || {});
+        opts.signal = controller.signal;
+        opts.headers = Object.assign({
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        }, opts.headers || {});
+
+        if (opts.method && opts.method.toUpperCase() !== 'GET') {
+            opts.headers['X-CSRF-TOKEN'] = getCsrfToken();
+            if (opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(opts.body);
+            }
+        }
+
+        try {
+            const res = await fetch(url, opts);
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, data };
+        } finally {
+            if (controllers.get(key) === controller) {
+                controllers.delete(key);
+            }
+        }
+    }
+
+    function flashUpdated(el) {
+        if (!el) return;
+        el.classList.remove('m3-value-updated');
+        void el.offsetWidth;
+        el.classList.add('m3-value-updated');
+    }
+
+    function swapIslandsFromHtml(html, islandNames) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        let swapped = 0;
+        (islandNames || []).forEach(function (name) {
+            const incoming = doc.querySelector('[data-m3-island="' + name + '"]');
+            const current = document.querySelector('[data-m3-island="' + name + '"]');
+            if (incoming && current) {
+                current.innerHTML = incoming.innerHTML;
+                current.classList.remove('m3-deferred-fade-in');
+                void current.offsetWidth;
+                current.classList.add('m3-deferred-fade-in');
+                swapped++;
+            }
+        });
+        return swapped;
+    }
+
+    window.addEventListener('pagehide', function () {
+        controllers.forEach(function (c) {
+            try { c.abort(); } catch (e) {}
+        });
+        controllers.clear();
+    });
+
+    return {
+        abort: abort,
+        fetchJson: fetchJson,
+        flashUpdated: flashUpdated,
+        swapIslandsFromHtml: swapIslandsFromHtml,
+    };
+})();

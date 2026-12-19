@@ -95,10 +95,10 @@
                             $st = $svc['state'] ?? 'unknown';
                             $badgeCls = $st === 'active'
                                 ? 'bg-success-subtle text-success'
-                                : ($st === 'failed' ? 'bg-danger-subtle text-danger' : ($st === 'local' ? 'bg-info-subtle text-info' : 'bg-secondary-subtle text-secondary'));
+                                : ($st === 'loading' ? 'bg-primary-subtle text-primary' : ($st === 'failed' ? 'bg-danger-subtle text-danger' : ($st === 'local' ? 'bg-info-subtle text-info' : 'bg-secondary-subtle text-secondary')));
                             $stLabel = $st === 'active'
                                 ? __('Aktif')
-                                : ($st === 'inactive' ? __('Berhenti') : ($st === 'failed' ? __('Gagal') : ($st === 'local' ? __('Lokal') : ucfirst($st))));
+                                : ($st === 'loading' ? __('Memeriksa...') : ($st === 'inactive' ? __('Berhenti') : ($st === 'failed' ? __('Gagal') : ($st === 'local' ? __('Lokal') : ucfirst($st)))));
                         @endphp
                         <tr>
                             <td>
@@ -114,8 +114,11 @@
                             </td>
                             <td class="font-monospace small text-secondary">{{ $svc['unit'] }}</td>
                             <td>
-                                <span class="badge rounded-pill {{ $badgeCls }} px-2.5 py-1 fw-semibold">
-                                    {{ $stLabel }}
+                                <span class="badge rounded-pill {{ $badgeCls }} px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1">
+                                    @if($st === 'loading')
+                                        <span class="m3-inline-spinner is-xs" aria-hidden="true"></span>
+                                    @endif
+                                    <span>{{ $stLabel }}</span>
                                 </span>
                                 @if(!empty($svc['substate']))
                                     <small class="text-muted d-block mt-0.5" style="font-size: 0.68rem;">{{ $svc['substate'] }}</small>

@@ -97,7 +97,25 @@ class SecurityHubService
         $todayLoginCount = (clone $analyticsBase)->whereDate('created_at', now()->toDateString())->count();
         $todayFailedCount = (clone $analyticsBase)->whereDate('created_at', now()->toDateString())->where('is_successful', false)->count();
 
-        // 1. Tren Harian (7 Hari Terakhir)
+        // 1. Tren Harian (7 Hari Terakhir — 1 query agregasi GROUP BY menggantikan 14 COUNT queries)
+        $trendStart = now()->subDays(6)->startOfDay();
+        $trendRows = (clone $analyticsBase)
+            ->select(
+                DB::raw('DATE(created_at) as day_key'),
+                'is_successful',
+                DB::raw('COUNT(*) as total')
+            )
+            ->where('created_at', '>=', $trendStart)
+            ->groupBy(DB::raw('DATE(created_at)'), 'is_successful')
+            ->get();
+
+        $trendIndex = [];
+        foreach ($trendRows as $tr) {
+            $dKey = (string) $tr->day_key;
+            $bucket = ((int) $tr->is_successful === 1) ? 'ok' : 'fail';
+            $trendIndex[$dKey][$bucket] = (int) $tr->total;
+        }
+
         $loginTrendLabels = [];
         $loginSuccessTrend = [];
         $loginFailedTrend = [];
@@ -105,8 +123,8 @@ class SecurityHubService
             $date = now()->subDays($i);
             $dateStr = $date->format('Y-m-d');
             $loginTrendLabels[] = $date->translatedFormat('d M');
-            $loginSuccessTrend[] = (clone $analyticsBase)->whereDate('created_at', $dateStr)->where('is_successful', true)->count();
-            $loginFailedTrend[] = (clone $analyticsBase)->whereDate('created_at', $dateStr)->where('is_successful', false)->count();
+            $loginSuccessTrend[] = $trendIndex[$dateStr]['ok'] ?? 0;
+            $loginFailedTrend[] = $trendIndex[$dateStr]['fail'] ?? 0;
         }
 
         // 2. Distribusi Perangkat

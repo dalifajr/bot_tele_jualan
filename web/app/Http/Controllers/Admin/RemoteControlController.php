@@ -28,19 +28,16 @@ class RemoteControlController extends Controller
         $defaultWsHost = $isHttps ? $request->getHost() : $request->getHost() . ":{$relayPort}";
         $relayWsUrl = config('services.remote_control.ws_url', env('REMOTE_RELAY_WS_URL', $defaultWsScheme . $defaultWsHost));
 
-        // Periksa daftar perangkat online
+        // Instant Blade Shell: skip blocking HTTP/systemctl/nginx shell probes on initial GET.
+        // Frontend hydrates /admin/remote-control/service-status & /admin/remote-control/devices in parallel right after paint.
         $devices = [];
-        try {
-            $response = Http::timeout(2)->get("{$relayHttpUrl}/api/devices");
-            if ($response->successful()) {
-                $devices = $response->json('devices', []);
-            }
-        } catch (\Exception $e) {
-            Log::info("Remote Relay Gateway di {$relayHttpUrl} belum merespon atau offline.");
-        }
-
-        // Deteksi status instalasi & daemon service pada VPS
-        $serviceStatus = $this->checkServiceStatus($relayPort, $request->getHost());
+        $serviceStatus = [
+            'deferred' => true,
+            'is_installed' => false,
+            'is_running' => false,
+            'is_nginx_configured' => false,
+            'detail' => __('Memeriksa status Relay Gateway & daemon VPS...'),
+        ];
 
         return view('admin.remote_control.index', compact(
             'devices',

@@ -82,7 +82,7 @@
                         $maxFolderBytes = max(1, (int) ($diskBreakdown[0]['bytes'] ?? 1));
                     @endphp
                     <div class="d-flex flex-column gap-2.5">
-                        @foreach($diskBreakdown as $dirItem)
+                        @forelse($diskBreakdown as $dirItem)
                             @php
                                 $dirPct = min(100, round(($dirItem['bytes'] / $maxFolderBytes) * 100));
                             @endphp
@@ -98,7 +98,12 @@
                                     <div class="progress-bar bg-primary" style="width: {{ $dirPct }}%"></div>
                                 </div>
                             </div>
-                        @endforeach
+                        @empty
+                            <div class="m3-deferred-card-loader is-compact">
+                                <span class="m3-inline-spinner" aria-hidden="true"></span>
+                                <span class="small fw-semibold">{{ __('Menghitung ukuran direktori disk...') }}</span>
+                            </div>
+                        @endforelse
                     </div>
                 </div>
 
@@ -148,7 +153,16 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted small py-3">{{ __('Tidak ada informasi tabel tersedia.') }}</td>
+                                    <td colspan="3" class="text-center text-muted small py-3">
+                                        @if($heavyDeferred ?? false)
+                                            <span class="d-inline-flex align-items-center gap-2">
+                                                <span class="m3-inline-spinner is-xs text-primary" aria-hidden="true"></span>
+                                                <span>{{ __('Memindai ukuran tabel database...') }}</span>
+                                            </span>
+                                        @else
+                                            {{ __('Tidak ada informasi tabel tersedia.') }}
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -248,6 +248,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         Route::post('/{id}/suspend', [\App\Http\Controllers\CustomerVpnController::class, 'suspend'])->whereNumber('id')->name('suspend');
         Route::post('/{id}/unsuspend', [\App\Http\Controllers\CustomerVpnController::class, 'unsuspend'])->whereNumber('id')->name('unsuspend');
         Route::post('/{id}/sync', [\App\Http\Controllers\CustomerVpnController::class, 'sync'])->whereNumber('id')->name('sync');
+        Route::post('/live-sync', [\App\Http\Controllers\CustomerVpnController::class, 'liveSync'])->name('live-sync')->middleware('throttle:20,1');
         Route::get('/{id}/config', [\App\Http\Controllers\CustomerVpnController::class, 'fetchConfig'])->whereNumber('id')->name('config');
         Route::delete('/{id}', [\App\Http\Controllers\CustomerVpnController::class, 'destroy'])->whereNumber('id')->name('destroy');
     });
@@ -492,11 +493,13 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
 
         // Financial Reports & Profit/Loss (P&L)
         Route::get('/finance/reports', [\App\Http\Controllers\Admin\FinancialReportController::class, 'index'])->name('finance.reports');
+        Route::get('/finance/reports/hydrate', [\App\Http\Controllers\Admin\FinancialReportController::class, 'hydrate'])->name('finance.reports.hydrate');
         Route::get('/finance/reports/export-csv', [\App\Http\Controllers\Admin\FinancialReportController::class, 'exportCsv'])->name('finance.reports.export-csv');
         Route::get('/finance/reports/export-pdf', [\App\Http\Controllers\Admin\FinancialReportController::class, 'exportPdf'])->name('finance.reports.export-pdf');
 
         // System Health Monitor & VPS Control Center
         Route::get('/system/health', [\App\Http\Controllers\Admin\SystemHealthController::class, 'index'])->name('system.health');
+        Route::get('/system/health/hydrate', [\App\Http\Controllers\Admin\SystemHealthController::class, 'hydrate'])->name('system.health.hydrate');
         Route::post('/system/health/ping-telegram', [\App\Http\Controllers\Admin\SystemHealthController::class, 'pingTelegram'])->name('system.health.ping-telegram');
         Route::post('/system/health/ping-vpn', [\App\Http\Controllers\Admin\SystemHealthController::class, 'pingVpn'])->name('system.health.ping-vpn');
         Route::post('/system/health/flush-cache', [\App\Http\Controllers\Admin\SystemHealthController::class, 'flushCaches'])->name('system.health.flush-cache');
@@ -545,6 +548,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/', [\App\Http\Controllers\Admin\VpnAccountController::class, 'store'])->name('store');
             Route::post('/sync-server', [\App\Http\Controllers\Admin\VpnAccountController::class, 'syncServer'])->name('sync-server');
             Route::post('/sync-traffic', [\App\Http\Controllers\Admin\VpnAccountController::class, 'syncTraffic'])->name('sync-traffic');
+            Route::post('/live-sync', [\App\Http\Controllers\Admin\VpnAccountController::class, 'liveSync'])->name('live-sync');
             Route::post('/{id}/notify-expiring', [\App\Http\Controllers\Admin\VpnAccountController::class, 'notifyExpiring'])->whereNumber('id')->name('notify-expiring');
             Route::post('/{id}/transfer-owner', [\App\Http\Controllers\Admin\VpnAccountController::class, 'transferOwner'])->whereNumber('id')->name('transfer-owner');
             Route::post('/{id}/update-info', [\App\Http\Controllers\Admin\VpnAccountController::class, 'updateInfo'])->whereNumber('id')->name('update-info');

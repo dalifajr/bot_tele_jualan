@@ -156,9 +156,11 @@ class SystemHealthService
         return in_array($tab, self::VALID_TABS, true) ? $tab : 'ringkasan';
     }
 
-    public function buildDashboardData(Request $request): array
+    public function buildDashboardData(Request $request, bool $deferHeavy = false): array
     {
         $activeTab = $this->resolveActiveTab($request);
+        $cachedHeavy = $deferHeavy ? Cache::get('sys_health:heavy_snapshot') : null;
+        $heavyDeferred = $deferHeavy && !is_array($cachedHeavy);
 
         // 1. Database Telemetry & Top Tables
         $dbStart = microtime(true);
@@ -175,53 +177,60 @@ class SystemHealthService
             $dbConnected = true;
             $dbLatencyMs = round((microtime(true) - $dbStart) * 1000, 2);
 
-            if ($dbDriver === 'sqlite') {
-                $dbPath = config('database.connections.sqlite.database');
-                if ($dbPath && $dbPath !== ':memory:' && file_exists($dbPath)) {
-                    $dbSizeBytes = (int) filesize($dbPath);
-                    $dbSizeLabel = $this->formatBytes($dbSizeBytes);
-                }
-                $tables = DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-                $dbTableCount = count($tables);
-                foreach (array_slice($tables, 0, 12) as $tbl) {
-                    $tName = $tbl->name;
-                    try {
-                        $cnt = (int) DB::table($tName)->count();
-                        $topTables[] = [
-                            'name' => $tName,
-                            'rows' => $cnt,
-                            'size_bytes' => 0,
-                            'size_label' => '-',
-                        ];
-                    } catch (\Throwable $e) {
+            if (is_array($cachedHeavy)) {
+                $dbSizeBytes = (int) ($cachedHeavy['db_size_bytes'] ?? 0);
+                $dbSizeLabel = (string) ($cachedHeavy['db_size_label'] ?? '-');
+                $dbTableCount = (int) ($cachedHeavy['db_table_count'] ?? 0);
+                $topTables = is_array($cachedHeavy['top_tables'] ?? null) ? $cachedHeavy['top_tables'] : [];
+            } elseif (!$heavyDeferred) {
+                if ($dbDriver === 'sqlite') {
+                    $dbPath = config('database.connections.sqlite.database');
+                    if ($dbPath && $dbPath !== ':memory:' && file_exists($dbPath)) {
+                        $dbSizeBytes = (int) filesize($dbPath);
+                        $dbSizeLabel = $this->formatBytes($dbSizeBytes);
                     }
-                }
-                usort($topTables, fn ($a, $b) => $b['rows'] <=> $a['rows']);
-                $topTables = array_slice($topTables, 0, 8);
-            } elseif (in_array($dbDriver, ['mysql', 'mariadb'], true)) {
-                $dbName = config("database.connections.{$dbDriver}.database");
-                if ($dbName) {
-                    $rows = DB::select(
-                        'SELECT TABLE_NAME as name, TABLE_ROWS as rows_est, (DATA_LENGTH + INDEX_LENGTH) as size_bytes
-                         FROM information_schema.TABLES
-                         WHERE table_schema = ?
-                         ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC',
-                        [$dbName]
-                    );
-                    $dbTableCount = count($rows);
-                    foreach ($rows as $row) {
-                        $sz = (int) ($row->size_bytes ?? 0);
-                        $dbSizeBytes += $sz;
+                    $tables = DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+                    $dbTableCount = count($tables);
+                    foreach (array_slice($tables, 0, 12) as $tbl) {
+                        $tName = $tbl->name;
+                        try {
+                            $cnt = (int) DB::table($tName)->count();
+                            $topTables[] = [
+                                'name' => $tName,
+                                'rows' => $cnt,
+                                'size_bytes' => 0,
+                                'size_label' => '-',
+                            ];
+                        } catch (\Throwable $e) {
+                        }
                     }
-                    $dbSizeLabel = $this->formatBytes($dbSizeBytes);
-                    foreach (array_slice($rows, 0, 8) as $row) {
-                        $sz = (int) ($row->size_bytes ?? 0);
-                        $topTables[] = [
-                            'name' => (string) $row->name,
-                            'rows' => (int) ($row->rows_est ?? 0),
-                            'size_bytes' => $sz,
-                            'size_label' => $this->formatBytes($sz),
-                        ];
+                    usort($topTables, fn ($a, $b) => $b['rows'] <=> $a['rows']);
+                    $topTables = array_slice($topTables, 0, 8);
+                } elseif (in_array($dbDriver, ['mysql', 'mariadb'], true)) {
+                    $dbName = config("database.connections.{$dbDriver}.database");
+                    if ($dbName) {
+                        $rows = DB::select(
+                            'SELECT TABLE_NAME as name, TABLE_ROWS as rows_est, (DATA_LENGTH + INDEX_LENGTH) as size_bytes
+                             FROM information_schema.TABLES
+                             WHERE table_schema = ?
+                             ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC',
+                            [$dbName]
+                        );
+                        $dbTableCount = count($rows);
+                        foreach ($rows as $row) {
+                            $sz = (int) ($row->size_bytes ?? 0);
+                            $dbSizeBytes += $sz;
+                        }
+                        $dbSizeLabel = $this->formatBytes($dbSizeBytes);
+                        foreach (array_slice($rows, 0, 8) as $row) {
+                            $sz = (int) ($row->size_bytes ?? 0);
+                            $topTables[] = [
+                                'name' => (string) $row->name,
+                                'rows' => (int) ($row->rows_est ?? 0),
+                                'size_bytes' => $sz,
+                                'size_label' => $this->formatBytes($sz),
+                            ];
+                        }
                     }
                 }
             }
@@ -239,38 +248,44 @@ class SystemHealthService
         $logPath = storage_path('logs/laravel.log');
         $logSizeBytes = file_exists($logPath) ? (int) filesize($logPath) : 0;
 
-        $diskBreakdown = [
-            [
-                'label' => __('Log Laravel (storage/logs)'),
-                'path' => 'web/storage/logs',
-                'bytes' => $this->getDirectorySize(storage_path('logs')),
-            ],
-            [
-                'label' => __('Backup VPS (ops/backups)'),
-                'path' => 'ops/backups',
-                'bytes' => $this->getDirectorySize($this->opsBackupDir()),
-            ],
-            [
-                'label' => __('Backup Web (storage/app/backups)'),
-                'path' => 'web/storage/app/backups',
-                'bytes' => $this->getDirectorySize(storage_path('app/backups')),
-            ],
-            [
-                'label' => __('Media Publik (storage/app/public)'),
-                'path' => 'web/storage/app/public',
-                'bytes' => $this->getDirectorySize(storage_path('app/public')),
-            ],
-            [
-                'label' => __('Framework Cache & Views'),
-                'path' => 'web/storage/framework',
-                'bytes' => $this->getDirectorySize(storage_path('framework')),
-            ],
-        ];
-        foreach ($diskBreakdown as &$item) {
-            $item['size_label'] = $this->formatBytes($item['bytes']);
+        if (is_array($cachedHeavy) && is_array($cachedHeavy['disk_breakdown'] ?? null)) {
+            $diskBreakdown = $cachedHeavy['disk_breakdown'];
+        } elseif ($heavyDeferred) {
+            $diskBreakdown = [];
+        } else {
+            $diskBreakdown = [
+                [
+                    'label' => __('Log Laravel (storage/logs)'),
+                    'path' => 'web/storage/logs',
+                    'bytes' => $this->getDirectorySize(storage_path('logs')),
+                ],
+                [
+                    'label' => __('Backup VPS (ops/backups)'),
+                    'path' => 'ops/backups',
+                    'bytes' => $this->getDirectorySize($this->opsBackupDir()),
+                ],
+                [
+                    'label' => __('Backup Web (storage/app/backups)'),
+                    'path' => 'web/storage/app/backups',
+                    'bytes' => $this->getDirectorySize(storage_path('app/backups')),
+                ],
+                [
+                    'label' => __('Media Publik (storage/app/public)'),
+                    'path' => 'web/storage/app/public',
+                    'bytes' => $this->getDirectorySize(storage_path('app/public')),
+                ],
+                [
+                    'label' => __('Framework Cache & Views'),
+                    'path' => 'web/storage/framework',
+                    'bytes' => $this->getDirectorySize(storage_path('framework')),
+                ],
+            ];
+            foreach ($diskBreakdown as &$item) {
+                $item['size_label'] = $this->formatBytes($item['bytes']);
+            }
+            unset($item);
+            usort($diskBreakdown, fn ($a, $b) => $b['bytes'] <=> $a['bytes']);
         }
-        unset($item);
-        usort($diskBreakdown, fn ($a, $b) => $b['bytes'] <=> $a['bytes']);
 
         // 3. Server OS, CPU, RAM, Uptime Telemetry
         $serverTelemetry = $this->collectServerTelemetry();
@@ -312,17 +327,82 @@ class SystemHealthService
         $viteBuilt = file_exists(public_path('build/manifest.json'));
 
         // 6. VPS Bridge & Systemd Services
-        $bridgeStatus = $this->detectBridgeStatus();
-        $services = $this->collectServicesStatus($bridgeStatus['available']);
+        if (is_array($cachedHeavy) && is_array($cachedHeavy['bridge_status'] ?? null) && is_array($cachedHeavy['services'] ?? null)) {
+            $bridgeStatus = $cachedHeavy['bridge_status'];
+            $services = $cachedHeavy['services'];
+        } elseif ($heavyDeferred) {
+            $bridgeStatus = [
+                'is_linux' => $this->isLinux(),
+                'script_exists' => file_exists($this->bridgeScriptPath()),
+                'available' => false,
+                'reason' => __('Memeriksa status VPS Ops Bridge...'),
+                'install_command' => 'sudo bash ' . $this->projectRoot() . '/ops/install_web_sudoers.sh',
+            ];
+            $services = [];
+            foreach (self::SERVICE_CATALOG as $key => $meta) {
+                $services[$key] = array_merge($meta, [
+                    'key' => $key,
+                    'state' => 'loading',
+                    'substate' => '',
+                    'enabled' => '...',
+                ]);
+            }
+        } else {
+            $bridgeStatus = $this->detectBridgeStatus();
+            $services = $this->collectServicesStatus($bridgeStatus['available']);
+        }
 
         // 7. Bot Migration Prerequisites & Status (from ops/jualan)
         $botMigration = $this->checkBotMigrationPrerequisites($services);
 
         // 8. Git & Update Status
-        $gitInfo = $this->collectGitInfo();
+        if (is_array($cachedHeavy) && is_array($cachedHeavy['git_info'] ?? null)) {
+            $gitInfo = $cachedHeavy['git_info'];
+        } elseif ($heavyDeferred) {
+            $gitInfo = [
+                'available' => false,
+                'branch' => '...',
+                'commit_short' => '...',
+                'commit_full' => '',
+                'commit_subject' => __('Memuat informasi Git...'),
+                'commit_date' => '-',
+                'is_dirty' => false,
+                'rollback_commit' => '',
+                'rollback_short' => '',
+            ];
+        } else {
+            $gitInfo = $this->collectGitInfo();
+        }
 
         // 9. Ops Backups Summary
-        $opsBackups = $this->collectOpsBackupsSummary();
+        if (is_array($cachedHeavy) && is_array($cachedHeavy['ops_backups'] ?? null)) {
+            $opsBackups = $cachedHeavy['ops_backups'];
+        } elseif ($heavyDeferred) {
+            $opsBackups = [
+                'count' => 0,
+                'total_size_label' => '...',
+                'latest_name' => '...',
+                'files' => [],
+            ];
+        } else {
+            $opsBackups = $this->collectOpsBackupsSummary();
+        }
+
+        // Persist heavy probe snapshot for 20s when full live probes ran
+        if (!$deferHeavy && !$heavyDeferred) {
+            Cache::put('sys_health:heavy_snapshot', [
+                'db_size_bytes' => $dbSizeBytes,
+                'db_size_label' => $dbSizeLabel,
+                'db_table_count' => $dbTableCount,
+                'top_tables' => $topTables,
+                'disk_breakdown' => $diskBreakdown,
+                'bridge_status' => $bridgeStatus,
+                'services' => $services,
+                'git_info' => $gitInfo,
+                'ops_backups' => $opsBackups,
+                'captured_at' => now()->format('H:i:s'),
+            ], 20);
+        }
 
         // 10. Admin Accounts (for Reset Admin Password)
         $adminUsers = User::where('role', 'admin')
@@ -403,6 +483,7 @@ class SystemHealthService
 
         return compact(
             'activeTab',
+            'heavyDeferred',
             'metrics',
             'serverTelemetry',
             'topTables',

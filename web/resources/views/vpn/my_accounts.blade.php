@@ -78,11 +78,23 @@
 @section('content')
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div>
-        <h4 class="fw-bold text-body mb-0 d-flex align-items-center gap-2">
-            <i class="fas fa-shield-halved text-primary"></i>
-            <span>{{ __('Akun VPN Saya') }}</span>
-        </h4>
-        <p class="text-muted small mb-0">{{ __('Lihat konfigurasi/QR, perpanjang, tangguhkan sementara, atau kelola akun VPN milik Anda.') }}</p>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h4 class="fw-bold text-body mb-0 d-flex align-items-center gap-2">
+                <i class="fas fa-shield-halved text-primary"></i>
+                <span>{{ __('Akun VPN Saya') }}</span>
+            </h4>
+            @if($needsLiveSync ?? false)
+            <button type="button"
+                    id="myVpnLiveSyncPill"
+                    class="m3-sync-pill is-loading"
+                    title="{{ __('Klik untuk memperbarui traffic live') }}">
+                <span class="m3-inline-spinner is-xs" id="myVpnLiveSyncSpinner" aria-hidden="true"></span>
+                <i class="fas fa-check-circle d-none" id="myVpnLiveSyncIcon" aria-hidden="true"></i>
+                <span id="myVpnLiveSyncText">{{ __('Menyinkronkan traffic...') }}</span>
+            </button>
+            @endif
+        </div>
+        <p class="text-muted small mb-0 mt-1">{{ __('Lihat konfigurasi/QR, perpanjang, tangguhkan sementara, atau kelola akun VPN milik Anda.') }}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('catalog.index') }}" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5">
@@ -135,13 +147,18 @@
     <div class="col">
         <div class="card h-100 border-primary-subtle"><div class="card-body p-3">
             <div class="text-muted small fw-semibold d-flex align-items-center justify-content-between gap-1">
-                <span>{{ __('Total Traffic') }}</span>
+                <span class="d-inline-flex align-items-center gap-1.5">
+                    <span>{{ __('Total Traffic') }}</span>
+                    @if($needsLiveSync ?? false)
+                        <span class="m3-inline-spinner is-xs text-primary my-vpn-live-spinner" aria-hidden="true"></span>
+                    @endif
+                </span>
                 <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">{{ $custTrafficRangeLabel }}</span>
             </div>
-            <div class="fs-5 fw-bold text-primary">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_bytes'] ?? 0)) }}</div>
-            <div class="d-flex flex-wrap gap-2 mt-0.5" style="font-size: 0.72rem;">
-                <span class="text-info fw-semibold" title="{{ __('Upload') }}"><i class="fas fa-arrow-up me-0.5"></i>{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_uplink'] ?? 0)) }}</span>
-                <span class="text-success fw-semibold" title="{{ __('Download') }}"><i class="fas fa-arrow-down me-0.5"></i>{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_downlink'] ?? 0)) }}</span>
+            <div class="fs-5 fw-bold text-primary {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" id="myVpnTotalTrafficBytes">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_bytes'] ?? 0)) }}</div>
+            <div class="d-flex flex-wrap gap-2 mt-0.5 {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" style="font-size: 0.72rem;" id="myVpnTotalTrafficSplit">
+                <span class="text-info fw-semibold" title="{{ __('Upload') }}"><i class="fas fa-arrow-up me-0.5"></i><span id="myVpnTotalTrafficUp">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_uplink'] ?? 0)) }}</span></span>
+                <span class="text-success fw-semibold" title="{{ __('Download') }}"><i class="fas fa-arrow-down me-0.5"></i><span id="myVpnTotalTrafficDown">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_downlink'] ?? 0)) }}</span></span>
             </div>
         </div></div>
     </div>
@@ -309,12 +326,17 @@
                                 </div>
                             @endif
                         </td>
-                        <td class="small" style="min-width: 118px;">
-                            <div class="text-info fw-semibold" style="font-size: 0.76rem;" title="{{ __('Upload') }}">
-                                <i class="fas fa-arrow-up me-1"></i>{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}
+                        <td class="small {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" style="min-width: 124px;" data-my-vpn-traffic-row="{{ $acc->id }}">
+                            <div class="text-info fw-semibold d-flex align-items-center gap-1" style="font-size: 0.76rem;" title="{{ __('Upload') }}">
+                                <i class="fas fa-arrow-up"></i>
+                                <span data-my-vpn-up="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}</span>
+                                @if($needsLiveSync ?? false)
+                                    <span class="m3-inline-spinner is-xs text-primary ms-auto my-vpn-live-spinner" aria-hidden="true"></span>
+                                @endif
                             </div>
-                            <div class="text-success fw-semibold" style="font-size: 0.76rem;" title="{{ __('Download') }}">
-                                <i class="fas fa-arrow-down me-1"></i>{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['downlink']) }}
+                            <div class="text-success fw-semibold d-flex align-items-center gap-1" style="font-size: 0.76rem;" title="{{ __('Download') }}">
+                                <i class="fas fa-arrow-down"></i>
+                                <span data-my-vpn-down="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['downlink']) }}</span>
                             </div>
                         </td>
                         <td class="small">
@@ -546,10 +568,13 @@
                                 <div class="{{ $quotaInfo['text_class'] }}" style="font-size: 0.7rem;">{{ __('Sisa Kuota:') }} {{ \App\Models\VpnAccount::formatBytes($quotaInfo['remaining_bytes']) }} / {{ $acc->quota_gb }} GB ({{ $quotaInfo['remaining_percent'] }}%)</div>
                             @endif
                         </div>
-                        <div>
+                        <div class="{{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" data-my-vpn-traffic-row="{{ $acc->id }}">
                             <span class="text-muted">{{ __('Traffic') }} ({{ $custTrafficRangeLabel }}):</span>
-                            <span class="text-info fw-semibold ms-1"><i class="fas fa-arrow-up"></i> {{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}</span>
-                            <span class="text-success fw-semibold ms-2"><i class="fas fa-arrow-down"></i> {{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['downlink']) }}</span>
+                            <span class="text-info fw-semibold ms-1"><i class="fas fa-arrow-up"></i> <span data-my-vpn-up="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}</span></span>
+                            <span class="text-success fw-semibold ms-2"><i class="fas fa-arrow-down"></i> <span data-my-vpn-down="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['downlink']) }}</span></span>
+                            @if($needsLiveSync ?? false)
+                                <span class="m3-inline-spinner is-xs text-primary ms-1 my-vpn-live-spinner" aria-hidden="true"></span>
+                            @endif
                         </div>
                         <div><span class="text-muted">{{ __('Berakhir:') }}</span> <span class="{{ $expHl['level'] !== 'normal' ? $expHl['text_class'] : '' }}">{{ $acc->expired_at ? $acc->expired_at->format('d M Y H:i') : '-' }}</span></div>
                         @if($accPricing && ($accPricing['base_price'] ?? 0) > 0)
@@ -2234,6 +2259,110 @@ document.addEventListener('DOMContentLoaded', function () {
             myActiveSheet.subUrl || ''
         );
     });
+
+    // Deferred Live Traffic Sync for Customer VPN (Instant Blade Shell)
+    (function initCustomerVpnDeferredSync() {
+        const shouldSync = @json((bool) ($needsLiveSync ?? false));
+        if (!shouldSync) return;
+
+        const liveSyncUrl = @json(route('vpn.live-sync'));
+        const trafficRange = @json($trafficRange ?? 'all');
+        const visibleIds = @json($accounts->pluck('id')->values()->all());
+        const pill = document.getElementById('myVpnLiveSyncPill');
+        const pillSpinner = document.getElementById('myVpnLiveSyncSpinner');
+        const pillIcon = document.getElementById('myVpnLiveSyncIcon');
+        const pillText = document.getElementById('myVpnLiveSyncText');
+
+        function setSpinning(active) {
+            document.querySelectorAll('.my-vpn-live-spinner').forEach((sp) => sp.classList.toggle('d-none', !active));
+            document.querySelectorAll('[data-my-vpn-traffic-row], #myVpnTotalTrafficBytes, #myVpnTotalTrafficSplit').forEach((el) => {
+                el.classList.toggle('m3-traffic-syncing', active);
+            });
+            if (pill) {
+                pill.classList.remove('is-loading', 'is-synced', 'is-warn');
+                if (active) {
+                    pill.classList.add('is-loading');
+                    if (pillSpinner) pillSpinner.classList.remove('d-none');
+                    if (pillIcon) pillIcon.classList.add('d-none');
+                    if (pillText) pillText.textContent = @json(__('Menyinkronkan traffic...'));
+                }
+            }
+        }
+
+        async function runLiveSync(force) {
+            if (!window.M3Deferred) return;
+            setSpinning(true);
+            try {
+                const res = await window.M3Deferred.fetchJson('my-vpn-live-sync', liveSyncUrl, {
+                    method: 'POST',
+                    body: { account_ids: visibleIds, traffic_range: trafficRange, force: force ? 1 : 0 },
+                });
+                if (!res.ok || !res.data || !res.data.success) throw new Error('Sync failed');
+                const data = res.data;
+
+                if (data.traffic_summary) {
+                    const tot = document.getElementById('myVpnTotalTrafficBytes');
+                    const up = document.getElementById('myVpnTotalTrafficUp');
+                    const dn = document.getElementById('myVpnTotalTrafficDown');
+                    if (tot && tot.textContent !== data.traffic_summary.total_bytes_fmt) {
+                        tot.textContent = data.traffic_summary.total_bytes_fmt;
+                        window.M3Deferred.flashUpdated(tot);
+                    }
+                    if (up) up.textContent = data.traffic_summary.total_uplink_fmt;
+                    if (dn) dn.textContent = data.traffic_summary.total_downlink_fmt;
+                }
+
+                if (data.per_account) {
+                    Object.keys(data.per_account).forEach((accId) => {
+                        const row = data.per_account[accId];
+                        document.querySelectorAll('[data-my-vpn-up="' + accId + '"]').forEach((el) => {
+                            if (el.textContent !== row.uplink_fmt) {
+                                el.textContent = row.uplink_fmt;
+                                window.M3Deferred.flashUpdated(el.closest('[data-my-vpn-traffic-row]') || el);
+                            }
+                        });
+                        document.querySelectorAll('[data-my-vpn-down="' + accId + '"]').forEach((el) => {
+                            if (el.textContent !== row.downlink_fmt) {
+                                el.textContent = row.downlink_fmt;
+                                window.M3Deferred.flashUpdated(el.closest('[data-my-vpn-traffic-row]') || el);
+                            }
+                        });
+                    });
+                }
+
+                setSpinning(false);
+                const failed = Array.isArray(data.failed_servers) ? data.failed_servers : [];
+                if (pill) {
+                    if (pillSpinner) pillSpinner.classList.add('d-none');
+                    if (pillIcon) {
+                        pillIcon.classList.remove('d-none', 'fa-check-circle', 'fa-triangle-exclamation');
+                        pillIcon.classList.add(failed.length > 0 ? 'fa-triangle-exclamation' : 'fa-check-circle');
+                    }
+                    pill.classList.add(failed.length > 0 ? 'is-warn' : 'is-synced');
+                    if (pillText) {
+                        pillText.textContent = failed.length > 0
+                            ? @json(__('Sebagian server sibuk — klik ulang'))
+                            : ('{{ __("Live") }} • ' + (data.synced_at || ''));
+                    }
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                setSpinning(false);
+                if (pill) {
+                    if (pillSpinner) pillSpinner.classList.add('d-none');
+                    if (pillIcon) {
+                        pillIcon.classList.remove('d-none', 'fa-check-circle');
+                        pillIcon.classList.add('fa-triangle-exclamation');
+                    }
+                    pill.classList.add('is-warn');
+                    if (pillText) pillText.textContent = @json(__('Gagal sync — klik ulang'));
+                }
+            }
+        }
+
+        if (pill) pill.addEventListener('click', () => runLiveSync(true));
+        window.requestAnimationFrame(() => runLiveSync(false));
+    })();
 });
 </script>
 @endpush

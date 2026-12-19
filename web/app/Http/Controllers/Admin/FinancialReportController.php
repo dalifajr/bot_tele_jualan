@@ -27,9 +27,57 @@ class FinancialReportController extends Controller
             $request->query('end_date')
         );
 
-        $report = $this->reportService->buildReport($period['start'], $period['end']);
+        // Instant Blade Shell: defer heavy multi-table P&L & Ledger aggregation to async /hydrate unless ?sync=1
+        $deferred = !$request->boolean('sync');
+        $report = $deferred
+            ? null
+            : $this->reportService->buildReport($period['start'], $period['end']);
 
-        return view('admin.finance.reports', compact('activeTab', 'period', 'report'));
+        return view('admin.finance.reports', compact('activeTab', 'period', 'report', 'deferred'));
+    }
+
+    /**
+     * Deferred async hydration endpoint for Financial Reports (P&L, Liabilities, Performance & Ledger).
+     */
+    public function hydrate(Request $request)
+    {
+        $allowedTabs = ['pnl', 'liabilities', 'performance', 'ledger'];
+        $activeTab = $request->query('tab', 'pnl');
+        if (!in_array($activeTab, $allowedTabs, true)) {
+            $activeTab = 'pnl';
+        }
+
+        $period = $this->reportService->resolvePeriod(
+            $request->query('preset'),
+            $request->query('start_date'),
+            $request->query('end_date')
+        );
+
+        $report = $this->reportService->buildReport($period['start'], $period['end']);
+        $html = view('admin.finance.partials.content', compact('activeTab', 'period', 'report'))->render();
+
+        $exportParams = [
+            'preset' => $period['preset'],
+            'start_date' => $period['start']->format('Y-m-d'),
+            'end_date' => $period['end']->format('Y-m-d'),
+        ];
+
+        $periodHtml = '<i class="far fa-calendar-check me-1"></i>'
+            . e(__('Periode Aktif')) . ': <strong>' . e($period['label']) . '</strong> ('
+            . e($period['start']->format('d M Y')) . ' – ' . e($period['end']->format('d M Y')) . ')';
+
+        return response()->json([
+            'success' => true,
+            'active_tab' => $activeTab,
+            'preset' => $period['preset'],
+            'start_date' => $period['start']->format('Y-m-d'),
+            'end_date' => $period['end']->format('Y-m-d'),
+            'period_html' => $periodHtml,
+            'export_csv_url' => route('admin.finance.reports.export-csv', $exportParams),
+            'export_pdf_url' => route('admin.finance.reports.export-pdf', $exportParams),
+            'hydrated_at' => now()->format('H:i:s'),
+            'html' => $html,
+        ]);
     }
 
     public function exportCsv(Request $request)
