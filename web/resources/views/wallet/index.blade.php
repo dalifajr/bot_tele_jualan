@@ -109,7 +109,7 @@
                             <div class="row g-3 align-items-center">
                                 @if(!empty($topup->dynamic_qris))
                                     <div class="col-sm-5 text-center">
-                                        <div class="d-inline-flex flex-column align-items-center p-2.5 rounded-4 bg-white border shadow-sm">
+                                        <div class="d-inline-flex flex-column align-items-center p-2.5 rounded-4 bg-white border shadow-sm" data-keep-white="true">
                                             <canvas class="wallet-qris-canvas" id="walletQrisCanvas_{{ $topup->id }}" data-qris="{{ $topup->dynamic_qris }}" width="210" height="210"></canvas>
                                         </div>
                                         <div class="mt-2">

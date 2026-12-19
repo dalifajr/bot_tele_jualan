@@ -22,10 +22,10 @@
 
 @section('content')
 <div class="product-detail-container pb-2">
-    {{-- Top Navigation Back Bar (Mobile & Desktop Friendly) --}}
+    {{-- Top Navigation Back Bar (Mobile & Desktop Friendly — no duplicate cart button) --}}
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('catalog.index') }}" class="btn btn-light rounded-circle border d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Katalog') }}">
+            <a href="{{ route('catalog.index') }}" class="btn btn-tonal rounded-circle border d-inline-flex align-items-center justify-content-center p-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Katalog') }}">
                 <i class="fas fa-arrow-left text-body"></i>
             </a>
             <div class="d-flex flex-column">
@@ -36,14 +36,6 @@
                 </div>
                 <h5 class="fw-bold m-0 text-body" style="font-size: 1.1rem;">{{ __('Detail Produk') }}</h5>
             </div>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            @if($product->stock_count > 0 && !$product->is_vpn)
-            <a href="{{ route('cart.index') }}" class="btn btn-light rounded-circle border d-inline-flex align-items-center justify-content-center position-relative" style="width: 38px; height: 38px;" title="{{ __('Lihat Keranjang') }}">
-                <i class="fas fa-shopping-cart text-primary"></i>
-            </a>
-            @endif
         </div>
     </div>
 
@@ -260,7 +252,7 @@
                                 @php $vccServicesList = $product->getVccServicesWithStock(); @endphp
                                 <div class="d-flex flex-wrap gap-1">
                                     @foreach($vccServicesList as $srv)
-                                        <span class="badge {{ $srv['available'] ? 'bg-white text-dark border' : 'bg-secondary-subtle text-muted text-decoration-line-through' }} rounded-pill px-2 py-0.5" style="font-size: 0.72rem;">
+                                        <span class="badge {{ $srv['available'] ? 'bg-body text-body border' : 'bg-secondary-subtle text-muted text-decoration-line-through' }} rounded-pill px-2 py-0.5" style="font-size: 0.72rem;">
                                             {{ $srv['name'] }} ({{ __(':stock stok', ['stock' => $srv['stock']]) }})
                                         </span>
                                     @endforeach
@@ -279,7 +271,7 @@
                                 </p>
                                 <div class="d-flex flex-wrap gap-1 mb-1.5">
                                     @foreach($vpnProtosList as $vp)
-                                        <span class="badge bg-white text-primary border rounded-pill px-2 py-0.5 fw-bold" style="font-size: 0.7rem;">{{ strtoupper($vp) }}</span>
+                                        <span class="badge bg-body text-primary border rounded-pill px-2 py-0.5 fw-bold" style="font-size: 0.7rem;">{{ strtoupper($vp) }}</span>
                                     @endforeach
                                 </div>
                                 <div class="d-flex flex-wrap gap-1 mt-1">
@@ -303,14 +295,14 @@
                         <div class="mb-4">
                             <label class="form-label text-muted small fw-bold mb-2">{{ __('Jumlah Beli (QTY)') }}</label>
                             <div class="d-flex align-items-center justify-content-between p-2 m3-tonal-item">
-                                <button type="button" class="btn btn-sm btn-light rounded-circle border" id="btnQtyMinus" style="width: 36px; height: 36px;">
+                                <button type="button" class="btn btn-sm btn-tonal rounded-circle border p-0" id="btnQtyMinus" style="width: 36px; height: 36px;">
                                     <i class="fas fa-minus text-secondary"></i>
                                 </button>
                                 <div class="text-center">
                                     <input type="number" id="quantity" name="quantity" class="form-control border-0 bg-transparent text-center fw-bold p-0 text-body" value="1" min="1" {{ !$product->is_vpn ? 'max=' . $stockCount : '' }} required style="width: 60px; font-size: 1.1rem; outline: none; box-shadow: none;">
                                     <div class="text-muted" style="font-size: 0.68rem;">{{ __('Maks:') }} {{ $stockCount }} unit</div>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-light rounded-circle border" id="btnQtyPlus" style="width: 36px; height: 36px;">
+                                <button type="button" class="btn btn-sm btn-tonal rounded-circle border p-0" id="btnQtyPlus" style="width: 36px; height: 36px;">
                                     <i class="fas fa-plus text-secondary"></i>
                                 </button>
                             </div>
@@ -323,8 +315,8 @@
                             <span class="fw-bold text-primary fs-5" id="displaySubtotal">{{ $product->formatted_price }}</span>
                         </div>
 
-                        {{-- Action Buttons --}}
-                        <div class="d-flex flex-column gap-2">
+                        {{-- Action Buttons (Desktop only; Smartphone uses sticky mobile-sticky-action-bar below) --}}
+                        <div class="d-none d-lg-flex flex-column gap-2">
                             <button type="{{ ($product->is_vcc || $product->is_vpn) ? 'button' : 'submit' }}" id="btnDesktopBuyNow" class="btn btn-primary w-100 rounded-pill py-3 fw-bold d-flex align-items-center justify-content-center gap-2 btn-buy-now">
                                 <i class="fas fa-bolt btn-buy-icon"></i>
                                 <span class="btn-buy-text">{{ __('Beli Sekarang') }}</span>
@@ -795,7 +787,7 @@
 <div class="mobile-sticky-action-bar d-lg-none">
     <div class="d-flex align-items-center gap-2">
         {{-- Chat Seller Icon Button --}}
-        <a href="{{ $sellerChatUrl }}" class="btn btn-light rounded-4 d-flex flex-column align-items-center justify-content-center p-1 border shadow-sm" style="width: 48px; height: 44px; flex-shrink: 0;" title="{{ __('Chat Penjual') }}">
+        <a href="{{ $sellerChatUrl }}" class="btn btn-tonal rounded-4 d-flex flex-column align-items-center justify-content-center p-1 border" style="width: 48px; height: 44px; flex-shrink: 0;" title="{{ __('Chat Penjual') }}">
             <i class="fas fa-comment-dots text-primary" style="font-size: 1.05rem;"></i>
             <span style="font-size: 0.62rem;" class="text-secondary fw-bold mt-0.5">{{ __('Chat') }}</span>
         </a>

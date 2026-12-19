@@ -3,17 +3,6 @@
 @section('title', __('Admin Dashboard'))
 @section('page_subtitle', __('Ringkasan (:period)', ['period' => $periodLabel]))
 
-@section('action_bar_buttons')
-    <a href="{{ route('admin.products.index') }}" class="cm-btn-primary">
-        <i class="fas fa-plus"></i>
-        <span>{{ __('Kelola Produk') }}</span>
-    </a>
-    <a href="{{ route('admin.stock.index') }}" class="cm-btn-outline">
-        <i class="fas fa-cubes"></i>
-        <span>{{ __('Kelola Stok') }}</span>
-    </a>
-@endsection
-
 @section('content')
 <!-- Google Cloud Console Filter Bar Surface (.sd-dashboard-filter-bar) -->
 <div class="card mb-3 overflow-hidden">
@@ -48,7 +37,7 @@
                 <button type="submit" class="btn btn-sm btn-primary px-3">
                     <i class="fas fa-check me-1"></i> {{ __('Filter') }}
                 </button>
-                <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-light px-3">
+                <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-tonal px-3">
                     <i class="fas fa-sync-alt me-1"></i> {{ __('Reset') }}
                 </a>
             </div>

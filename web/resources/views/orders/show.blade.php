@@ -869,7 +869,7 @@
             </div>
             <div class="modal-body pt-2">
                 <div id="orderVpnQrCanvasWrap" class="text-center mb-3 d-none">
-                    <canvas id="orderVpnQrCanvas" width="220" height="220" class="rounded-4 border p-2 bg-white"></canvas>
+                    <canvas id="orderVpnQrCanvas" width="220" height="220" class="rounded-4 border p-2 bg-white" data-keep-white="true"></canvas>
                 </div>
                 <div id="orderVpnQrSniWrap" class="mb-3 d-none">
                     <label class="form-label small fw-bold text-muted mb-1"><i class="fas fa-sliders text-primary me-1"></i>{{ __('Preset Mode SNI / Payload') }}</label>

@@ -346,7 +346,7 @@
                         </div>
                     @endif
 
-                    <button type="submit" id="btnConfirmPay" class="btn btn-{{ $totalAmount == 0 ? 'success' : 'primary' }} btn-lg w-100 rounded-pill fw-bold shadow-sm py-3 d-flex align-items-center justify-content-center gap-2 lift-hover btn-buy-now">
+                    <button type="submit" id="btnConfirmPay" class="btn btn-{{ $totalAmount == 0 ? 'success' : 'primary' }} btn-lg w-100 rounded-pill fw-bold py-3 d-none d-lg-flex align-items-center justify-content-center gap-2 btn-buy-now">
                         <i class="fas {{ $totalAmount == 0 ? 'fa-gift' : 'fa-lock' }} btn-buy-icon"></i>
                         <span class="btn-buy-text">{{ $totalAmount == 0 ? __('Klaim & Proses Sekarang (Gratis)') : __('Konfirmasi & Bayar Sekarang') }}</span>
                     </button>
@@ -455,8 +455,12 @@
                 if (isSubmittingPayment) return;
 
                 if (finalForm.reportValidity()) {
-                    setPayNowLoadingState(true);
-                    finalForm.submit();
+                    if (typeof finalForm.requestSubmit === 'function') {
+                        finalForm.requestSubmit();
+                    } else {
+                        setPayNowLoadingState(true);
+                        finalForm.submit();
+                    }
                 } else {
                     finalForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }

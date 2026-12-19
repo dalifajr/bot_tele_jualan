@@ -79,7 +79,7 @@
                                 </td>
                                 <td class="py-3 text-center">
                                     @if($item->product->is_vcc)
-                                        <span class="badge bg-light text-body border px-2.5 py-1.5 fw-bold" style="font-size: 0.82rem;">
+                                        <span class="badge bg-body-tertiary text-body border px-2.5 py-1.5 fw-bold" style="font-size: 0.82rem;">
                                             {{ $item->quantity }} {{ __('Layanan') }}
                                         </span>
                                     @else
@@ -149,7 +149,7 @@
                         <div class="d-flex align-items-center justify-content-between pt-2 border-top">
                             <div class="d-flex align-items-center gap-2">
                                 @if($item->product->is_vcc)
-                                    <span class="badge bg-light text-body border px-2.5 py-1.5 fw-bold" style="font-size: 0.78rem;">
+                                    <span class="badge bg-body-tertiary text-body border px-2.5 py-1.5 fw-bold" style="font-size: 0.78rem;">
                                         {{ $item->quantity }} {{ __('Layanan') }}
                                     </span>
                                 @else
@@ -166,7 +166,7 @@
                                 <form action="{{ route('cart.remove', $item->id) }}" method="POST" class="d-inline m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Keranjang Belanja') }}" onsubmit="confirmAction(event, '{{ __('Hapus produk ini?') }}');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-light text-danger rounded-circle p-2" title="{{ __('Hapus') }}">
+                                    <button type="submit" class="btn btn-sm btn-tonal text-danger rounded-circle p-2" title="{{ __('Hapus') }}">
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
                                 </form>
@@ -204,8 +204,8 @@
                 </div>
 
                 <div class="d-grid gap-2">
-                    {{-- Desktop Only Checkout Button (Hidden on Mobile to eliminate duplication with Sticky Bar) --}}
-                    <a href="{{ route('cart.checkout') }}" class="btn btn-primary rounded-pill py-3 fw-bold d-none d-md-block">
+                    {{-- Desktop Only Checkout Button (Hidden on Mobile/Tablet < 992px to match Sticky Bar) --}}
+                    <a href="{{ route('cart.checkout') }}" class="btn btn-primary rounded-pill py-3 fw-bold d-none d-lg-block">
                         <i class="fas fa-shopping-bag me-2"></i>{{ __('Lanjut ke Checkout') }}
                     </a>
                     <a href="{{ route('catalog.index') }}" class="btn btn-outline-secondary rounded-pill py-2">

@@ -81,7 +81,7 @@
                 @if($dynamicQris)
                     <div class="text-center mb-4">
                         <h6 class="fw-bold mb-3">{{ __('Scan QRIS Berikut:') }}</h6>
-                        <div class="d-inline-block bg-white p-3 rounded-3 shadow-sm border mb-3" id="qrcode"></div>
+                        <div class="d-inline-block bg-white p-3 rounded-3 shadow-sm border mb-3" id="qrcode" data-keep-white="true"></div>
                     </div>
                 @else
                     <div class="alert alert-info text-center" role="alert">

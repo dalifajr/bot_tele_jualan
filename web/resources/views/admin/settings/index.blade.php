@@ -380,7 +380,7 @@
                                 <div class="row align-items-center">
                                     <div class="col-sm-4 text-center mb-3 mb-sm-0">
                                         @if($qrisImagePath)
-                                            <img src="{{ route('admin.settings.qris.image') }}" alt="{{ __('QRIS Tersimpan') }}" class="img-fluid rounded border p-2 bg-white" style="max-height: 150px;">
+                                            <img src="{{ route('admin.settings.qris.image') }}" alt="{{ __('QRIS Tersimpan') }}" class="img-fluid rounded border p-2 bg-white" data-keep-white="true" style="max-height: 150px;">
                                         @else
                                             <div class="border rounded p-4 bg-body-tertiary text-muted">
                                                 <i class="fas fa-image fs-1 mb-2"></i><br>

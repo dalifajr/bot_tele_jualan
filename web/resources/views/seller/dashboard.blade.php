@@ -6,11 +6,11 @@
 @push('styles')
 <style>
     .lift-hover {
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms ease;
     }
     .lift-hover:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.1) !important;
+        transform: translateY(-2px);
+        border-color: var(--primary) !important;
     }
     .hero-seller-banner {
         background: var(--primary-container);
@@ -46,11 +46,11 @@
         
         <div class="position-relative z-1 d-flex flex-column flex-md-row justify-content-between align-items-start gap-3">
             <div class="flex-grow-1">
-                <span class="badge bg-white text-primary rounded-pill px-3 py-1.5 mb-2 text-uppercase tracking-wider fw-bold shadow-sm" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                <span class="badge bg-body text-primary border rounded-pill px-3 py-1.5 mb-2 text-uppercase tracking-wider fw-bold" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                     <i class="fas fa-store me-1 text-primary"></i> {{ __('Seller Portal') }}
                 </span>
                 <h1 class="fw-bold mb-2 fs-2 fs-md-1" style="color: var(--on-primary-container);">
-                    {{ __('Selamat Datang,') }} {{ $user->full_name ?? $user->username }} 👋
+                    {{ __('Selamat Datang,') }} {{ $user->full_name ?? $user->username }}
                 </h1>
                 <p class="mb-0 fs-6 opacity-85 fw-normal" style="color: var(--on-primary-container);">
                     {{ __('Kelola produk Anda, kelola stok akun, dan pantau penghasilan penjualan Anda secara langsung.') }}
@@ -58,11 +58,11 @@
             </div>
             
             <div class="d-flex align-items-center gap-2 flex-wrap flex-md-nowrap align-self-start ms-md-auto pt-1">
-                <select class="form-select form-select-sm rounded-pill px-3 py-2 bg-white text-primary fw-bold border-0 shadow-sm" style="width: auto; min-width: 140px;" onchange="let params = new URLSearchParams(window.location.search); if(this.value) { params.set('product_id', this.value); } else { params.delete('product_id'); } window.location.href = '{{ route('seller.dashboard') }}?' + params.toString()">
-                    <option value="" class="text-dark">{{ __('Semua Produk') }}</option>
+                <select class="form-select form-select-sm rounded-pill px-3 py-2 bg-body text-body fw-semibold border" style="width: auto; min-width: 140px;" onchange="let params = new URLSearchParams(window.location.search); if(this.value) { params.set('product_id', this.value); } else { params.delete('product_id'); } window.location.href = '{{ route('seller.dashboard') }}?' + params.toString()">
+                    <option value="">{{ __('Semua Produk') }}</option>
                     @foreach($products as $p)
-                        <option value="{{ $p->id }}" {{ $productId == $p->id ? 'selected' : '' }} class="text-dark">
-                            {{ $p->is_suspended ? '🔴' : '✅' }} {{ $p->name }}
+                        <option value="{{ $p->id }}" {{ $productId == $p->id ? 'selected' : '' }}>
+                            {{ $p->is_suspended ? '[Suspend]' : '' }} {{ $p->name }}
                         </option>
                     @endforeach
                 </select>

@@ -13,7 +13,7 @@
                 <div class="m3-dash-overline">{{ __('RUANG BELANJA ANDA') }}</div>
                 <h1 class="m3-dash-headline">
                     {{ __('Halo,') }}<br>
-                    <span>{{ Auth::check() ? (Auth::user()->username ?: (Auth::user()->full_name ?: 'dzulfikrialifajri')) : 'dzulfikrialifajri' }}</span>
+                    <span>{{ Auth::check() ? (Auth::user()->username ?: (Auth::user()->full_name ?: __('Pelanggan'))) : __('Pengunjung') }}</span>
                 </h1>
                 <p class="m3-dash-subtitle">
                     {{ __('Semua kebutuhan digital, dalam satu tempat.') }}
@@ -243,7 +243,7 @@
     {{-- Row 4: Complaint Support Banner (Full Width Bottom - Figma M3 Style) --}}
     <div class="m3-complaint-banner">
         <div class="d-flex align-items-center gap-3">
-            <div class="rounded-circle d-flex align-items-center justify-content-center bg-white text-primary flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.15rem;">
+            <div class="rounded-circle d-flex align-items-center justify-content-center bg-white text-primary flex-shrink-0" data-keep-white="true" style="width: 44px; height: 44px; font-size: 1.15rem;">
                 <i class="fas fa-headset"></i>
             </div>
             <div class="d-flex flex-column">
@@ -252,7 +252,7 @@
             </div>
         </div>
         <div>
-            <a href="{{ Auth::check() ? route('customer.complaints.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('kelola komplain') }}" @endguest class="btn btn-light rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" style="color: var(--primary); font-size: 0.875rem;">
+            <a href="{{ Auth::check() ? route('customer.complaints.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('kelola komplain') }}" @endguest class="btn btn-light rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" data-keep-white="true" style="color: var(--primary); font-size: 0.875rem;">
                 <i class="fas fa-headset"></i>
                 <span>{{ __('Kelola komplain') }}</span>
             </a>

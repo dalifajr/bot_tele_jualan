@@ -6,7 +6,7 @@
 @section('content')
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('cart.index') }}" class="btn btn-light rounded-circle shadow-sm border d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Keranjang') }}">
+        <a href="{{ route('cart.index') }}" class="btn btn-tonal rounded-circle border d-inline-flex align-items-center justify-content-center p-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Keranjang') }}">
             <i class="fas fa-arrow-left text-body"></i>
         </a>
         <div>
@@ -39,7 +39,7 @@
                             <tr>
                                 <td class="border-secondary-subtle py-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <div class="d-flex align-items-center justify-content-center bg-light rounded-3 text-primary" style="width: 46px; height: 46px; border: 1px solid var(--bs-border-color);">
+                                        <div class="d-flex align-items-center justify-content-center bg-body-tertiary rounded-3 text-primary" style="width: 46px; height: 46px; border: 1px solid var(--outline-variant);">
                                             <i class="fas fa-box-open fs-5"></i>
                                         </div>
                                         <div>
@@ -68,7 +68,7 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="border-secondary-subtle py-3 text-center fw-bold text-dark">
+                                <td class="border-secondary-subtle py-3 text-center fw-bold text-body">
                                     {{ $item->quantity }}
                                 </td>
                                 <td class="border-secondary-subtle py-3 text-end fw-bold">
@@ -87,7 +87,7 @@
                     @if($item->product)
                     <div class="d-flex align-items-center justify-content-between py-2.5 border-bottom">
                         <div class="d-flex align-items-center gap-2.5 overflow-hidden">
-                            <div class="d-flex align-items-center justify-content-center bg-light rounded-3 text-primary flex-shrink-0" style="width: 40px; height: 40px; border: 1px solid var(--glass-border);">
+                            <div class="d-flex align-items-center justify-content-center bg-body-tertiary rounded-3 text-primary flex-shrink-0" style="width: 40px; height: 40px; border: 1px solid var(--outline-variant);">
                                 <i class="fas fa-box-open fs-6"></i>
                             </div>
                             <div class="overflow-hidden">
@@ -251,10 +251,10 @@
                     @endif
                     
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-{{ $total == 0 ? 'success' : 'primary' }} rounded-pill py-3 fw-bold btn-lg d-none d-md-block">
+                        <button type="submit" class="btn btn-{{ $total == 0 ? 'success' : 'primary' }} rounded-pill py-3 fw-bold btn-lg d-none d-lg-block">
                             <i class="fas {{ $total == 0 ? 'fa-gift' : 'fa-check-double' }} me-2"></i>{{ $total == 0 ? __('Klaim & Proses Sekarang (Gratis)') : __('Buat Pesanan Sekarang') }}
                         </button>
-                        <a href="{{ route('cart.index') }}" class="btn btn-light text-primary rounded-pill py-2">
+                        <a href="{{ route('cart.index') }}" class="btn btn-tonal text-primary rounded-pill py-2">
                             {{ __('Kembali ke Keranjang') }}
                         </a>
                     </div>

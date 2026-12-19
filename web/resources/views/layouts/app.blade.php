@@ -858,7 +858,7 @@
     </script>
 
     @stack('styles')
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         /* Ensure modals always stay above backdrops and stacking contexts */
         .modal {
             z-index: 1060 !important;
@@ -890,58 +890,8 @@
             justify-content: center !important;
         }
 
-        /* Mobile Bottom Wrapper: Perfectly stacks Sticky Action Bar on top of Bottom Nav with ZERO gap */
-        /* Mobile Bottom Dock: Perfectly unites Sticky Action Bar & Bottom Nav as ONE solid dock */
+        /* Mobile Bottom Dock core rules live in public/css/app.css (Single Source of Truth) */
         @media (max-width: 991.98px) {
-            .mobile-bottom-wrapper {
-                position: fixed !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                width: 100% !important;
-                z-index: 1045 !important;
-                display: flex !important;
-                flex-direction: column !important;
-                pointer-events: auto !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: var(--surface-bg) !important;
-                border-top: 1px solid var(--outline-variant) !important;
-                box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.12) !important;
-            }
-            .mobile-bottom-wrapper .mobile-sticky-action-bar {
-                position: static !important;
-                bottom: auto !important;
-                left: auto !important;
-                right: auto !important;
-                width: 100% !important;
-                margin: 0 !important;
-                background: var(--surface-bg) !important;
-                border: none !important;
-                border-bottom: 1px solid var(--outline-variant) !important;
-                box-shadow: none !important;
-                padding: 0.75rem 1rem !important;
-                backdrop-filter: none !important;
-                -webkit-backdrop-filter: none !important;
-                z-index: 1046 !important;
-                box-sizing: border-box !important;
-            }
-            .mobile-bottom-wrapper .mobile-bottom-nav {
-                position: static !important;
-                bottom: auto !important;
-                left: auto !important;
-                right: auto !important;
-                width: 100% !important;
-                margin: 0 !important;
-                height: auto !important;
-                min-height: 58px !important;
-                border: none !important;
-                border-top: none !important;
-                box-shadow: none !important;
-                background: var(--surface-bg) !important;
-                padding-bottom: env(safe-area-inset-bottom) !important;
-            }
-
             @if(request()->routeIs('catalog.show') || request()->routeIs('checkout.*') || request()->routeIs('cart.*') || request()->routeIs('orders.show'))
             body {
                 padding-bottom: calc(140px + env(safe-area-inset-bottom)) !important;
@@ -976,7 +926,7 @@
         }
     </style>
 </head>
-<body class="cm-gm2 cm-cm3">
+<body>
 
 <div id="pageLoader" class="fade-out">
     <div class="m3-loader-card d-inline-flex align-items-center gap-3">
@@ -1001,7 +951,7 @@
         </button>
     </form>
 </div>
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
     :root {
         --banner-height: 40px !important;
     }
@@ -1036,7 +986,7 @@
         <i class="fas fa-cog me-1"></i> {{ __('Kelola Maintenance') }}
     </a>
 </div>
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
     :root {
         --banner-height: 38px !important;
     }
@@ -1437,8 +1387,8 @@
 
                 <div class="menu-group mt-2">
                     <div class="menu-header px-3"><i class="fas fa-user-circle me-1 text-primary"></i> {{ __('AKUN') }}</div>
-                    <div class="menu-items-grid m3-grid-2">
-                        <a href="{{ route('profile') }}" @guest data-guest-modal="true" data-feature-name="{{ __('profil saya') }}" @endguest class="menu-item {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    <div class="menu-items-grid m3-grid-single-mobile">
+                        <a href="{{ route('profile') }}" @guest data-guest-modal="true" data-feature-name="{{ __('profil saya') }}" @endguest class="menu-item @auth m3-hide-on-mobile-sheet @endauth {{ request()->routeIs('profile') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-user-circle text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Profil Saya') }}</span>
                         </a>
@@ -1453,11 +1403,11 @@
                 @php
                     $canAccessResellerApi = Auth::check() && Auth::user()->canUseResellerApi();
                 @endphp
-                @if(Auth::check() && (($canAccess2fa && Auth::user()->role === 'customer') || $canAccessResellerApi))
+                @if(Auth::check() && Auth::user()->role === 'customer' && ($canAccess2fa || $canAccessResellerApi))
                 <div class="menu-group mt-2">
                     <div class="menu-header px-3 text-success"><i class="fas fa-tools me-1"></i> {{ __('TOOL') }}</div>
-                    <div class="menu-items-grid">
-                        @if($canAccess2fa && Auth::user()->role === 'customer')
+                    <div class="menu-items-grid {{ ($canAccess2fa && $canAccessResellerApi) ? 'm3-grid-2' : 'm3-grid-single-mobile' }}">
+                        @if($canAccess2fa)
                         <a href="{{ route('tools.2fa-generator') }}" class="menu-item {{ request()->routeIs('tools.2fa-generator*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-key text-success"></i></div>
                             <span class="menu-label-text">{{ __('Generator Kode 2FA') }}</span>

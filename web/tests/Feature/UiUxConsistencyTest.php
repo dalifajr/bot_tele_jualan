@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Product;
+use App\Models\StockUnit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -45,7 +47,25 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('.modal[data-bs-backdrop="static"] .modal-header::before', $css);
         $this->assertStringContainsString('.modal.m3-cmd-modal .modal-dialog', $css);
         $this->assertStringContainsString('.menu-items-grid.m3-grid-2', $css);
+        $this->assertStringContainsString('.menu-items-grid.m3-grid-single-mobile', $css);
         $this->assertStringNotContainsString('height: 5px !important;', $css);
+
+        // Dark Mode QR quiet-zone exemption & global .btn-light tonal bridge
+        $this->assertStringContainsString('[data-bs-theme="dark"] .bg-white:not([data-keep-white]):not(canvas):not(img)', $css);
+        $this->assertStringContainsString('[data-bs-theme="dark"] .btn-light:not([data-keep-white])', $css);
+
+        // Batch 4 CSS Architecture: defined tokens, valid modal cascade order, no undefined --topbar-height
+        $this->assertStringContainsString('--inverse-surface:', $css);
+        $this->assertStringContainsString('--inverse-on-surface:', $css);
+        $this->assertStringContainsString('--font-mono:', $css);
+        $this->assertStringNotContainsString('--topbar-height', $css);
+        $this->assertStringContainsString('.form-control-lg,', $css);
+
+        $baseModalPos = strpos($css, '/* === M3 MODAL BASE RULES (SINGLE SOURCE');
+        $mobileModalSafeAreaPos = strpos($css, 'padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)) 20px !important;');
+        $this->assertNotFalse($baseModalPos);
+        $this->assertNotFalse($mobileModalSafeAreaPos);
+        $this->assertLessThan($mobileModalSafeAreaPos, $baseModalPos, 'Base desktop modal rules must precede mobile bottom-sheet modal overrides.');
 
         // Extended swipe-to-dismiss coverage & global M3 helpers
         $this->assertStringContainsString('.m3-mobile-hub-handle', $js);
@@ -69,6 +89,15 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('id="bottomNavMenuToggle"', $html);
         $this->assertStringContainsString('class="sheet-header-mobile d-lg-none sticky-top', $html);
         $this->assertStringContainsString('m3-hide-on-mobile-sheet', $html);
+        $this->assertStringNotContainsString('cm-gm2', $html);
+        $this->assertStringNotContainsString('min-height: 58px !important;', $html);
+
+        // Guest hero greeting must NOT show hardcoded store owner name 'dzulfikrialifajri'
+        if (preg_match('/<h1 class="m3-dash-headline"[^>]*>(.*?)<\/h1>/s', $html, $heroMatch)) {
+            $this->assertStringNotContainsString('dzulfikrialifajri', $heroMatch[1]);
+        } else {
+            $this->fail('Dashboard hero headline not found.');
+        }
 
         // Guest bottom nav should NOT render duplicate cart link inside mobile-bottom-nav
         if (preg_match('/<nav class="mobile-bottom-nav[^"]*"[^>]*>(.*?)<\/nav>/s', $html, $matches)) {
@@ -86,7 +115,7 @@ class UiUxConsistencyTest extends TestCase
         $custHtml = $this->actingAs($customer)->get(route('dashboard'))->assertOk()->getContent();
         $this->assertStringContainsString('Ui_customer', $custHtml);
         $this->assertStringContainsString('href="' . route('profile') . '"', $custHtml);
-        $this->assertStringContainsString('m3-grid-2', $custHtml);
+        $this->assertStringContainsString('m3-grid-single-mobile', $custHtml);
         $this->assertStringContainsString('m3-hide-on-mobile-sheet', $custHtml);
         $this->assertStringNotContainsString('class="sidebar-header"', $custHtml);
 
@@ -100,6 +129,46 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('m3-hide-on-mobile-sheet', $adminHtml);
         $this->assertStringContainsString('m3-sheet-modal', $adminHtml);
         $this->assertStringContainsString('m3-sheet-handle', $adminHtml);
+
+        // Admin should NOT see duplicate API Reseller (H2H) inside #sidebarMenuBelanja
+        if (preg_match('/<div id="sidebarMenuBelanja"[^>]*>(.*?)<div id="sidebarMenuManagement"/s', $adminHtml, $belanjaMatch)) {
+            $this->assertStringNotContainsString(route('developer.api.index'), $belanjaMatch[1]);
+        } else {
+            $this->fail('Could not isolate #sidebarMenuBelanja for admin check.');
+        }
+    }
+
+    public function test_catalog_detail_and_checkout_avoid_duplicate_mobile_action_buttons(): void
+    {
+        $customer = $this->makeUser('ui_buyer', 'customer');
+        $product = Product::create([
+            'name' => 'Akun Digital Uji UI',
+            'description' => 'Produk uji duplikasi tombol mobile',
+            'price' => 25000,
+            'is_vpn' => false,
+            'is_vcc' => false,
+            'is_suspended' => false,
+        ]);
+        StockUnit::create([
+            'product_id' => $product->id,
+            'raw_text' => 'test@example.com|secret123',
+            'is_sold' => false,
+        ]);
+
+        $showHtml = $this->actingAs($customer)->get(route('catalog.show', $product->id))->assertOk()->getContent();
+        // Sub-header duplicate cart icon removed; desktop buy wrapper hidden on < lg
+        $this->assertStringNotContainsString('title="Lihat Keranjang"', $showHtml);
+        $this->assertStringContainsString('d-none d-lg-flex flex-column gap-2', $showHtml);
+        $this->assertStringContainsString('id="btnMobileBuyNow"', $showHtml);
+
+        $reviewHtml = $this->actingAs($customer)
+            ->get(route('checkout.review', ['product' => $product->id, 'quantity' => 1]))
+            ->assertOk()
+            ->getContent();
+        // Desktop pay button hidden on < lg (matches d-lg-none mobile bar) and mobile button uses requestSubmit()
+        $this->assertStringContainsString('id="btnConfirmPay"', $reviewHtml);
+        $this->assertStringContainsString('d-none d-lg-flex align-items-center justify-content-center gap-2 btn-buy-now', $reviewHtml);
+        $this->assertStringContainsString('finalForm.requestSubmit()', $reviewHtml);
     }
 
     public function test_targeted_pages_render_without_native_browser_dialogs(): void

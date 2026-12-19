@@ -359,7 +359,7 @@
                                     </div>
                                     <h6 class="fw-bold text-body mb-3">{{ __('Scan Kode QRIS di Bawah Ini:') }}</h6>
 
-                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3 position-relative">
+                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3 position-relative" data-keep-white="true">
                                         <div id="qrcode" class="d-flex justify-content-center"></div>
                                     </div>
 
@@ -403,7 +403,7 @@
                                     </div>
                                     <h6 class="fw-bold text-body mb-3">{{ __('Scan Kode QRIS di Bawah Ini:') }}</h6>
 
-                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3">
+                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3" data-keep-white="true">
                                         <img src="{{ \Illuminate\Support\Facades\Storage::url($qrisImagePath) }}" alt="QRIS" class="img-fluid rounded-3" style="max-width: 260px;">
                                     </div>
 
