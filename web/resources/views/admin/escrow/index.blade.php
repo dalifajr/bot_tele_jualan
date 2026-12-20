@@ -274,7 +274,7 @@
 {{-- Escrow Settings Modal --}}
 <div class="modal fade" id="escrowSettingsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+        <div class="modal-content border-0" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0 p-4">
                 <h6 class="modal-title fw-bold text-body">

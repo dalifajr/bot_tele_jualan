@@ -614,7 +614,7 @@
 @if($order->vpnAccounts && $order->vpnAccounts->count() > 0)
 <div class="modal fade" id="orderVpnQrModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">

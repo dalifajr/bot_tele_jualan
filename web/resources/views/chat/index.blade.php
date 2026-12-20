@@ -204,7 +204,8 @@
     }
 
     .chat-bubble-meta-mine {
-        color: rgba(255, 255, 255, 0.78);
+        color: var(--on-primary, #ffffff);
+        color: color-mix(in srgb, var(--on-primary, #ffffff) 76%, transparent);
         font-size: 0.69rem;
     }
 
@@ -212,8 +213,13 @@
         color: #a7f3d0;
     }
 
+    [data-bs-theme="dark"] .chat-tick-read {
+        color: #0f766e;
+    }
+
     .chat-tick-sent {
-        color: rgba(255, 255, 255, 0.56);
+        color: var(--on-primary, #ffffff);
+        color: color-mix(in srgb, var(--on-primary, #ffffff) 58%, transparent);
     }
 
     .chat-bubble-meta-other {
@@ -291,7 +297,8 @@
 
     .chat-bubble-mine .chat-reply-quote {
         background: rgba(255, 255, 255, 0.15);
-        border-left-color: rgba(255, 255, 255, 0.85);
+        background: color-mix(in srgb, var(--on-primary, #ffffff) 14%, transparent);
+        border-left-color: color-mix(in srgb, var(--on-primary, #ffffff) 82%, transparent);
         color: var(--on-primary, #ffffff);
     }
 

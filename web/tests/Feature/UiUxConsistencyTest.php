@@ -67,6 +67,11 @@ class UiUxConsistencyTest extends TestCase
         $this->assertNotFalse($mobileModalSafeAreaPos);
         $this->assertLessThan($mobileModalSafeAreaPos, $baseModalPos, 'Base desktop modal rules must precede mobile bottom-sheet modal overrides.');
 
+        // Batch 6 CSS Fundamentals: sticky-safe overflow-x: clip & clean font inheritance (no universal *::before font override)
+        $this->assertStringContainsString('overflow-x: clip;', $css);
+        $this->assertDoesNotMatchRegularExpression('/\*\s*,\s*\*::before\s*,\s*\*::after\s*\{\s*font-family:/s', $css);
+        $this->assertDoesNotMatchRegularExpression('/\.main-content\s*\{[^}]*\boverflow:\s*hidden\s*;/s', $css);
+
         // Extended swipe-to-dismiss coverage & global M3 helpers
         $this->assertStringContainsString('.m3-mobile-hub-handle', $js);
         $this->assertStringContainsString('.vcc-drawer-handle', $js);
@@ -180,6 +185,14 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('id="btnConfirmPay"', $reviewHtml);
         $this->assertStringContainsString('d-none d-lg-flex align-items-center justify-content-center gap-2 btn-buy-now', $reviewHtml);
         $this->assertStringContainsString('finalForm.requestSubmit()', $reviewHtml);
+
+        // Chat Dark Mode adaptive contrast & Profile 2FA QR quiet-zone
+        $chatHtml = $this->actingAs($customer)->get(route('chat.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('color-mix(in srgb, var(--on-primary, #ffffff) 76%, transparent)', $chatHtml);
+        $this->assertStringContainsString('[data-bs-theme="dark"] .chat-tick-read', $chatHtml);
+
+        $profileHtml = $this->actingAs($customer)->get(route('profile'))->assertOk()->getContent();
+        $this->assertStringContainsString('color-mix(in srgb, currentColor 12%, transparent)', $profileHtml);
     }
 
     public function test_targeted_pages_render_without_native_browser_dialogs(): void

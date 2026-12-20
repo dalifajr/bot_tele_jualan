@@ -328,7 +328,7 @@
 {{-- Create Coupon Modal --}}
 <div class="modal fade" id="createCouponModal" tabindex="-1" aria-labelledby="createCouponModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+        <div class="modal-content border-0" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
@@ -484,7 +484,7 @@
 @foreach($coupons as $coupon)
 <div class="modal fade" id="editCouponModal-{{ $coupon->id }}" tabindex="-1" aria-labelledby="editCouponModalLabel-{{ $coupon->id }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+        <div class="modal-content border-0" style="border-radius: 20px; overflow: hidden;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 bg-secondary-subtle p-4">
                 <div class="d-flex align-items-center gap-3">

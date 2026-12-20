@@ -308,7 +308,7 @@
                             <p class="small mb-3 opacity-90">
                                 {{ __('Kirim kode OTP konfirmasi keamanan langsung ke Telegram Anda setiap kali mendeteksi aktivitas masuk baru.') }}
                             </p>
-                            <div class="p-2.5 rounded-3 bg-white bg-opacity-25 mb-3">
+                            <div class="p-2.5 rounded-3 mb-3" style="background: color-mix(in srgb, currentColor 12%, transparent);">
                                 <small class="fw-semibold d-block">
                                     {{ __('Status OTP:') }} 
                                     <span class="badge {{ Auth::user()->two_factor_enabled ? 'bg-success text-white' : 'bg-secondary text-white' }} ms-1">
@@ -370,7 +370,7 @@
                                 <div class="p-3.5 rounded-4 border mb-3" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
                                     <div class="row g-3 align-items-center">
                                         <div class="col-md-4 text-center">
-                                            <div class="d-inline-flex p-2.5 rounded-4 bg-white border shadow-sm">
+                                            <div class="d-inline-flex p-2.5 rounded-4 bg-white border shadow-sm" data-keep-white="true">
                                                 <canvas id="totpQrCanvas" data-otpauth="{{ $pendingTotpUri }}" width="180" height="180"></canvas>
                                             </div>
                                             <div class="small text-muted mt-1.5">{{ __('Pindai dengan Authenticator App') }}</div>

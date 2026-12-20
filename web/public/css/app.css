@@ -327,11 +327,22 @@ html:not([data-motion="reduced"]) .m3-theme-icon-spin {
     animation: m3ThemeIconSpin 280ms var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
-/* === UNIVERSAL GOOGLE SANS FAMILY ENFORCEMENT & PROPORTIONAL TYPOGRAPHY === */
-*,
-*::before,
-*::after {
+/* === UNIVERSAL GOOGLE SANS FAMILY INHERITANCE & PROPORTIONAL TYPOGRAPHY === */
+html,
+body,
+button,
+input,
+select,
+textarea {
     font-family: var(--font-google-sans);
+}
+
+code,
+pre,
+kbd,
+samp,
+.font-monospace {
+    font-family: var(--font-mono, "Roboto Mono", ui-monospace, monospace) !important;
 }
 
 html,
@@ -340,7 +351,7 @@ body {
     font-size: 0.875rem; /* 14px — Crisp, readable & well-proportioned */
     line-height: 1.5;    /* 21px */
     letter-spacing: 0.005em;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--surface) !important;
     color: var(--on-surface) !important;
     -webkit-font-smoothing: antialiased;
@@ -1107,7 +1118,7 @@ html:not([data-motion="reduced"]) .m3-segmented-item:active {
     flex: 1;
     min-height: calc(100vh - var(--total-header-height));
     background-color: var(--cm-sys-color-surface);
-    overflow: hidden;
+    overflow-x: clip;
     transition: margin-left 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 

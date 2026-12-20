@@ -257,7 +257,7 @@
 {{-- Add Server Modal --}}
 <div class="modal fade" id="addVpnServerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-server text-primary me-2"></i>{{ __('Tambah Server VPN Baru') }}</h5>
@@ -364,7 +364,7 @@
 @foreach($servers as $server)
 <div class="modal fade" id="editVpnServerModal{{ $server->id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold"><i class="fas fa-pen text-primary me-2"></i>{{ __('Edit Server:') }} {{ $server->name }}</h5>
@@ -466,7 +466,7 @@
 {{-- Deep Diagnostic Modal --}}
 <div class="modal fade" id="vpnDiagnoseModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-content border-0" style="border-radius: 20px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-1">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2">

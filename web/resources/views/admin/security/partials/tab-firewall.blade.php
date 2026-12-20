@@ -244,7 +244,7 @@
 {{-- Modal Tambah Aturan Blokir Baru (M3 Bottom Sheet pada Smartphone) --}}
 <div class="modal fade" id="addFirewallRuleModal" tabindex="-1" aria-labelledby="addFirewallRuleModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow-lg">
+        <div class="modal-content border-0">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0 px-4 pt-3">
                 <h5 class="modal-title fw-bold text-body" id="addFirewallRuleModalLabel">
