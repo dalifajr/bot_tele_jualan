@@ -81,7 +81,7 @@
                 <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
                     <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.85rem;">
                         <thead>
-                            <tr class="table-light">
+                            <tr class="bg-body-tertiary">
                                 <th>{{ __('Nama Tabel') }}</th>
                                 <th>{{ __('Deskripsi Data') }}</th>
                                 <th class="text-end">{{ __('Jumlah Record') }}</th>

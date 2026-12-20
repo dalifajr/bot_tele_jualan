@@ -20,7 +20,7 @@
 
 <div class="row g-2.5 g-md-3 mb-3 mb-md-4">
     <div class="col-6 col-lg-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Omzet Periode') }}</small>
                 <div class="fs-4 fw-bold text-primary mt-1 m3-tabular-nums">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
@@ -28,7 +28,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Pesanan Selesai') }}</small>
                 <div class="fs-4 fw-bold text-body mt-1 m3-tabular-nums">{{ $totalOrdersCount }}</div>
@@ -36,7 +36,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Unit Terjual') }}</small>
                 <div class="fs-4 fw-bold text-body mt-1 m3-tabular-nums">{{ $totalUnitsSold }}</div>
@@ -44,7 +44,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Skor Kualitas Stok') }}</small>
                 <div class="fs-4 fw-bold m3-tabular-nums {{ $overallHealthScore >= 90 ? 'text-success' : ($overallHealthScore >= 75 ? 'text-warning' : 'text-danger') }} mt-1">{{ $overallHealthScore }}%</div>
@@ -55,7 +55,7 @@
 
 <div class="row g-3 g-md-4 mb-3 mb-md-4">
     <div class="col-lg-8">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-4">
                 <h6 class="fw-bold text-body mb-3 fs-6">{{ __('Tren Pendapatan Harian') }}</h6>
                 <div style="height: 240px;"><canvas id="sellerRevenueChart"></canvas></div>
@@ -63,7 +63,7 @@
         </div>
     </div>
     <div class="col-lg-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-4">
                 <h6 class="fw-bold text-body mb-3 fs-6">{{ __('Pola Jam Ramai Belanja') }}</h6>
                 <div style="height: 240px;"><canvas id="sellerPeakHoursChart"></canvas></div>
@@ -72,7 +72,7 @@
     </div>
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+<div class="card border rounded-4 overflow-hidden">
     <div class="card-body p-3 p-md-4">
         <h6 class="fw-bold text-body mb-3 fs-6">{{ __('Performa & Kualitas Per Produk') }}</h6>
         

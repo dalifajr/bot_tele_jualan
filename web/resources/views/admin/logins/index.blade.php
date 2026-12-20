@@ -481,7 +481,7 @@
                 <div class="position-relative">
                     <div id="visitorGeoMap" class="geo-basemap-roadmap" aria-label="{{ __('Peta Sebaran Lokasi Pengunjung & Percobaan Login') }}"></div>
                     @if(empty($geoMapPoints))
-                        <div class="position-absolute top-50 start-50 translate-middle text-center p-4 rounded-4 shadow-sm" style="z-index: 400; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); max-width: 340px;">
+                        <div class="position-absolute top-50 start-50 translate-middle text-center p-4 rounded-4" style="z-index: 400; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); max-width: 340px;">
                             <i class="fas fa-map-marker-alt text-primary fa-2x mb-2 opacity-75"></i>
                             <div class="fw-bold text-body small mb-1">{{ __('Belum Ada Koordinat Publik Tercatat') }}</div>
                             <div class="text-muted" style="font-size: 0.76rem;">{{ __('Kunjungan atau percobaan login dari IP publik akan otomatis dipetakan di sini.') }}</div>

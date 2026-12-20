@@ -24,17 +24,17 @@
     <div class="row g-4">
         @foreach($myProducts as $product)
         <div class="col-12 col-md-6 col-xl-4">
-            <div class="card border-0 shadow-sm overflow-hidden h-100" style="border-radius: 20px;">
-                <div class="bg-primary p-3 text-white d-flex justify-content-between align-items-center">
-                    <div class="text-truncate" style="max-width: 60%;">
-                        <h6 class="fw-bold m-0 text-truncate" title="{{ $product->name }}">{{ $product->name }}</h6>
+            <div class="card border overflow-hidden h-100" style="border-radius: 20px;">
+                <div class="p-3 d-flex justify-content-between align-items-center gap-2 border-bottom" style="background: var(--primary-container); color: var(--on-primary-container); border-color: var(--outline-variant) !important;">
+                    <div class="text-truncate min-w-0 flex-grow-1">
+                        <h6 class="fw-bold m-0 text-truncate" style="color: var(--on-primary-container);" title="{{ $product->name }}">{{ $product->name }}</h6>
                     </div>
-                    <div class="d-flex align-items-center gap-1.5">
+                    <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
                         <span class="badge bg-body text-primary border rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
-                        <button class="btn btn-sm btn-light text-primary rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#editProductModal{{ $product->id }}" title="{{ __('Edit Info Produk') }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
+                        <button class="btn btn-sm btn-tonal text-primary rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#editProductModal{{ $product->id }}" title="{{ __('Edit Info Produk') }}" style="width: 36px; height: 36px;">
                             <i class="fas fa-edit" style="font-size: 0.8rem;"></i>
                         </button>
-                        <button class="btn btn-sm btn-light text-danger rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#deleteProductModal{{ $product->id }}" title="{{ __('Hapus Produk') }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
+                        <button class="btn btn-sm btn-tonal text-danger rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#deleteProductModal{{ $product->id }}" title="{{ __('Hapus Produk') }}" style="width: 36px; height: 36px;">
                             <i class="fas fa-trash-alt" style="font-size: 0.8rem;"></i>
                         </button>
                     </div>
@@ -66,7 +66,7 @@
                                 @foreach($product->workers as $worker)
                                 <div class="d-flex justify-content-between align-items-center bg-body-tertiary p-2 rounded-3 small">
                                     <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 70%;">
-                                        <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center fw-bold" style="width: 24px; height: 24px; font-size: 0.7rem; flex-shrink: 0;">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 24px; height: 24px; font-size: 0.7rem; flex-shrink: 0; background: var(--secondary-container); color: var(--on-secondary-container);">
                                             {{ strtoupper(substr($worker->full_name ?? $worker->username ?? 'W', 0, 1)) }}
                                         </div>
                                         <span class="fw-bold text-truncate">{{ $worker->full_name ?? $worker->username }}</span>
@@ -108,10 +108,10 @@
     <div class="row g-4">
         @foreach($workedProducts as $product)
         <div class="col-12 col-md-6 col-xl-4">
-            <div class="card border-0 shadow-sm overflow-hidden h-100" style="border-radius: 20px; background: rgba(248,249,250,0.8);">
-                <div class="bg-info p-3 text-white d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold m-0 text-truncate" style="max-width: 70%;">{{ $product->name }}</h6>
-                    <span class="badge bg-body text-info border rounded-pill fw-bold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+            <div class="card border overflow-hidden h-100" style="border-radius: 20px;">
+                <div class="p-3 d-flex justify-content-between align-items-center gap-2 border-bottom" style="background: var(--secondary-container); color: var(--on-secondary-container); border-color: var(--outline-variant) !important;">
+                    <h6 class="fw-bold m-0 text-truncate min-w-0 flex-grow-1" style="color: var(--on-secondary-container);">{{ $product->name }}</h6>
+                    <span class="badge bg-body text-primary border rounded-pill fw-bold flex-shrink-0">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
                 </div>
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div class="mb-3">
@@ -304,7 +304,7 @@
                         <label class="form-label text-muted small fw-bold"><i class="fas fa-image me-1 text-primary"></i>{{ __('Gambar Produk (Opsional)') }}</label>
                         @if($product->image)
                             <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-body-tertiary rounded-3 border">
-                                <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
+                                <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
                                 <div class="small">
                                     <span class="d-block fw-semibold text-body">{{ __('Gambar saat ini') }}</span>
                                     <span class="text-muted" style="font-size: 0.72rem;">{{ __('Pilih file baru di bawah jika ingin mengganti') }}</span>

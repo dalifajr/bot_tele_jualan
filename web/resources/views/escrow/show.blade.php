@@ -133,6 +133,21 @@
         color: var(--on-primary, #ffffff) !important;
         text-decoration: underline;
     }
+    .chat-bubble-me .escrow-me-name {
+        color: var(--on-primary, #ffffff) !important;
+    }
+    .chat-bubble-me .escrow-me-meta {
+        color: color-mix(in srgb, var(--on-primary, #ffffff) 78%, transparent) !important;
+    }
+    .chat-bubble-me .escrow-me-pill {
+        background: color-mix(in srgb, var(--on-primary, #ffffff) 18%, transparent) !important;
+        color: var(--on-primary, #ffffff) !important;
+        border: 1px solid color-mix(in srgb, var(--on-primary, #ffffff) 22%, transparent);
+    }
+    .escrow-avatar-me {
+        background: var(--primary, #0d6efd);
+        color: var(--on-primary, #ffffff);
+    }
     .chat-bubble-other {
         background: var(--surface-container-low, #f8fafc);
         color: var(--on-surface, #1e293b);
@@ -249,7 +264,7 @@
                     $isCurrent = $currentRank === $stepNum && $transaction->status !== 'completed';
                 @endphp
                 <div class="text-center flex-fill position-relative" style="z-index: 2;">
-                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold mb-2 {{ $isPassed ? 'bg-success text-white' : ($isCurrent ? 'bg-primary text-white ring-2' : 'bg-body-tertiary text-muted border') }}" style="width: 38px; height: 38px;">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold mb-2 {{ $isPassed ? 'bg-success text-white' : ($isCurrent ? 'escrow-avatar-me ring-2' : 'bg-body-tertiary text-muted border') }}" style="width: 38px; height: 38px;">
                         @if($isPassed)
                             <i class="fas fa-check"></i>
                         @else
@@ -725,7 +740,7 @@
 <div class="offcanvas offcanvas-end border-start" tabindex="-1" id="escrowChatDrawer" aria-labelledby="escrowChatDrawerLabel" style="width: 440px; max-width: 100vw; border-color: var(--outline-variant) !important;">
     <div class="offcanvas-header border-bottom bg-body-tertiary py-2.5 px-3">
         <div class="d-flex align-items-center gap-2">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+            <div class="rounded-circle escrow-avatar-me d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
                 <i class="fas fa-comments fs-6"></i>
             </div>
             <div>
@@ -769,7 +784,7 @@
                 @endphp
 
                 <div class="chat-bubble-wrapper {{ $isMyMsg ? 'is-me' : '' }}" data-msg-id="{{ $msg->id }}">
-                    <div class="chat-avatar {{ $isAdminMsg ? 'bg-warning text-dark' : ($isMyMsg ? 'bg-primary text-white' : 'bg-secondary-subtle text-secondary') }}" title="{{ $msg->sender_name }} ({{ strtoupper($msg->sender_role) }})">
+                    <div class="chat-avatar {{ $isAdminMsg ? 'bg-warning text-dark' : ($isMyMsg ? 'escrow-avatar-me' : 'bg-secondary-subtle text-secondary') }}" title="{{ $msg->sender_name }} ({{ strtoupper($msg->sender_role) }})">
                         @if($isAdminMsg)
                             <i class="fas fa-shield-halved"></i>
                         @else
@@ -779,10 +794,10 @@
 
                     <div class="chat-bubble {{ $isMyMsg ? 'chat-bubble-me' : ($isAdminMsg ? 'chat-bubble-admin' : 'chat-bubble-other') }}">
                         <div class="d-flex align-items-center justify-content-between gap-2 mb-1" style="font-size: 0.7rem;">
-                            <strong class="{{ $isMyMsg ? 'text-white' : ($isAdminMsg ? 'text-warning-emphasis' : 'text-primary') }}">
+                            <strong class="{{ $isMyMsg ? 'escrow-me-name' : ($isAdminMsg ? 'text-warning-emphasis' : 'text-primary') }}">
                                 {{ $msg->sender_name }}
                             </strong>
-                            <span class="badge {{ $isMyMsg ? 'bg-white bg-opacity-25 text-white' : ($isAdminMsg ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border') }}" style="font-size: 0.6rem;">
+                            <span class="badge {{ $isMyMsg ? 'escrow-me-pill' : ($isAdminMsg ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border') }}" style="font-size: 0.6rem;">
                                 {{ strtoupper($msg->sender_role) }}
                             </span>
                         </div>
@@ -796,7 +811,7 @@
                                         <img src="{{ $attachmentUrl }}" alt="Attachment" class="chat-attachment-img border">
                                     </a>
                                 @else
-                                    <a href="{{ $attachmentUrl }}" target="_blank" class="small {{ $isMyMsg ? 'text-white' : 'text-primary' }} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded {{ $isMyMsg ? 'bg-white bg-opacity-25' : 'bg-body-tertiary border' }}">
+                                    <a href="{{ $attachmentUrl }}" target="_blank" class="small {{ $isMyMsg ? 'escrow-me-pill text-decoration-none' : 'text-primary bg-body-tertiary border text-decoration-none' }} d-inline-flex align-items-center gap-1.5 p-1.5 rounded">
                                         <i class="fas fa-file-arrow-down"></i>
                                         <span>{{ __('Unduh Lampiran File') }}</span>
                                     </a>
@@ -804,7 +819,7 @@
                             </div>
                         @endif
 
-                        <div class="text-end {{ $isMyMsg ? 'text-white-50' : 'text-muted' }} mt-1" style="font-size: 0.65rem;">
+                        <div class="text-end {{ $isMyMsg ? 'escrow-me-meta' : 'text-muted' }} mt-1" style="font-size: 0.65rem;">
                             {{ $msg->created_at->format('H:i') }}
                         </div>
                     </div>
@@ -1022,12 +1037,12 @@
         const safeSenderRole = escapeHtml((msg.sender_role || '').toUpperCase());
         const safeMessage = escapeHtml(msg.message || '');
         const safeTime = escapeHtml(msg.time || '');
-        const avatarBg = msg.is_admin ? 'bg-warning text-dark' : (msg.is_mine ? 'bg-primary text-white' : 'bg-secondary-subtle text-secondary');
+        const avatarBg = msg.is_admin ? 'bg-warning text-dark' : (msg.is_mine ? 'escrow-avatar-me' : 'bg-secondary-subtle text-secondary');
         const avatarIcon = msg.is_admin ? '<i class="fas fa-shield-halved"></i>' : escapeHtml(msg.sender_name ? String(msg.sender_name).charAt(0).toUpperCase() : '?');
         const bubbleClass = msg.is_mine ? 'chat-bubble-me' : (msg.is_admin ? 'chat-bubble-admin' : 'chat-bubble-other');
-        const nameClass = msg.is_mine ? 'text-white' : (msg.is_admin ? 'text-warning-emphasis' : 'text-primary');
-        const badgeClass = msg.is_mine ? 'bg-white bg-opacity-25 text-white' : (msg.is_admin ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border');
-        const timeClass = msg.is_mine ? 'text-white-50' : 'text-muted';
+        const nameClass = msg.is_mine ? 'escrow-me-name' : (msg.is_admin ? 'text-warning-emphasis' : 'text-primary');
+        const badgeClass = msg.is_mine ? 'escrow-me-pill' : (msg.is_admin ? 'bg-warning-subtle text-body' : 'bg-body-tertiary text-secondary border');
+        const timeClass = msg.is_mine ? 'escrow-me-meta' : 'text-muted';
 
         let attachmentHtml = '';
         const safeAttachmentUrl = sanitizeAttachmentUrl(msg.attachment_url);
@@ -1035,7 +1050,7 @@
             if (msg.is_image) {
                 attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="d-inline-block"><img src="${safeAttachmentUrl}" alt="Attachment" class="chat-attachment-img border"></a></div>`;
             } else {
-                const linkClass = msg.is_mine ? 'text-white bg-white bg-opacity-25' : 'text-primary bg-body-tertiary border';
+                const linkClass = msg.is_mine ? 'escrow-me-pill' : 'text-primary bg-body-tertiary border';
                 attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="small ${linkClass} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded"><i class="fas fa-file-arrow-down"></i><span>{{ __('Unduh Lampiran File') }}</span></a></div>`;
             }
         }

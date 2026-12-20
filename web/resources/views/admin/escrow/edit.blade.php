@@ -23,7 +23,7 @@
             @method('PUT')
 
             {{-- Card 1: Status Override & Catatan Admin --}}
-            <div class="card border-0 shadow-sm mb-3 border-start border-warning border-4" style="border-radius: 16px;">
+            <div class="card border mb-3 border-start border-warning border-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-2 text-warning d-flex align-items-center gap-2">
                         <i class="fas fa-sliders"></i> {{ __('Override Status & Catatan Admin') }}
@@ -56,7 +56,7 @@
             </div>
 
             {{-- Card 2: Informasi Pihak Bertransaksi --}}
-            <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+            <div class="card border mb-3" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-users"></i> {{ __('Data Pihak Pembeli & Penjual') }}
@@ -90,7 +90,7 @@
             </div>
 
             {{-- Card 3: Spesifikasi Produk & Durasi Inspeksi --}}
-            <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+            <div class="card border mb-3" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-box-open"></i> {{ __('Spesifikasi Produk') }}
@@ -111,7 +111,7 @@
                             <label class="form-label small fw-bold text-muted">{{ __('Batas Waktu Pemeriksaan Akun (Jam)') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <input type="number" name="inspection_hours" class="form-control rounded-start-3" value="{{ old('inspection_hours', $transaction->inspection_hours) }}" min="1" max="168" required>
-                                <span class="input-group-text bg-light text-muted">{{ __('Jam') }}</span>
+                                <span class="input-group-text bg-body-tertiary text-muted">{{ __('Jam') }}</span>
                             </div>
                         </div>
                     </div>
@@ -119,7 +119,7 @@
             </div>
 
             {{-- Card 4: Nilai Transaksi & Rekening Pencairan Penjual --}}
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+            <div class="card border mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-money-bill-wave"></i> {{ __('Nilai Transaksi & Rekening Pencairan') }}
@@ -129,7 +129,7 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-muted">{{ __('Nilai Barang (Rp)') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <span class="input-group-text bg-light fw-bold text-muted">Rp</span>
+                                <span class="input-group-text bg-body-tertiary fw-bold text-muted">Rp</span>
                                 <input type="number" name="amount" id="amountInput" class="form-control form-control-lg fw-bold rounded-end-3" value="{{ old('amount', (int)$transaction->amount) }}" min="10000" step="1000" required oninput="calculateEscrowFee()">
                             </div>
                         </div>
@@ -144,7 +144,7 @@
                     </div>
 
                     {{-- Live Fee Breakdown Box --}}
-                    <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="small text-muted">{{ __('Nilai Pokok:') }}</span>
                             <span class="fw-semibold text-body" id="displayAmount">Rp {{ number_format($transaction->amount, 0, ',', '.') }}</span>
@@ -188,7 +188,7 @@
                 </button>
                 <div class="d-flex gap-2">
                     <a href="{{ route('admin.escrow.show', $transaction->transaction_code) }}" class="btn btn-light rounded-pill px-4">{{ __('Batal') }}</a>
-                    <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold shadow-sm">
+                    <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold">
                         <i class="fas fa-save me-1.5"></i> {{ __('Simpan Perubahan') }}
                     </button>
                 </div>

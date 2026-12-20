@@ -19,7 +19,7 @@
 <div class="row g-4">
     <div class="col-lg-8">
         {{-- Ordered Items Review --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-4 d-none d-md-block"><i class="fas fa-receipt text-primary me-2"></i>{{ __('Review Pembelian') }}</h5>
                 
@@ -117,7 +117,7 @@
         </div>
 
         {{-- Coupon/Promo Code Card --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-2"><i class="fas fa-ticket-alt text-primary me-2"></i>{{ __('Gunakan Kode Promo / Kupon') }}</h5>
                 <p class="text-muted small mb-3">{{ __('Masukkan kode kupon diskon Anda untuk mendapatkan potongan harga spesial.') }}</p>
@@ -163,7 +163,7 @@
 
     <div class="col-lg-4">
         {{-- Price Summary and Checkout Form --}}
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card border" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-4">{{ __('Total Pembayaran') }}</h5>
                 
@@ -273,7 +273,7 @@
             <span class="text-muted d-block" style="font-size: 0.68rem; line-height: 1;">{{ __('Total Bayar') }}</span>
             <span class="fw-bold text-{{ $total == 0 ? 'success' : 'primary' }}" style="font-size: 1.15rem;">Rp {{ number_format($total, 0, ',', '.') }}</span>
         </div>
-        <button type="button" class="btn btn-{{ $total == 0 ? 'success' : 'primary' }} rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" onclick="document.getElementById('formProcessCheckout').requestSubmit()" style="font-size: 0.85rem;">
+        <button type="button" class="btn btn-{{ $total == 0 ? 'success' : 'primary' }} rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2" onclick="document.getElementById('formProcessCheckout').requestSubmit()" style="font-size: 0.85rem;">
             <i class="fas {{ $total == 0 ? 'fa-gift' : 'fa-check-double' }}"></i> {{ $total == 0 ? __('Klaim Gratis') : __('Buat Pesanan') }}
         </button>
     </div>

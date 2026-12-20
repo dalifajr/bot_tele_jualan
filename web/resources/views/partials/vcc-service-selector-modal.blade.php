@@ -8,7 +8,7 @@
 
         {{-- Dialog Header --}}
         <div class="vcc-dialog-header text-center mb-3">
-            <div class="vcc-icon-circle mx-auto mb-2 d-flex align-items-center justify-content-center shadow-sm">
+            <div class="vcc-icon-circle mx-auto mb-2 d-flex align-items-center justify-content-center border">
                 <i class="fas fa-credit-card text-primary" style="font-size: 1.4rem;"></i>
             </div>
             <h5 class="fw-bold text-body mb-1" id="vccModalTitle">{{ __('Pilih Layanan VCC') }}</h5>
@@ -63,7 +63,7 @@
             <button type="button" class="btn btn-tonal rounded-pill py-2.5 px-3 fw-bold flex-grow-1" id="btnVccCancel">
                 {{ __('Batal') }}
             </button>
-            <button type="button" class="btn btn-primary rounded-pill py-2.5 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 shadow-sm" id="btnVccProceed" disabled>
+            <button type="button" class="btn btn-primary rounded-pill py-2.5 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5" id="btnVccProceed" disabled>
                 <i class="fas fa-bolt"></i>
                 <span id="btnVccProceedText">{{ __('Lanjut Checkout') }}</span>
             </button>

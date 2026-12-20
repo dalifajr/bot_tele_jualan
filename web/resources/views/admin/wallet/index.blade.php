@@ -103,7 +103,7 @@
 {{-- 4 KPI Metric Cards --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Menunggu QRIS') }}</small>
                 <div class="fs-3 fw-bold text-warning mt-1 m3-tabular-nums">{{ $pendingCount }}</div>
@@ -111,7 +111,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Kedaluwarsa') }}</small>
                 <div class="fs-3 fw-bold text-danger mt-1 m3-tabular-nums">{{ $expiredCount }}</div>
@@ -119,7 +119,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Total Saldo Pelanggan') }}</small>
                 <div class="fs-4 fw-bold text-primary mt-1 m3-tabular-nums">Rp {{ number_format($totalCustomerBalance, 0, ',', '.') }}</div>
@@ -127,7 +127,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3.5">
                 <small class="text-secondary fw-semibold">{{ __('Total Top-Up Terkonfirmasi') }}</small>
                 <div class="fs-4 fw-bold text-success mt-1 m3-tabular-nums">Rp {{ number_format($totalPaidTopup, 0, ',', '.') }}</div>
@@ -150,7 +150,7 @@
                     <i class="fas fa-coins"></i>
                     <span>{{ __('Permintaan Top-Up') }}</span>
                     @if($pendingCount > 0)
-                        <span class="badge rounded-pill {{ $tab === 'topups' ? 'bg-white text-primary' : 'bg-warning text-dark' }}">{{ $pendingCount }}</span>
+                        <span class="badge rounded-pill {{ $tab === 'topups' ? 'bg-body text-primary border' : 'bg-warning text-dark' }}">{{ $pendingCount }}</span>
                     @endif
                 </button>
             </li>
@@ -159,7 +159,7 @@
                     <i class="fas fa-shield-halved"></i>
                     <span>{{ __('Aturan Saldo Global') }}</span>
                     @if(!empty($spendSummary['restricted']))
-                        <span class="badge rounded-pill {{ $tab === 'global_rules' ? 'bg-white text-primary' : 'bg-warning-subtle text-warning' }}">{{ __('Aktif') }}</span>
+                        <span class="badge rounded-pill {{ $tab === 'global_rules' ? 'bg-body text-primary border' : 'bg-warning-subtle text-warning' }}">{{ __('Aktif') }}</span>
                     @endif
                 </button>
             </li>
@@ -167,7 +167,7 @@
                 <button class="nav-link {{ $tab === 'user_rules' ? 'active' : '' }}" id="tab-user-rules-btn" data-bs-toggle="tab" data-bs-target="#pane-user-rules" type="button" role="tab" aria-selected="{{ $tab === 'user_rules' ? 'true' : 'false' }}">
                     <i class="fas fa-user-lock"></i>
                     <span>{{ __('Aturan Per-User') }}</span>
-                    <span class="badge rounded-pill {{ $tab === 'user_rules' ? 'bg-white text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $usersWithCustomRules->count() }}</span>
+                    <span class="badge rounded-pill {{ $tab === 'user_rules' ? 'bg-body text-primary border' : 'bg-secondary-subtle text-secondary' }}">{{ $usersWithCustomRules->count() }}</span>
                 </button>
             </li>
         </ul>
@@ -186,7 +186,7 @@
     {{-- TAB 1: DAFTAR PERMINTAAN TOP-UP & RIWAYAT INJEKSI (FULL-WIDTH) --}}
     {{-- ============================================================== --}}
     <div class="tab-pane fade {{ $tab === 'topups' ? 'show active' : '' }}" id="pane-topups" role="tabpanel" data-m3-island="admin-wallet-topups">
-        <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card border rounded-4 mb-4">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h5 class="fw-bold mb-0 text-body"><i class="fas fa-coins text-primary me-1.5"></i>{{ __('Daftar Permintaan Top-Up Saldo') }}</h5>
@@ -373,7 +373,7 @@
         </div>
 
         {{-- Riwayat Injeksi & Penyesuaian Saldo Admin --}}
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card border rounded-4">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold mb-0 text-body">
@@ -475,7 +475,7 @@
     {{-- TAB 2: ATURAN PENGGUNAAN SALDO GLOBAL (SPACIOUS 2-COLUMN)      --}}
     {{-- ============================================================== --}}
     <div class="tab-pane fade {{ $tab === 'global_rules' ? 'show active' : '' }}" id="pane-global-rules" role="tabpanel">
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card border rounded-4">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
@@ -597,7 +597,7 @@
     {{-- TAB 3: ATURAN PENGGUNAAN SALDO PER-USER (OVERRIDE PER AKUN)    --}}
     {{-- ============================================================== --}}
     <div class="tab-pane fade {{ $tab === 'user_rules' ? 'show active' : '' }}" id="pane-user-rules" role="tabpanel">
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card border rounded-4">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>

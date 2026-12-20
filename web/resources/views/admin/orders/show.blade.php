@@ -7,7 +7,7 @@
 {{-- Header --}}
 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-3">
     <div class="d-flex align-items-center gap-2 min-w-0">
-        <a href="{{ route('admin.orders.index') }}" class="btn btn-light rounded-circle shadow-sm border d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Daftar Pesanan') }}">
+        <a href="{{ route('admin.orders.index') }}" class="btn btn-tonal rounded-circle border d-inline-flex align-items-center justify-content-center flex-shrink-0 p-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Daftar Pesanan') }}">
             <i class="fas fa-arrow-left text-body"></i>
         </a>
         <div class="min-w-0">
@@ -19,7 +19,7 @@
         <span class="badge bg-{{ $order->status_color }}-subtle text-{{ $order->status_color }} rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.8rem;">
             {{ $order->status_label }}
         </span>
-        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="modal" data-bs-target="#editOrderStatusModal" style="font-size: 0.8rem;">
+        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#editOrderStatusModal" style="font-size: 0.8rem;">
             <i class="fas fa-edit"></i>
             <span>{{ __('Ubah Status') }}</span>
         </button>
@@ -31,7 +31,7 @@
     <div class="col-lg-8">
         {{-- Pending Payment Approval Banner --}}
         @if($order->status === 'pending_payment')
-        <div class="card border-0 shadow-sm mb-3 bg-primary-subtle border-start border-primary border-4" style="border-radius: 16px;">
+        <div class="card border mb-3 bg-primary-subtle border-start border-primary border-4" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <h6 class="fw-bold text-primary mb-1"><i class="fas fa-clock me-1"></i>{{ __('Menunggu Verifikasi Pembayaran') }}</h6>
@@ -56,7 +56,7 @@
         @endif
 
         {{-- Order Items Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-shopping-bag text-primary me-2"></i>{{ __('Item Pesanan') }}
@@ -65,9 +65,9 @@
             <div class="card-body p-3 p-md-4">
                 <div class="list-group list-group-flush border rounded-3 overflow-hidden mt-1">
                     @foreach($order->items as $item)
-                    <div class="list-group-item p-2.5 p-md-3 bg-light d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2.5 border-bottom">
+                    <div class="list-group-item p-2.5 p-md-3 m3-tonal-item border-0 rounded-0 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2.5 border-bottom">
                         <div class="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1">
-                            <div class="rounded-3 bg-white border p-1.5 d-flex align-items-center justify-content-center text-primary flex-shrink-0" style="width: 50px; height: 50px;">
+                            <div class="rounded-3 bg-body border p-1.5 d-flex align-items-center justify-content-center text-primary flex-shrink-0" style="width: 50px; height: 50px;">
                                 @if($item->product && $item->product->image_url)
                                     <img src="{{ $item->product->image_url }}" alt="{{ $item->product->name }}" class="img-fluid rounded-2" style="max-height: 42px; object-fit: contain;">
                                 @else
@@ -155,7 +155,7 @@
 
         {{-- Sent Stock / Credentials & Admin Stock Replacement Section --}}
         @if($order->stockUnits && $order->stockUnits->count() > 0)
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <h6 class="fw-bold text-body mb-0">
@@ -179,7 +179,7 @@
                             <span class="badge bg-primary-subtle text-primary mb-2 fw-bold" style="font-size: 0.85rem;">{{ $productName }}</span>
                             <div class="d-flex flex-column gap-2">
                                 @foreach($units as $unit)
-                                <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3 {{ $unit->is_replaced ? 'border-info bg-info-subtle bg-opacity-25' : 'bg-light' }}">
+                                <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3 {{ $unit->is_replaced ? 'border-info bg-info-subtle bg-opacity-25' : 'bg-body-tertiary' }}">
                                     <div class="flex-grow-1 min-w-0">
                                         @if($unit->is_replaced)
                                         <div class="d-flex flex-wrap align-items-center gap-1.5 mb-1.5">
@@ -241,7 +241,7 @@
 
         {{-- Provisioned VPN Accounts Card (Admin View with Preset SNI & QR Code Modal) --}}
         @if($order->vpnAccounts && $order->vpnAccounts->count() > 0)
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <h6 class="fw-bold text-body mb-0">
@@ -309,10 +309,10 @@
                                 <div class="d-flex flex-column gap-1.5 mb-2.5">
                                     @foreach($vpnLinks as $linkType => $linkVal)
                                         @if($linkVal)
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light">
+                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-body-tertiary">
                                             <span class="badge bg-primary-subtle text-primary text-uppercase">{{ $linkType }}</span>
                                             <input type="text" class="form-control form-control-sm font-monospace border-0 bg-transparent p-0" value="{{ $linkVal }}" readonly>
-                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($linkVal)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';">
+                                            <button type="button" class="btn btn-sm btn-tonal border rounded-pill px-2.5 flex-shrink-0" onclick="navigator.clipboard?.writeText(@js($linkVal)); this.innerHTML='<i class=\'fas fa-check text-success\'></i>';">
                                                 <i class="fas fa-copy"></i>
                                             </button>
                                         </div>
@@ -322,7 +322,7 @@
                             @endif
 
                             <span class="text-muted small d-block mb-1.5">{{ __('Konfigurasi Output / Link:') }}</span>
-                            <div class="p-3 rounded-3 border bg-light text-break font-monospace" style="max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-size: 0.82rem;">{{ $vpn->config_link ?: __('Tidak ada konfigurasi ditemukan.') }}</div>
+                            <div class="p-3 rounded-3 border bg-body-tertiary text-break font-monospace" style="max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-size: 0.82rem;">{{ $vpn->config_link ?: __('Tidak ada konfigurasi ditemukan.') }}</div>
                         </div>
                     </div>
                 @endforeach
@@ -337,7 +337,7 @@
                 : ($order->complaintCase ? collect([$order->complaintCase]) : collect());
         @endphp
         @foreach($adminOrderComplaints as $ordCmp)
-        <div class="card border-0 shadow-sm mb-3 border-start border-danger border-4" style="border-radius: 16px;">
+        <div class="card border mb-3 border-start border-danger border-4" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold text-danger mb-0">
@@ -369,7 +369,7 @@
     {{-- Side Column (Right) --}}
     <div class="col-lg-4">
         {{-- Customer Info Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-user text-primary me-2"></i>{{ __('Informasi Pelanggan') }}
@@ -390,7 +390,7 @@
                     </div>
                 </div>
 
-                <div class="p-3 bg-light rounded-3 small">
+                <div class="p-3 bg-body-tertiary rounded-3 small">
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">{{ __('Telegram ID:') }}</span>
                         <code>{{ $order->customer->telegram_id ?? '-' }}</code>
@@ -419,7 +419,7 @@
             $involvedSellers = $order->getDistinctSellers();
         @endphp
         @if($involvedSellers->isNotEmpty())
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-store text-success me-2"></i>{{ __('Penjual / Seller') }}
@@ -444,7 +444,7 @@
                             <small class="text-muted text-truncate d-block">{{ $seller->username ? '@'.$seller->username : '-' }}</small>
                         </div>
                     </div>
-                    <div class="p-2.5 bg-light rounded-3 small">
+                    <div class="p-2.5 bg-body-tertiary rounded-3 small">
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">{{ __('Telegram ID:') }}</span>
                             <code>{{ $seller->telegram_id ?? '-' }}</code>
@@ -460,7 +460,7 @@
         @endif
 
         {{-- Transaction Log & Timeline Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-history text-secondary me-2"></i>{{ __('Log Sistem') }}
@@ -576,7 +576,7 @@
 {{-- Edit Status Modal (Rendered at Root Body outside container) --}}
 <div class="modal fade" id="editOrderStatusModal" tabindex="-1" aria-labelledby="editOrderStatusModalLabel" aria-hidden="true" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0">
                 <h5 class="fw-bold" id="editOrderStatusModalLabel">{{ __('Ubah Status Pesanan') }}</h5>
@@ -625,7 +625,7 @@
             </div>
             <div class="modal-body pt-2">
                 <div id="orderVpnQrCanvasWrap" class="text-center mb-3 d-none">
-                    <canvas id="orderVpnQrCanvas" width="220" height="220" class="rounded-4 border p-2 bg-white"></canvas>
+                    <canvas id="orderVpnQrCanvas" width="220" height="220" class="rounded-4 border p-2 bg-white" data-keep-white="true"></canvas>
                 </div>
                 <div id="orderVpnQrSniWrap" class="mb-3 d-none">
                     <label class="form-label small fw-bold text-muted mb-1"><i class="fas fa-sliders text-primary me-1"></i>{{ __('Preset Mode SNI / Payload') }}</label>

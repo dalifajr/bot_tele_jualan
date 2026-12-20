@@ -17,7 +17,7 @@
         </div>
     </div>
     <div class="col-12 col-md-4 text-md-end">
-        <a href="{{ route('escrow.create') }}" class="btn btn-primary rounded-pill px-4 shadow-sm fw-semibold w-100 w-md-auto d-inline-flex align-items-center justify-content-center gap-2" style="min-height: 44px;">
+        <a href="{{ route('escrow.create') }}" class="btn btn-primary rounded-pill px-4 fw-semibold w-100 w-md-auto d-inline-flex align-items-center justify-content-center gap-2" style="min-height: 44px;">
             <i class="fas fa-plus"></i>
             <span>{{ __('Buat Transaksi Baru') }}</span>
         </a>
@@ -25,7 +25,7 @@
 </div>
 
 {{-- Status Filter Tabs (Scrollable Segmented Pill) --}}
-<div class="card border-0 shadow-sm mb-3 mb-md-4" style="border-radius: var(--radius-lg, 20px);">
+<div class="card border mb-3 mb-md-4" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-2">
         <ul class="nav nav-pills gap-1 flex-nowrap overflow-x-auto pb-1" style="scrollbar-width: thin;">
             <li class="nav-item">
@@ -68,7 +68,7 @@
 </div>
 
 {{-- Transactions List --}}
-<div class="card border-0 shadow-sm overflow-hidden" data-m3-island="customer-escrow-table" style="border-radius: var(--radius-lg, 20px);">
+<div class="card border overflow-hidden" data-m3-island="customer-escrow-table" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-0">
         @if($transactions->isEmpty())
             <div class="text-center py-5 px-3">

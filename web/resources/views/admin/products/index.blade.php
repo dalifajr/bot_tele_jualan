@@ -10,20 +10,20 @@
         <p class="text-secondary small mb-0" style="font-size: 0.92rem;">{{ __('Kelola katalog produk digital, filter seller, serta kelola hak akses kepemilikan.') }}</p>
     </div>
     <div>
-        <button class="btn btn-primary rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">
+        <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addProductModal">
             <i class="fas fa-plus me-2"></i>{{ __('Tambah Produk') }}
         </button>
     </div>
 </div>
 
 @if(session('info'))
-<div class="alert alert-info shadow-sm rounded-4 mb-4">
+<div class="alert alert-info border rounded-4 mb-4">
     <i class="fas fa-info-circle me-2"></i>{{ session('info') }}
 </div>
 @endif
 
 @if ($errors->any())
-<div class="alert alert-danger shadow-sm rounded-4 mb-4">
+<div class="alert alert-danger border rounded-4 mb-4">
     <div class="fw-bold mb-1"><i class="fas fa-exclamation-circle me-2"></i>{{ __('Terdapat kesalahan pada input Anda:') }}</div>
     <ul class="mb-0 small">
         @foreach ($errors->all() as $error)
@@ -35,7 +35,7 @@
 
 {{-- Filter & Search Card --}}
 @php $filterOpen = request()->hasAny(['search', 'seller_id']); @endphp
-<div class="card border-0 shadow-sm rounded-4 mb-4">
+<div class="card border rounded-4 mb-4">
     <div class="card-header bg-transparent border-0 p-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="{{ $filterOpen ? 'true' : 'false' }}" aria-controls="filterCollapse" role="button" style="cursor: pointer;">
         <div class="d-flex justify-content-between align-items-center">
             <span class="fw-bold text-primary small"><i class="fas fa-search me-2"></i>{{ __('Cari & Filter Produk') }}</span>
@@ -84,14 +84,14 @@
 <div class="row g-3 mb-4">
     @foreach($products as $product)
     <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-        <div class="card border-0 shadow-sm overflow-hidden h-100" style="border-radius: 14px;">
-            <div class="px-3 py-2 text-white d-flex justify-content-between align-items-center" style="background: var(--primary); color: var(--on-primary);">
-                <div class="text-truncate me-2" style="max-width: 65%;">
-                    <span class="fw-bold text-white text-truncate d-block small" title="{{ $product->name }}">
+        <div class="card border overflow-hidden h-100" style="border-radius: 16px;">
+            <div class="px-3 py-2.5 d-flex justify-content-between align-items-center gap-2 border-bottom" style="background: var(--primary-container); color: var(--on-primary-container); border-color: var(--outline-variant) !important;">
+                <div class="text-truncate min-w-0 flex-grow-1">
+                    <span class="fw-bold text-truncate d-block small" style="color: var(--on-primary-container);" title="{{ $product->name }}">
                         #{{ $product->id }} {{ $product->name }}
                     </span>
                 </div>
-                <div>
+                <div class="flex-shrink-0">
                     <span class="badge bg-body text-primary border rounded-pill fw-bold" style="font-size: 0.75rem;">
                         {{ $product->formatted_price }}
                     </span>
@@ -144,30 +144,30 @@
                     </div>
                 </div>
 
-                <div class="border-top pt-2 mt-1 d-flex justify-content-end align-items-center gap-1">
-                    <button class="btn btn-sm btn-light text-danger rounded-circle" data-bs-toggle="modal" data-bs-target="#exportPdfModal{{ $product->id }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Laporan PDF') }}">
+                <div class="border-top pt-2 mt-1 d-flex flex-wrap justify-content-end align-items-center gap-1">
+                    <button class="btn btn-sm btn-tonal text-danger rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#exportPdfModal{{ $product->id }}" style="width: 36px; height: 36px;" title="{{ __('Laporan PDF') }}">
                         <i class="fas fa-file-pdf" style="font-size: 0.8rem;"></i>
                     </button>
 
-                    <button class="btn btn-sm btn-light text-primary rounded-circle" data-bs-toggle="modal" data-bs-target="#editProductModal{{ $product->id }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Edit Produk') }}">
+                    <button class="btn btn-sm btn-tonal text-primary rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#editProductModal{{ $product->id }}" style="width: 36px; height: 36px;" title="{{ __('Edit Produk') }}">
                         <i class="fas fa-edit" style="font-size: 0.8rem;"></i>
                     </button>
 
                     @if($product->creator_id !== null)
-                    <button class="btn btn-sm btn-light text-warning rounded-circle" data-bs-toggle="modal" data-bs-target="#takeoverProductModal{{ $product->id }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Ambil Alih ke Admin') }}">
+                    <button class="btn btn-sm btn-tonal text-warning-emphasis rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#takeoverProductModal{{ $product->id }}" style="width: 36px; height: 36px;" title="{{ __('Ambil Alih ke Admin') }}">
                         <i class="fas fa-user-shield" style="font-size: 0.8rem;"></i>
                     </button>
                     @else
-                    <button class="btn btn-sm btn-light text-muted rounded-circle opacity-50" disabled style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Sudah Dikelola Admin Utama') }}">
+                    <button class="btn btn-sm btn-tonal text-muted rounded-circle opacity-50 p-0" disabled style="width: 36px; height: 36px;" title="{{ __('Sudah Dikelola Admin Utama') }}">
                         <i class="fas fa-user-shield" style="font-size: 0.8rem;"></i>
                     </button>
                     @endif
 
-                    <button class="btn btn-sm btn-light text-info rounded-circle" data-bs-toggle="modal" data-bs-target="#reassignProductModal{{ $product->id }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Limpahkan ke Seller Lain') }}">
+                    <button class="btn btn-sm btn-tonal text-info-emphasis rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#reassignProductModal{{ $product->id }}" style="width: 36px; height: 36px;" title="{{ __('Limpahkan ke Seller Lain') }}">
                         <i class="fas fa-exchange-alt" style="font-size: 0.8rem;"></i>
                     </button>
 
-                    <button class="btn btn-sm btn-light text-danger rounded-circle" data-bs-toggle="modal" data-bs-target="#deleteProductModal{{ $product->id }}" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="{{ __('Hapus Produk') }}">
+                    <button class="btn btn-sm btn-tonal text-danger rounded-circle p-0" data-bs-toggle="modal" data-bs-target="#deleteProductModal{{ $product->id }}" style="width: 36px; height: 36px;" title="{{ __('Hapus Produk') }}">
                         <i class="fas fa-trash-alt" style="font-size: 0.8rem;"></i>
                     </button>
                 </div>
@@ -181,7 +181,7 @@
     {{ $products->links() }}
 </div>
 @else
-<div class="card border-0 shadow-sm rounded-4 py-5 text-center">
+<div class="card border rounded-4 py-5 text-center">
     <div class="card-body">
         <i class="fas fa-box text-muted mb-3" style="font-size: 3rem;"></i>
         <h6 class="fw-bold text-secondary">{{ __('Belum ada produk ditemukan.') }}</h6>
@@ -415,7 +415,7 @@
                                 <label class="form-label text-muted small fw-bold"><i class="fas fa-image me-1 text-primary"></i>{{ __('Gambar Produk (Opsional)') }}</label>
                                 @if($product->image)
                                     <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-body-tertiary rounded-3 border">
-                                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
+                                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
                                         <div class="small">
                                             <span class="d-block fw-semibold text-body">{{ __('Gambar saat ini') }}</span>
                                             <span class="text-muted" style="font-size: 0.72rem;">{{ __('Pilih file baru di bawah jika ingin mengganti') }}</span>

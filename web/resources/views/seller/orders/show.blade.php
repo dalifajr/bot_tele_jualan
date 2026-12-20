@@ -7,7 +7,7 @@
 {{-- Header --}}
 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-3">
     <div class="d-flex align-items-center gap-2 min-w-0">
-        <a href="{{ route('seller.orders.index') }}" class="btn btn-light rounded-circle shadow-sm border d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Daftar Pesanan') }}">
+        <a href="{{ route('seller.orders.index') }}" class="btn btn-tonal rounded-circle border d-inline-flex align-items-center justify-content-center flex-shrink-0 p-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Daftar Pesanan') }}">
             <i class="fas fa-arrow-left text-body"></i>
         </a>
         <div class="min-w-0">
@@ -37,7 +37,7 @@
         @endif
 
         {{-- Product Details Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-box text-primary me-2"></i>{{ __('Item Toko Anda yang Dipesan') }}
@@ -57,9 +57,9 @@
                 @endphp
                 <div class="list-group list-group-flush border rounded-3 overflow-hidden mt-1">
                     @foreach($itemsToRender as $item)
-                    <div class="list-group-item p-2.5 p-md-3 bg-light d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2.5 border-bottom">
+                    <div class="list-group-item p-2.5 p-md-3 m3-tonal-item border-0 rounded-0 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2.5 border-bottom">
                         <div class="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1">
-                            <div class="rounded-3 bg-white border p-1.5 d-flex align-items-center justify-content-center text-primary flex-shrink-0" style="width: 50px; height: 50px;">
+                            <div class="rounded-3 bg-body border p-1.5 d-flex align-items-center justify-content-center text-primary flex-shrink-0" style="width: 50px; height: 50px;">
                                 @if($item->product && $item->product->image_url)
                                     <img src="{{ $item->product->image_url }}" alt="{{ $item->product->name }}" class="img-fluid rounded-2" style="max-height: 42px; object-fit: contain;">
                                 @else
@@ -115,7 +115,7 @@
 
         {{-- Sent Stock / Credentials Card (Strictly Isolated to This Seller) --}}
         @if($stocksToRender && $stocksToRender->count() > 0)
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-key text-success me-2"></i>{{ __('Data Akun / Lisensi Terkirim (Toko Anda)') }} ({{ $stocksToRender->count() }} unit)
@@ -147,7 +147,7 @@
 
         {{-- Complaint Cases Scoped Strictly to This Seller --}}
         @foreach($complaintsToRender as $sellerCmp)
-        <div class="card border-0 shadow-sm mb-3 border-start border-warning border-4" style="border-radius: 16px;">
+        <div class="card border mb-3 border-start border-warning border-4" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold text-warning-emphasis mb-0">
@@ -172,7 +172,7 @@
     {{-- Right Side Column --}}
     <div class="col-lg-4">
         {{-- Customer Info Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-user text-primary me-2"></i>{{ __('Informasi Pembeli') }}
@@ -193,7 +193,7 @@
                     </div>
                 </div>
 
-                <div class="p-3 bg-light rounded-3 small">
+                <div class="p-3 bg-body-tertiary rounded-3 small">
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">{{ __('Telegram ID:') }}</span>
                         <code>{{ $order->user->telegram_id ?? '-' }}</code>
@@ -211,7 +211,7 @@
         </div>
 
         {{-- Transaction Log & Timeline Card --}}
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card border mb-3" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-3 pt-md-4 px-3 px-md-4 pb-0">
                 <h6 class="fw-bold text-body mb-0">
                     <i class="fas fa-history text-secondary me-2"></i>{{ __('Log Transaksi') }}
@@ -265,7 +265,7 @@
 
         {{-- Action Buttons (Disabled for Multi-Seller orders to prevent cancelling other sellers' items) --}}
         @if($order->status === 'pending_payment' && empty($isMultiSellerOrder))
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card border" style="border-radius: 16px;">
             <div class="card-body p-3">
                 <form action="{{ route('seller.orders.cancel', $order->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin membatalkan pesanan ini?') }}');">
                     @csrf

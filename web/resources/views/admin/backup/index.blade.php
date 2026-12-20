@@ -33,7 +33,7 @@
 {{-- Database Statistics --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
                 <div class="rounded-circle p-2.5 p-md-3 bg-primary-subtle text-primary">
                     <i class="fas fa-hdd fs-4"></i>
@@ -46,7 +46,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
                 <div class="rounded-circle p-2.5 p-md-3 bg-success-subtle text-success">
                     <i class="fas fa-database fs-4"></i>
@@ -59,7 +59,7 @@
         </div>
     </div>
     <div class="col-12 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
                 <div class="rounded-circle p-2.5 p-md-3 bg-warning-subtle text-warning">
                     <i class="fas fa-clock fs-4"></i>
@@ -79,7 +79,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+<div class="card border mb-4" style="border-radius: 16px;">
     <div class="card-body p-4">
         <h5 class="fw-bold mb-2"><i class="fas fa-download text-primary me-2"></i>{{ __('Pencadangan Manual (Export)') }}</h5>
         <p class="text-muted small mb-4">{{ __('Unduh salinan data sistem Anda saat ini. Kami menyarankan untuk mengunduh Snapshot secara berkala sebelum melakukan perubahan besar.') }}</p>
@@ -89,7 +89,7 @@
                 <a href="{{ route('admin.backup.download', 'snapshot') }}" class="btn btn-primary rounded-pill py-3 fw-bold text-start px-4 d-flex align-items-center justify-content-between h-100">
                     <div>
                         <i class="fas fa-file-archive me-2 fs-5"></i> {{ __('Download Snapshot') }}
-                        <small class="d-block fw-light text-white-50 mt-1" style="font-size: 0.75rem;">{{ __('Mencakup database (SQLite/SQL) dan seluruh file QRIS/media lokal') }}</small>
+                        <small class="d-block fw-normal opacity-85 mt-1" style="font-size: 0.75rem;">{{ __('Mencakup database (SQLite/SQL) dan seluruh file QRIS/media lokal') }}</small>
                     </div>
                     <i class="fas fa-chevron-right fs-5"></i>
                 </a>
@@ -98,7 +98,7 @@
                 <a href="{{ route('admin.backup.download', 'json') }}" class="btn btn-outline-primary rounded-pill py-3 fw-bold text-start px-4 d-flex align-items-center justify-content-between h-100">
                     <div>
                         <i class="fas fa-file-code me-2 fs-5"></i> {{ __('Download JSON (Bot Compatible)') }}
-                        <small class="d-block fw-light text-muted mt-1" style="font-size: 0.75rem;">{{ __('Database tables dalam JSON ZIP. Kompatibel dengan fitur restore Bot Telegram') }}</small>
+                        <small class="d-block fw-normal text-muted mt-1" style="font-size: 0.75rem;">{{ __('Database tables dalam JSON ZIP. Kompatibel dengan fitur restore Bot Telegram') }}</small>
                     </div>
                     <i class="fas fa-chevron-right fs-5"></i>
                 </a>
@@ -108,7 +108,7 @@
 </div>
 
 {{-- Audit Logs --}}
-<div class="card border-0 shadow-sm" style="border-radius: 16px;">
+<div class="card border" style="border-radius: 16px;">
     <div class="card-body p-3 p-md-4">
         <h5 class="fw-bold mb-3"><i class="fas fa-user-shield text-secondary me-2"></i>{{ __('Riwayat Aktivitas Backup & Restore (Log Audit)') }}</h5>
         {{-- Desktop Table --}}

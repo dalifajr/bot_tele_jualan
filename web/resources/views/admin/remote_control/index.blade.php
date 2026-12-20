@@ -167,13 +167,13 @@
             <p class="text-muted small m-0">{{ __('Kontrol penuh HP Android root via Relay Gateway VPS dengan latensi ultra-rendah.') }}</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#settingsModal">
+            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#settingsModal">
                 <i class="fas fa-key me-1"></i> {{ __('Password & Auth') }}
             </button>
-            <button class="btn btn-sm btn-outline-info rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#guideModal">
+            <button class="btn btn-sm btn-outline-info rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#guideModal">
                 <i class="fas fa-terminal me-1"></i> {{ __('Panduan HP Target') }}
             </button>
-            <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#installerModal">
+            <button class="btn btn-sm btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#installerModal">
                 <i class="fas fa-server me-1"></i> {{ __('Status & Installer VPS') }}
             </button>
             <button id="btnRefreshDeviceList" class="btn btn-sm btn-outline-primary rounded-pill px-3">
@@ -224,7 +224,7 @@
                 <div class="d-flex align-items-center gap-2" id="rcServiceActionWrap">
                     @if(!$rcDeferred)
                         @if(!($serviceStatus['is_running'] ?? false))
-                            <button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-semibold" onclick="triggerVpsInstaller()">
+                            <button class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" onclick="triggerVpsInstaller()">
                                 <i class="fas fa-play me-1"></i> {{ __('Pasang / Aktifkan di VPS') }}
                             </button>
                         @else
@@ -282,7 +282,7 @@
         <!-- Right Side: Device List & Terminal & Actions -->
         <div class="col-lg-6 col-xl-7">
             <!-- Active Devices Card -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card border rounded-4 mb-4">
                 <div class="card-body p-3">
                     <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
                         <i class="fas fa-list-check text-primary"></i> {{ __('Daftar Perangkat Terhubung') }}
@@ -312,7 +312,7 @@
             </div>
 
             <!-- Terminal Root & Fast Controls -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card border rounded-4 mb-4">
                 <div class="card-body p-3">
                     <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
                         <i class="fas fa-terminal text-primary"></i> {{ __('Root Interactive Terminal & Fast Actions') }}
@@ -892,7 +892,7 @@ exec app_process / com.remote.agent.Main --url wss://{{ request()->getHost() }}/
                     if (actionWrap) {
                         actionWrap.innerHTML = st.is_running
                             ? `<button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="triggerVpsRestart()"><i class="fas fa-arrows-rotate me-1"></i> {{ __("Restart Daemon") }}</button>`
-                            : `<button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-semibold" onclick="triggerVpsInstaller()"><i class="fas fa-play me-1"></i> {{ __("Pasang / Aktifkan di VPS") }}</button>`;
+                            : `<button class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" onclick="triggerVpsInstaller()"><i class="fas fa-play me-1"></i> {{ __("Pasang / Aktifkan di VPS") }}</button>`;
                     }
                 }
             })

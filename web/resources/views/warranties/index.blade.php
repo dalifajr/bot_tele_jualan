@@ -4,28 +4,28 @@
 @section('page_subtitle', __('Pantau sisa masa aktif garansi produk digital Anda'))
 
 @section('content')
-<div class="row g-3 mb-4">
+<div class="row g-2 g-sm-3 mb-4">
     <div class="col-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3">
-                <small class="text-secondary fw-semibold">{{ __('Garansi Aktif') }}</small>
-                <div class="fs-3 fw-bold text-primary mt-1">{{ $activeCount }}</div>
+        <div class="card border rounded-4 h-100">
+            <div class="card-body p-2.5 p-sm-3 text-center text-sm-start">
+                <small class="text-secondary fw-semibold d-block text-truncate" style="font-size: 0.72rem;">{{ __('Garansi Aktif') }}</small>
+                <div class="fs-4 fs-sm-3 fw-bold text-primary mt-1 m3-tabular-nums">{{ $activeCount }}</div>
             </div>
         </div>
     </div>
     <div class="col-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3">
-                <small class="text-secondary fw-semibold">{{ __('Segera Berakhir') }}</small>
-                <div class="fs-3 fw-bold text-warning mt-1">{{ $expiringSoonCount }}</div>
+        <div class="card border rounded-4 h-100">
+            <div class="card-body p-2.5 p-sm-3 text-center text-sm-start">
+                <small class="text-secondary fw-semibold d-block text-truncate" style="font-size: 0.72rem;">{{ __('Segera Berakhir') }}</small>
+                <div class="fs-4 fs-sm-3 fw-bold text-warning mt-1 m3-tabular-nums">{{ $expiringSoonCount }}</div>
             </div>
         </div>
     </div>
     <div class="col-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
-            <div class="card-body p-3">
-                <small class="text-secondary fw-semibold">{{ __('Kedaluwarsa') }}</small>
-                <div class="fs-3 fw-bold text-secondary mt-1">{{ $expiredCount }}</div>
+        <div class="card border rounded-4 h-100">
+            <div class="card-body p-2.5 p-sm-3 text-center text-sm-start">
+                <small class="text-secondary fw-semibold d-block text-truncate" style="font-size: 0.72rem;">{{ __('Kedaluwarsa') }}</small>
+                <div class="fs-4 fs-sm-3 fw-bold text-secondary mt-1 m3-tabular-nums">{{ $expiredCount }}</div>
             </div>
         </div>
     </div>
@@ -47,7 +47,7 @@
                     : __('Masa Garansi Berakhir'));
         @endphp
         <div class="col-md-6">
-            <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card border rounded-4 h-100">
                 <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
                     <div>
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -85,7 +85,7 @@
         </div>
     @empty
         <div class="col-12">
-            <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card border rounded-4">
                 <div class="card-body py-5 text-center">
                     <i class="fas fa-shield-halved fa-3x text-muted opacity-50 mb-3"></i>
                     <h6 class="fw-bold text-body">{{ __('Belum Ada Produk Bergaransi Aktif') }}</h6>

@@ -34,12 +34,12 @@
     @foreach($tabs as $stKey => $tab)
         <a href="{{ route('seller.complaints.index', array_filter(['status' => $stKey, 'search' => $search ?? ''])) }}"
            class="btn btn-sm rounded-pill px-3 {{ $curStatus === $stKey ? 'btn-primary' : 'btn-outline-secondary' }}">
-            {{ $tab['label'] }} <span class="badge {{ $curStatus === $stKey ? 'bg-white text-primary' : 'bg-secondary-subtle text-secondary' }} rounded-pill ms-1">{{ $tab['count'] }}</span>
+            {{ $tab['label'] }} <span class="badge {{ $curStatus === $stKey ? 'bg-body text-primary border' : 'bg-secondary-subtle text-secondary' }} rounded-pill ms-1">{{ $tab['count'] }}</span>
         </a>
     @endforeach
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden" data-m3-island="seller-complaints-table" style="border-radius: var(--radius-lg, 20px);">
+<div class="card border overflow-hidden" data-m3-island="seller-complaints-table" style="border-radius: var(--radius-lg, 20px);">
     <div class="card-body p-0">
         @if($complaints->count() > 0)
         {{-- Desktop Table View --}}

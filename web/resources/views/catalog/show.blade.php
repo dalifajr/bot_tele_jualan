@@ -145,7 +145,7 @@
                     <div class="p-3 m3-tonal-item d-flex align-items-center justify-content-between mb-4">
                         <div class="d-flex align-items-center gap-3">
                             <a href="{{ route('sellers.show', $sellerId) }}" class="text-decoration-none" title="{{ __('Kunjungi Profil Seller') }}">
-                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width: 44px; height: 44px; font-size: 1.1rem;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width: 44px; height: 44px; font-size: 1.1rem; background: var(--primary); color: var(--on-primary);">
                                     @if($seller && $seller->avatar)
                                         <img src="{{ \Illuminate\Support\Facades\Storage::url($seller->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
@@ -275,7 +275,7 @@
                                     @endforeach
                                 </div>
                                 <div class="d-flex flex-wrap gap-1 mt-1">
-                                    <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" style="font-size: 0.72rem;">
+                                    <span class="badge rounded-pill px-2.5 py-1" style="font-size: 0.72rem; background: var(--primary); color: var(--on-primary);">
                                         <i class="far fa-calendar-check me-1"></i>{{ __('Acuan:') }} {{ $product->vpn_duration_days ?: 30 }} {{ __('Hari') }}
                                     </span>
                                     <span class="badge bg-body text-body border rounded-pill px-2.5 py-1" style="font-size: 0.72rem;">
@@ -795,19 +795,19 @@
         @if($stockCount > 0)
             {{-- Add to Cart Button (AJAX on-page) --}}
             @if(!$product->is_vpn)
-            <button type="button" class="btn btn-outline-primary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 shadow-sm" id="btnMobileAddToCart" style="height: 44px; font-size: 0.85rem;">
+            <button type="button" class="btn btn-outline-primary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5" id="btnMobileAddToCart" style="height: 44px; font-size: 0.85rem;">
                 <i class="fas fa-cart-plus"></i>
                 <span>{{ __('+ Keranjang') }}</span>
             </button>
             @endif
 
             {{-- Buy Now Button --}}
-            <button type="button" class="btn btn-primary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 shadow-sm btn-buy-now" id="btnMobileBuyNow" style="height: 44px; font-size: 0.85rem; white-space: nowrap;">
+            <button type="button" class="btn btn-primary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 btn-buy-now" id="btnMobileBuyNow" style="height: 44px; font-size: 0.85rem; white-space: nowrap;">
                 <i class="fas fa-bolt btn-buy-icon"></i>
                 <span class="btn-buy-text">{{ __('Beli Sekarang') }}</span>
             </button>
         @else
-            <button type="button" class="btn btn-secondary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5 shadow-sm" disabled style="height: 44px; font-size: 0.85rem; opacity: 0.75;">
+            <button type="button" class="btn btn-secondary rounded-pill py-2 px-3 fw-bold flex-grow-1 d-flex align-items-center justify-content-center gap-1.5" disabled style="height: 44px; font-size: 0.85rem; opacity: 0.75;">
                 <i class="fas fa-times-circle me-1"></i>
                 <span>{{ __('Stok Habis') }}</span>
             </button>

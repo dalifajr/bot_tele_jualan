@@ -22,7 +22,7 @@
             @csrf
             
             {{-- Card 1: Peran & Pihak Lawan --}}
-            <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+            <div class="card border mb-3" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-users"></i> {{ __('1. Tentukan Peran & Pihak Transaksi') }}
@@ -68,7 +68,7 @@
             </div>
 
             {{-- Card 2: Detail Barang / Layanan --}}
-            <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+            <div class="card border mb-3" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-box-open"></i> {{ __('2. Spesifikasi Produk / Jasa') }}
@@ -96,7 +96,7 @@
             </div>
 
             {{-- Card 3: Nominal & Perhitungan Fee --}}
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+            <div class="card border mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-primary d-flex align-items-center gap-2">
                         <i class="fas fa-money-bill-wave"></i> {{ __('3. Nilai Transaksi & Biaya Rekber') }}

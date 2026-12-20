@@ -19,7 +19,7 @@
 {{-- Stock Metrics Row --}}
 <div class="row g-3 mb-4">
     <div class="col-xl col-md-4 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+        <div class="card border h-100" style="border-radius: 12px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Total Stok') }}</div>
                 <h3 class="fw-bold mb-0 text-primary">{{ $totalStock }}</h3>
@@ -27,7 +27,7 @@
         </div>
     </div>
     <div class="col-xl col-md-4 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+        <div class="card border h-100" style="border-radius: 12px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Ready') }}</div>
                 <h3 class="fw-bold mb-0 text-success">{{ $readyStock }}</h3>
@@ -35,7 +35,7 @@
         </div>
     </div>
     <div class="col-xl col-md-4 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+        <div class="card border h-100" style="border-radius: 12px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Awaiting') }}</div>
                 <h3 class="fw-bold mb-0 text-warning">{{ $awaitingStock }}</h3>
@@ -43,7 +43,7 @@
         </div>
     </div>
     <div class="col-xl col-md-4 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+        <div class="card border h-100" style="border-radius: 12px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Simpan Akun') }}</div>
                 <h3 class="fw-bold mb-0 text-info">{{ $savedStock }}</h3>
@@ -51,7 +51,7 @@
         </div>
     </div>
     <div class="col-xl col-md-4 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+        <div class="card border h-100" style="border-radius: 12px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Terjual') }}</div>
                 <h3 class="fw-bold mb-0 text-secondary">{{ $soldStock }}</h3>
@@ -61,7 +61,7 @@
 </div>
 
 {{-- Filters Row --}}
-<div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+<div class="card border mb-3" style="border-radius: 16px;">
     <div class="card-body p-3">
         <form action="{{ route('seller.stock.index') }}" method="GET" class="row g-2 align-items-end">
             {{-- Status Filter --}}
@@ -95,7 +95,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden mb-4" style="border-radius: var(--radius-md); background: var(--surface-container-low); border: 1px solid var(--outline-variant) !important;">
+<div class="card overflow-hidden mb-4" style="border-radius: var(--radius-md); background: var(--surface-container-low); border: 1px solid var(--outline-variant) !important;">
     <div class="card-header bg-transparent border-bottom-0 pt-2.5 pb-0 px-3 px-md-4">
         <ul class="nav nav-tabs m3-subnav-tabs border-bottom-0" role="tablist">
             <li class="nav-item">
@@ -219,7 +219,7 @@
                             {{ $unit->order ? $unit->order->created_at->format('d M Y H:i') : '-' }}
                         </td>
                         @else
-                        <td><code class="text-body bg-light px-2 py-1 rounded">{{ Str::limit($unit->content ?? $unit->raw_text, 20) }}</code></td>
+                        <td><code class="text-body bg-body-tertiary px-2 py-1 rounded">{{ Str::limit($unit->content ?? $unit->raw_text, 20) }}</code></td>
                         <td>
                             @if($unit->is_sold)
                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-3">{{ __('Terjual') }}</span>
@@ -413,7 +413,7 @@
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 pb-0 d-flex justify-content-between align-items-center px-4 pt-4">
                 <div class="d-flex align-items-center gap-2.5">
-                    <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center shadow-xs" style="width: 40px; height: 40px; font-size: 1.15rem;">
+                    <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 1.15rem;">
                         <i class="fas fa-layer-group"></i>
                     </div>
                     <div>
@@ -472,7 +472,7 @@
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 px-1 text-muted" style="font-size: 0.78rem;">
                             <div class="d-flex align-items-center gap-1 text-secondary">
                                 <i class="fas fa-info-circle text-primary"></i>
-                                <span>{{ __('Pisahkan antar akun dengan') }} <kbd class="bg-light text-body border px-1 py-0.5 rounded shadow-xs" style="font-size: 0.72rem;">Enter 2x</kbd> {{ __('jika ingin menginput banyak akun sekaligus.') }}</span>
+                                <span>{{ __('Pisahkan antar akun dengan') }} <kbd class="bg-body-tertiary text-body border px-1 py-0.5 rounded" style="font-size: 0.72rem;">Enter 2x</kbd> {{ __('jika ingin menginput banyak akun sekaligus.') }}</span>
                             </div>
                             <div id="stock-line-counter" class="text-muted fw-medium" style="font-size: 0.75rem;">0 {{ __('baris') }} / 0 {{ __('karakter') }}</div>
                         </div>
@@ -491,16 +491,16 @@
                                     <i class="fas fa-shield-alt me-1"></i>{{ __('Auto-Deteksi F2A Aktif') }}
                                 </span>
                             </div>
-                            <div class="table-responsive border rounded-3 bg-body-tertiary shadow-xs" style="max-height: 220px; overflow-y: auto;">
+                            <div class="table-responsive border rounded-3 bg-body-tertiary" style="max-height: 220px; overflow-y: auto;">
                                 <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.82rem;">
-                                    <thead class="table-light sticky-top" style="z-index: 1;">
+                                    <thead class="bg-body-tertiary sticky-top" style="z-index: 1;">
                                         <tr>
                                             <th class="px-3 py-2 text-center text-muted" style="width: 45px;">#</th>
                                             <th class="py-2 text-muted fw-bold" style="width: 220px;">{{ __('USERNAME') }}</th>
                                             <th class="py-2 text-muted fw-bold">{{ __('DETAIL KREDENSIAL') }}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="stock-preview-body" class="bg-white"></tbody>
+                                    <tbody id="stock-preview-body"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -508,18 +508,18 @@
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-1 d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 d-none shadow-xs" id="btn-discard-draft" onclick="discardStockDraft()" title="{{ __('Hapus Draft Tersimpan') }}">
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 d-none" id="btn-discard-draft" onclick="discardStockDraft()" title="{{ __('Hapus Draft Tersimpan') }}">
                             <i class="fas fa-trash-alt" style="font-size: 0.75rem;"></i>
                             <span>{{ __('Hapus Draft') }}</span>
                         </button>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-light rounded-pill px-3.5 py-1.5 fw-semibold text-secondary" data-bs-dismiss="modal">{{ __('Batal') }}</button>
-                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-xs" id="btn-save-draft" onclick="saveStockDraft(true)" title="{{ __('Simpan draf saat ini secara manual') }}">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5" id="btn-save-draft" onclick="saveStockDraft(true)" title="{{ __('Simpan draf saat ini secara manual') }}">
                             <i class="fas fa-bookmark" style="font-size: 0.8rem;"></i>
                             <span>{{ __('Simpan Draft') }}</span>
                         </button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
                             <i class="fas fa-check-circle"></i>
                             <span>{{ __('Simpan Stok') }}</span>
                         </button>
@@ -1087,7 +1087,7 @@
             if (secret && window.TotpEngine) {
                 const badge = window.TotpEngine.renderBadgeHtml(secret);
                 alertBox.innerHTML = `
-                    <div class="alert alert-success border-success-subtle bg-success-subtle text-success-emphasis p-2 rounded-3 d-flex align-items-center justify-content-between shadow-sm">
+                    <div class="alert alert-success border-success-subtle bg-success-subtle text-success-emphasis p-2 rounded-3 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2 small">
                             <i class="fas fa-shield-alt text-success"></i>
                             <span class="fw-bold">{{ __('2FA Terdeteksi Realtime:') }}</span>

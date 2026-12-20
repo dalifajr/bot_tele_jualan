@@ -14,7 +14,7 @@
 {{-- Metrics Row --}}
 <div class="row g-3 mb-4">
     <div class="col-xl col-md-3 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Customer (Pelanggan)') }}</div>
                 <h3 class="fw-bold mb-0 text-primary">{{ $customerCount }}</h3>
@@ -22,7 +22,7 @@
         </div>
     </div>
     <div class="col-xl col-md-3 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Seller (Penjual Mitra)') }}</div>
                 <h3 class="fw-bold mb-0 text-info">{{ $sellerCount }}</h3>
@@ -30,7 +30,7 @@
         </div>
     </div>
     <div class="col-xl col-md-3 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Admin') }}</div>
                 <h3 class="fw-bold mb-0 text-body m3-tabular-nums">{{ $adminCount }}</h3>
@@ -38,7 +38,7 @@
         </div>
     </div>
     <div class="col-xl col-md-3 col-6">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3 text-center">
                 <div class="text-secondary small fw-bold mb-1">{{ __('Suspended') }}</div>
                 <h3 class="fw-bold mb-0 text-danger">{{ $suspendedCount }}</h3>
@@ -47,17 +47,17 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+<div class="card border mb-4" style="border-radius: 16px;">
     <div class="card-body p-3">
         <form action="{{ route('admin.users.index') }}" method="GET" class="row g-2 align-items-center">
             <div class="col-md-5">
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control border-0 bg-light" placeholder="{{ __('Cari username, nama, email, atau ID Telegram...') }}" value="{{ request('search') }}">
+                    <span class="input-group-text bg-body-tertiary border-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control border-0 bg-body-tertiary" placeholder="{{ __('Cari username, nama, email, atau ID Telegram...') }}" value="{{ request('search') }}">
                 </div>
             </div>
             <div class="col-12 col-md-3">
-                <select name="role" class="form-select border-0 bg-light">
+                <select name="role" class="form-select border-0 bg-body-tertiary">
                     <option value="">{{ __('Semua Role / Status') }}</option>
                     <option value="customer" {{ request('role') === 'customer' ? 'selected' : '' }}>{{ __('Customer (Biasa)') }}</option>
                     <option value="seller" {{ request('role') === 'seller' ? 'selected' : '' }}>{{ __('Seller (Penjual Mitra)') }}</option>
@@ -80,7 +80,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px;">
+<div class="card border overflow-hidden" style="border-radius: 16px;">
     <div class="card-body p-0" data-m3-island="admin-users-table">
         @if($users->count() > 0)
         {{-- Desktop Table View --}}
@@ -142,7 +142,7 @@
                                 <button class="btn btn-sm btn-light rounded-circle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy": "fixed"}' aria-expanded="false">
                                     <i class="fas fa-ellipsis-v"></i>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="border-radius: 12px; min-width: 200px;">
+                                <ul class="dropdown-menu dropdown-menu-end" style="border-radius: 12px; min-width: 200px;">
                                     <li>
                                         <button class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
                                             <i class="fas fa-user-shield me-2 text-primary"></i> {{ __('Ubah Detail Akses') }}
@@ -367,7 +367,7 @@
                         <div class="mb-3">
                             <label class="form-label text-muted small fw-bold">{{ __('Saldo Dompet (Wallet Balance)') }}</label>
                             <div class="input-group">
-                                <span class="input-group-text bg-light text-muted">Rp</span>
+                                <span class="input-group-text bg-body-tertiary text-muted">Rp</span>
                                 <input type="number" name="wallet_balance" class="form-control" value="{{ $user->wallet_balance ?? 0 }}" min="0">
                             </div>
                         </div>
@@ -399,7 +399,7 @@
                             </label>
                             <div class="input-group">
                                 <input type="number" name="platform_fee_percent" class="form-control" value="{{ $user->platform_fee_percent ?? 10 }}" min="0" max="100">
-                                <span class="input-group-text bg-light text-muted">%</span>
+                                <span class="input-group-text bg-body-tertiary text-muted">%</span>
                             </div>
                             <div class="form-text small text-muted">{{ __('Komisi bagi hasil yang dipotong oleh platform saat transaksi lunas.') }}</div>
                         </div>
@@ -407,7 +407,7 @@
                             <label class="form-label text-muted small fw-bold">{{ __('Jam Karantina Default (Save Hours)') }}</label>
                             <div class="input-group">
                                 <input type="number" name="seller_save_hours" class="form-control" value="{{ $user->seller_save_hours ?? 80 }}" min="0">
-                                <span class="input-group-text bg-light text-muted">{{ __('jam') }}</span>
+                                <span class="input-group-text bg-body-tertiary text-muted">{{ __('jam') }}</span>
                             </div>
                             <div class="form-text small text-muted">{{ __('Durasi karantina stok sebelum pindah otomatis dari *Simpan Akun* ke *Ready*.') }}</div>
                         </div>

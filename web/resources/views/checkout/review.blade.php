@@ -29,7 +29,7 @@
 @section('content')
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('catalog.show', $product->id) }}" class="btn btn-light rounded-circle shadow-sm border d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="{{ __('Kembali ke Detail Produk') }}">
+        <a href="{{ route('catalog.show', $product->id) }}" class="btn btn-light rounded-circle border d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="{{ __('Kembali ke Detail Produk') }}">
             <i class="fas fa-arrow-left text-body"></i>
         </a>
         <div>
@@ -43,7 +43,7 @@
     {{-- Left Column: Product Summary & Coupon Form --}}
     <div class="col-lg-8">
         {{-- Product Card --}}
-        <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
+        <div class="card border mb-4 rounded-4 overflow-hidden">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold m-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-box-open text-primary"></i>
@@ -58,9 +58,9 @@
                 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 rounded-4 bg-body-tertiary border mb-3">
                     <div class="d-flex align-items-center gap-3">
                         @if($product->image_url)
-                            <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded-3 object-fit-cover shadow-sm" style="width: 58px; height: 58px;">
+                            <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="rounded-3 object-fit-cover border" style="width: 58px; height: 58px;">
                         @else
-                            <div class="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-3 shadow-sm" style="width: 58px; height: 58px;">
+                            <div class="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-3 border" style="width: 58px; height: 58px;">
                                 <i class="fas fa-cubes fs-4"></i>
                             </div>
                         @endif
@@ -183,7 +183,7 @@
         </div>
 
         {{-- Coupon / Promo Code Card --}}
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card border rounded-4 mb-4">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-2 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-ticket text-primary"></i>
@@ -235,7 +235,7 @@
 
     {{-- Right Column: Payment Summary Card (Sticky) --}}
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 85px; z-index: 10;">
+        <div class="card border rounded-4 sticky-top" style="top: 85px; z-index: 10;">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
                 <h5 class="fw-bold m-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-receipt text-primary"></i>
@@ -479,7 +479,7 @@
             <span class="text-muted d-block" style="font-size: 0.68rem; line-height: 1.1;">{{ __('Total Pembayaran') }}</span>
             <span class="fw-bold text-{{ $totalAmount == 0 ? 'success' : 'primary' }}" style="font-size: 1.15rem;">Rp {{ number_format($totalAmount, 0, ',', '.') }}</span>
         </div>
-        <button type="button" id="btnMobilePayNow" class="btn btn-{{ $totalAmount == 0 ? 'success' : 'primary' }} rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 lift-hover btn-buy-now" style="height: 44px; font-size: 0.88rem;">
+        <button type="button" id="btnMobilePayNow" class="btn btn-{{ $totalAmount == 0 ? 'success' : 'primary' }} rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 lift-hover btn-buy-now" style="height: 44px; font-size: 0.88rem;">
             <i class="fas {{ $totalAmount == 0 ? 'fa-gift' : 'fa-lock' }} small btn-buy-icon"></i>
             <span class="btn-buy-text">{{ $totalAmount == 0 ? __('Klaim Gratis') : __('Bayar Sekarang') }}</span>
         </button>

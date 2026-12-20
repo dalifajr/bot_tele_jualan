@@ -33,7 +33,7 @@
     <div class="card border-0 mb-4" style="border-radius: 20px; background: var(--primary-container); color: var(--on-primary-container); border: 1px solid var(--primary) !important;">
         <div class="card-body p-4">
             <div class="d-flex align-items-start gap-3">
-                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: var(--primary); color: #fff;">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: var(--primary); color: var(--on-primary);">
                     <i class="fas fa-key"></i>
                 </div>
                 <div class="flex-grow-1 min-w-0">
@@ -115,7 +115,7 @@
                class="m3-tab-pill {{ $activeTab === 'keys' ? 'active' : '' }}">
                 <i class="fas fa-key"></i>
                 <span>{{ __('Kunci API & Keamanan') }}</span>
-                <span class="badge rounded-pill {{ $activeTab === 'keys' ? 'bg-primary text-white' : 'bg-secondary-subtle text-body' }}">{{ $apiKeys->count() }}</span>
+                <span class="badge rounded-pill" style="{{ $activeTab === 'keys' ? 'background: var(--primary); color: var(--on-primary);' : 'background: var(--surface-container-high); color: var(--on-surface);' }}">{{ $apiKeys->count() }}</span>
             </a>
             <a href="{{ route('developer.api.index', ['tab' => 'docs']) }}"
                class="m3-tab-pill {{ $activeTab === 'docs' ? 'active' : '' }}">
@@ -126,14 +126,14 @@
                class="m3-tab-pill {{ $activeTab === 'logs' ? 'active' : '' }}">
                 <i class="fas fa-terminal"></i>
                 <span>{{ __('Log Request') }}</span>
-                <span class="badge rounded-pill {{ $activeTab === 'logs' ? 'bg-primary text-white' : 'bg-secondary-subtle text-body' }}">{{ $logs->count() }}</span>
+                <span class="badge rounded-pill" style="{{ $activeTab === 'logs' ? 'background: var(--primary); color: var(--on-primary);' : 'background: var(--surface-container-high); color: var(--on-surface);' }}">{{ $logs->count() }}</span>
             </a>
             @if($isAdmin)
             <a href="{{ route('developer.api.index', ['tab' => 'admin']) }}"
                class="m3-tab-pill {{ $activeTab === 'admin' ? 'active' : '' }}">
                 <i class="fas fa-shield-halved"></i>
                 <span>{{ __('Kontrol Global Admin') }}</span>
-                <span class="badge rounded-pill {{ $activeTab === 'admin' ? 'bg-primary text-white' : 'bg-danger text-white' }}">{{ $adminData['global_active_keys'] ?? 0 }}</span>
+                <span class="badge rounded-pill" style="{{ $activeTab === 'admin' ? 'background: var(--primary); color: var(--on-primary);' : 'background: var(--error, #ba1a1a); color: var(--on-error, #ffffff);' }}">{{ $adminData['global_active_keys'] ?? 0 }}</span>
             </a>
             @endif
         </div>

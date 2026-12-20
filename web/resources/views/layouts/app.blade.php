@@ -612,7 +612,7 @@
                         if (!document.getElementById('tgCookieFallbackBanner')) {
                             const bar = document.createElement('div');
                             bar.id = 'tgCookieFallbackBanner';
-                            bar.className = 'alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between gap-2 m-3 small';
+                            bar.className = 'alert alert-warning border d-flex align-items-center justify-content-between gap-2 m-3 small';
                             bar.style.borderRadius = '14px';
                             bar.innerHTML = '<span><i class="fas fa-cookie-bite me-1"></i>{{ __("Browser Telegram memblokir penyimpanan sesi di iframe. Buka halaman di browser eksternal untuk login.") }}</span>'
                                 + '<button type="button" class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold flex-shrink-0" id="btnTgOpenExternal">{{ __("Buka di Browser") }}</button>';
@@ -936,7 +936,7 @@
 </div>
 
 @if(session()->has('admin_impersonator_id'))
-<div class="m3-top-status-banner bg-warning text-warning-emphasis py-2 px-4 d-flex justify-content-between align-items-center position-fixed w-100 shadow-sm" style="z-index: 1045; top: 0; left: 0; font-size: 0.9rem; height: 40px;">
+<div class="m3-top-status-banner bg-warning text-warning-emphasis border-bottom py-2 px-4 d-flex justify-content-between align-items-center position-fixed w-100" style="z-index: 1045; top: 0; left: 0; font-size: 0.9rem; height: 40px;">
     <div class="d-flex align-items-center gap-2">
         <i class="fas fa-user-secret"></i> 
         <span>{{ __('Anda sedang login sebagai') }} <strong>{{ Auth::user()->full_name ?? Auth::user()->username }}</strong> ({{ __('Sesi Admin') }})</span>
@@ -977,7 +977,7 @@
 @endphp
 
 @if($globalMaintenanceActive && Auth::check() && Auth::user()->role === 'admin' && !session()->has('admin_impersonator_id'))
-<div class="m3-top-status-banner bg-danger text-white py-1 px-4 d-flex justify-content-between align-items-center position-fixed w-100 shadow-sm" style="z-index: 1045; top: 0; left: 0; font-size: 0.85rem; height: 38px;">
+<div class="m3-top-status-banner bg-danger text-white border-bottom py-1 px-4 d-flex justify-content-between align-items-center position-fixed w-100" style="z-index: 1045; top: 0; left: 0; font-size: 0.85rem; height: 38px;">
     <div class="d-flex align-items-center gap-2">
         <i class="fas fa-exclamation-triangle"></i> 
         <span><strong>{{ __('MODE MAINTENANCE AKTIF:') }}</strong> {{ __('Pengguna non-admin diblokir dari login dan akses web.') }}</span>
@@ -1185,7 +1185,7 @@
                 </div>
                 <i class="fas fa-chevron-down" style="font-size: 0.72rem; color: var(--on-surface-variant);"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2" style="border-radius: var(--radius-md); min-width: 220px; background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
+            <ul class="dropdown-menu dropdown-menu-end border mt-2" style="border-radius: var(--radius-md); min-width: 220px; background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
                 <li class="px-3 py-2 border-bottom" style="border-color: var(--outline-variant) !important;">
                     <div class="fw-bold text-truncate" style="color: var(--on-surface);">{{ Auth::user()->full_name ?? Auth::user()->username }}</div>
                     <small class="text-muted text-truncate d-block">{{ Auth::user()->email ?: (Auth::user()->telegram_id ? 'TG: ' . Auth::user()->telegram_id : 'Member') }}</small>
@@ -1242,7 +1242,7 @@
             <div class="d-flex align-items-center gap-2.5 px-3 pb-2 pt-0.5">
                 @auth
                 <a href="{{ route('profile') }}" class="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1 text-decoration-none" title="{{ __('Buka Profil Saya') }}">
-                    <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-primary overflow-hidden" style="width: 38px; height: 38px; flex-shrink: 0;">
+                    <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width: 38px; height: 38px; flex-shrink: 0; background: var(--primary); color: var(--on-primary);">
                         @if(Auth::user()->avatar)
                             <img src="{{ \Illuminate\Support\Facades\Storage::url(Auth::user()->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                         @else
@@ -1273,7 +1273,7 @@
                     {{ __('Masuk') }}
                 </a>
                 @endauth
-                <button type="button" class="btn btn-sm btn-icon btn-tonal rounded-pill text-secondary flex-shrink-0" id="sidebarCloseBtn" aria-label="{{ __('Tutup') }}" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; padding: 0;">
+                <button type="button" class="btn btn-sm btn-icon btn-tonal rounded-pill text-secondary flex-shrink-0" id="sidebarCloseBtn" aria-label="{{ __('Tutup') }}" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; padding: 0;">
                     <i class="fas fa-times" style="font-size: 0.9rem;"></i>
                 </button>
             </div>
@@ -1328,9 +1328,9 @@
             {{-- 1. MODE BELANJA (Untuk Customer, Tamu, atau Admin/Seller di tab Belanja) --}}
             <div id="sidebarMenuBelanja" class="{{ (in_array($userRole, ['admin', 'seller']) && $isManagementMode) ? 'd-none' : '' }}">
                 <div class="menu-group">
-                    <div class="menu-header px-3"><i class="fas fa-compass me-1 text-primary"></i> {{ __('MENU UTAMA') }}</div>
+                    <div class="menu-header px-3"><i class="fas fa-bag-shopping me-1 text-primary"></i> {{ __('BELANJA & TRANSAKSI') }}</div>
                     <div class="menu-items-grid">
-                        <a href="{{ route('dashboard') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        <a href="{{ route('dashboard') }}" class="menu-item {{ in_array($userRole, ['customer', 'guest'], true) ? 'm3-hide-on-mobile-sheet' : '' }} {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-home text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Home') }}</span>
                         </a>
@@ -1351,13 +1351,22 @@
                             <span class="menu-label-text">{{ __('Tagihan Saya') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $customerPendingBillsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="customerPendingBillsCount" style="font-size: 0.7rem;" @if($customerPendingBillsCount <= 0) hidden @endif>{{ $customerPendingBillsCount }}</span>
                         </a>
-                        <a href="{{ route('vpn.my-accounts') }}" @guest data-guest-modal="true" data-feature-name="{{ __('akun vpn saya') }}" @endguest class="menu-item {{ request()->routeIs('vpn.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-network-wired text-info"></i></div>
-                            <span class="menu-label-text">{{ __('Akun VPN Saya') }}</span>
-                        </a>
                         <a href="{{ route('wishlist.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('produk favorit') }}" @endguest class="menu-item {{ request()->routeIs('wishlist.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-heart text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Favorit & Alert') }}</span>
+                        </a>
+                    </div>
+                </div>
+
+                @php
+                    $canUseRekberBelanja = Auth::check() && Auth::user()->canUseRekber();
+                @endphp
+                <div class="menu-group mt-2">
+                    <div class="menu-header px-3"><i class="fas fa-headset me-1 text-info"></i> {{ __('LAYANAN & BANTUAN') }}</div>
+                    <div class="menu-items-grid {{ ($userRole === 'customer' && $canUseRekberBelanja) ? 'm3-grid-2' : '' }}">
+                        <a href="{{ route('vpn.my-accounts') }}" @guest data-guest-modal="true" data-feature-name="{{ __('akun vpn saya') }}" @endguest class="menu-item {{ request()->routeIs('vpn.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-network-wired text-info"></i></div>
+                            <span class="menu-label-text">{{ __('Akun VPN Saya') }}</span>
                         </a>
                         <a href="{{ route('warranties.index') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pusat garansi') }}" @endguest class="menu-item {{ request()->routeIs('warranties.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-shield-halved text-success"></i></div>
@@ -1373,7 +1382,7 @@
                             <span class="menu-label-text">{{ __('Pusat Chat') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $unreadChatsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="unreadChatsCount" style="font-size: 0.7rem;" @if($unreadChatsCount <= 0) hidden @endif>{{ $unreadChatsCount }}</span>
                         </a>
-                        @if(Auth::check() && Auth::user()->canUseRekber())
+                        @if($canUseRekberBelanja)
                         <a href="{{ route('escrow.index') }}" class="menu-item {{ request()->routeIs('escrow.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-handshake text-info"></i></div>
                             <span class="menu-label-text">{{ __('Rekber (Escrow)') }}</span>
@@ -1386,7 +1395,7 @@
                 </div>
 
                 <div class="menu-group mt-2">
-                    <div class="menu-header px-3"><i class="fas fa-user-circle me-1 text-primary"></i> {{ __('AKUN') }}</div>
+                    <div class="menu-header px-3"><i class="fas fa-user-circle me-1 text-primary"></i> {{ __('AKUN & KEAMANAN') }}</div>
                     <div class="menu-items-grid m3-grid-single-mobile">
                         <a href="{{ route('profile') }}" @guest data-guest-modal="true" data-feature-name="{{ __('profil saya') }}" @endguest class="menu-item @auth m3-hide-on-mobile-sheet @endauth {{ request()->routeIs('profile') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-user-circle text-primary"></i></div>
@@ -1424,23 +1433,15 @@
                 @endif
             </div>
 
-            {{-- 2. MODE MANAGEMENT UNTUK ADMIN --}}
+            {{-- 2. MODE MANAGEMENT UNTUK ADMIN (5 Grup Semantik Berdasarkan Frekuensi & Domain) --}}
             @if($isAdmin)
             <div id="sidebarMenuManagement" class="{{ !$isManagementMode ? 'd-none' : '' }}">
                 <div class="menu-group">
-                    <div class="menu-header px-3 text-primary"><i class="fas fa-shield-alt me-1"></i> {{ __('PANEL ADMIN') }}</div>
-                    <div class="menu-items-grid">
-                        <a href="{{ route('admin.dashboard') }}" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                    <div class="menu-header px-3 text-primary"><i class="fas fa-bolt me-1"></i> {{ __('OPERASIONAL HARIAN') }}</div>
+                    <div class="menu-items-grid m3-grid-2">
+                        <a href="{{ route('admin.dashboard') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-chart-line text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Dashboard Admin') }}</span>
-                        </a>
-                        <a href="{{ route('admin.products.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-boxes-stacked text-info"></i></div>
-                            <span class="menu-label-text">{{ __('Katalog Admin') }}</span>
-                        </a>
-                        <a href="{{ route('admin.stock.index') }}" class="menu-item {{ request()->routeIs('admin.stock.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-cubes text-warning"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Stok') }}</span>
                         </a>
                         <a href="{{ route('admin.orders.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-cart-shopping text-success"></i></div>
@@ -1452,23 +1453,24 @@
                             <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $adminComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminComplaintsCount" style="font-size: 0.7rem;" @if($adminComplaintsCount <= 0) hidden @endif>{{ $adminComplaintsCount }}</span>
                         </a>
-                        <a href="{{ route('admin.broadcast.index') }}" class="menu-item {{ request()->routeIs('admin.broadcast.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-bullhorn text-warning"></i></div>
-                            <span class="menu-label-text">{{ __('Broadcast') }}</span>
+                        <a href="{{ route('admin.vpn-accounts.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('admin.vpn-accounts.*') || request()->routeIs('admin.vpn-servers.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-network-wired text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola VPN') }}</span>
                         </a>
-                        <a href="{{ route('admin.users.index') }}" class="menu-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-users text-primary"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Pelanggan') }}</span>
+                        <a href="{{ route('admin.products.index') }}" class="menu-item {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-boxes-stacked text-info"></i></div>
+                            <span class="menu-label-text">{{ __('Katalog Admin') }}</span>
                         </a>
-                        <a href="{{ route('admin.sellers.index') }}" class="menu-item {{ request()->routeIs('admin.sellers.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-store text-info"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Seller') }}</span>
+                        <a href="{{ route('admin.stock.index') }}" class="menu-item {{ request()->routeIs('admin.stock.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-cubes text-warning"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Stok') }}</span>
                         </a>
-                        <a href="{{ route('admin.withdrawals.index') }}" class="menu-item {{ request()->routeIs('admin.withdrawals.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-money-bill-wave text-success"></i></div>
-                            <span class="menu-label-text">{{ __('Permintaan Payout') }}</span>
-                            <span class="badge bg-danger rounded-pill ms-auto {{ $pendingPayoutsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="pendingPayoutsCount" style="font-size: 0.7rem;" @if($pendingPayoutsCount <= 0) hidden @endif>{{ $pendingPayoutsCount }}</span>
-                        </a>
+                    </div>
+                </div>
+
+                <div class="menu-group mt-2">
+                    <div class="menu-header px-3 text-success"><i class="fas fa-coins me-1"></i> {{ __('KEUANGAN & TAGIHAN') }}</div>
+                    <div class="menu-items-grid">
                         <a href="{{ route('admin.wallet.index') }}" class="menu-item {{ request()->routeIs('admin.wallet.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-coins text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Top-Up Dompet') }}</span>
@@ -1478,17 +1480,10 @@
                             <span class="menu-label-text">{{ __('Custom Payment') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto {{ $adminPendingCustomPaymentsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminPendingCustomPaymentsCount" style="font-size: 0.7rem;" @if($adminPendingCustomPaymentsCount <= 0) hidden @endif>{{ $adminPendingCustomPaymentsCount }}</span>
                         </a>
-                        <a href="{{ route('admin.finance.reports') }}" class="menu-item {{ request()->routeIs('admin.finance.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-file-invoice-dollar text-success"></i></div>
-                            <span class="menu-label-text">{{ __('Laporan Keuangan (P&L)') }}</span>
-                        </a>
-                        <a href="{{ route('admin.coupons.index') }}" class="menu-item {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-ticket text-danger"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Kupon') }}</span>
-                        </a>
-                        <a href="{{ route('admin.promos.index') }}" class="menu-item {{ request()->routeIs('admin.promos.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-bullhorn text-warning"></i></div>
-                            <span class="menu-label-text">{{ __('Promo Dashboard') }}</span>
+                        <a href="{{ route('admin.withdrawals.index') }}" class="menu-item {{ request()->routeIs('admin.withdrawals.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-money-bill-wave text-success"></i></div>
+                            <span class="menu-label-text">{{ __('Permintaan Payout') }}</span>
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $pendingPayoutsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="pendingPayoutsCount" style="font-size: 0.7rem;" @if($pendingPayoutsCount <= 0) hidden @endif>{{ $pendingPayoutsCount }}</span>
                         </a>
                         <a href="{{ route('admin.escrow.index') }}" class="menu-item {{ request()->routeIs('admin.escrow.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-handshake text-info"></i></div>
@@ -1497,10 +1492,42 @@
                                 <span class="badge bg-danger rounded-pill ms-auto" style="font-size: 0.7rem;">{{ $adminEscrowCount }}</span>
                             @endif
                         </a>
-                        <a href="{{ route('admin.vpn-accounts.index') }}" class="menu-item {{ request()->routeIs('admin.vpn-accounts.*') || request()->routeIs('admin.vpn-servers.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-network-wired text-primary"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola VPN') }}</span>
+                        <a href="{{ route('admin.finance.reports') }}" class="menu-item {{ request()->routeIs('admin.finance.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-file-invoice-dollar text-success"></i></div>
+                            <span class="menu-label-text">{{ __('Laporan Keuangan (P&L)') }}</span>
                         </a>
+                    </div>
+                </div>
+
+                <div class="menu-group mt-2">
+                    <div class="menu-header px-3 text-info"><i class="fas fa-users me-1"></i> {{ __('PENGGUNA & PROMOSI') }}</div>
+                    <div class="menu-items-grid">
+                        <a href="{{ route('admin.users.index') }}" class="menu-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-users text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Pelanggan') }}</span>
+                        </a>
+                        <a href="{{ route('admin.sellers.index') }}" class="menu-item {{ request()->routeIs('admin.sellers.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-store text-info"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Seller') }}</span>
+                        </a>
+                        <a href="{{ route('admin.coupons.index') }}" class="menu-item {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-ticket text-danger"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Kupon') }}</span>
+                        </a>
+                        <a href="{{ route('admin.promos.index') }}" class="menu-item {{ request()->routeIs('admin.promos.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-rectangle-ad text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('Promo Dashboard') }}</span>
+                        </a>
+                        <a href="{{ route('admin.broadcast.index') }}" class="menu-item {{ request()->routeIs('admin.broadcast.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-bullhorn text-warning"></i></div>
+                            <span class="menu-label-text">{{ __('Broadcast') }}</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="menu-group mt-2">
+                    <div class="menu-header px-3 text-success"><i class="fas fa-tools me-1"></i> {{ __('INFRASTRUKTUR & TOOL') }}</div>
+                    <div class="menu-items-grid">
                         <a href="{{ route('admin.panel-licenses.index') }}" class="menu-item {{ request()->routeIs('admin.panel-licenses.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-key text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Lisensi PanelXray') }}</span>
@@ -1510,12 +1537,14 @@
                             <span class="menu-label-text">{{ __('Remote Control HP') }}</span>
                             <span class="badge bg-danger rounded-pill ms-auto m3-static-badge" style="font-size: 0.65rem;">ROOT</span>
                         </a>
-                    </div>
-                </div>
-
-                <div class="menu-group mt-2">
-                    <div class="menu-header px-3 text-success"><i class="fas fa-tools me-1"></i> {{ __('TOOL') }}</div>
-                    <div class="menu-items-grid">
+                        <a href="{{ route('developer.api.index') }}" class="menu-item {{ request()->routeIs('developer.api.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-code text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('API Reseller (H2H)') }}</span>
+                        </a>
+                        <a href="{{ route('tools.2fa-generator') }}" class="menu-item {{ request()->routeIs('tools.2fa-generator*') || request()->routeIs('admin.tools.2fa-generator*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-key text-success"></i></div>
+                            <span class="menu-label-text">{{ __('Generator Kode 2FA') }}</span>
+                        </a>
                         <a href="{{ route('admin.tools.github-checker') }}" class="menu-item {{ request()->routeIs('admin.tools.github-checker*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fab fa-github text-body"></i></div>
                             <span class="menu-label-text">{{ __('GitHub Live Checker') }}</span>
@@ -1524,36 +1553,12 @@
                             <div class="menu-icon-box"><i class="fas fa-envelope text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Gmail Live Checker') }}</span>
                         </a>
-                        <a href="{{ route('tools.2fa-generator') }}" class="menu-item {{ request()->routeIs('tools.2fa-generator*') || request()->routeIs('admin.tools.2fa-generator*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-key text-success"></i></div>
-                            <span class="menu-label-text">{{ __('Generator Kode 2FA') }}</span>
-                        </a>
-                        <a href="{{ route('developer.api.index') }}" class="menu-item {{ request()->routeIs('developer.api.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-code text-primary"></i></div>
-                            <span class="menu-label-text">{{ __('API Reseller (H2H)') }}</span>
-                        </a>
                     </div>
                 </div>
 
                 <div class="menu-group mt-2">
-                    <div class="menu-header px-3 text-danger"><i class="fas fa-cogs me-1"></i> {{ __('SISTEM & KONFIGURASI') }}</div>
+                    <div class="menu-header px-3 text-danger"><i class="fas fa-shield-halved me-1"></i> {{ __('SISTEM & KEAMANAN') }}</div>
                     <div class="menu-items-grid">
-                        <a href="{{ route('admin.settings.index') }}" class="menu-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-sliders text-danger"></i></div>
-                            <span class="menu-label-text">{{ __('Konfigurasi Sistem') }}</span>
-                        </a>
-                        <a href="{{ route('admin.audit-logs.index') }}" class="menu-item {{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-clock-rotate-left text-warning"></i></div>
-                            <span class="menu-label-text">{{ __('Log Audit') }}</span>
-                        </a>
-                        <a href="{{ route('admin.website.settings') }}" class="menu-item {{ request()->routeIs('admin.website.settings') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-globe text-primary"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Website') }}</span>
-                        </a>
-                        <a href="{{ route('admin.backup.index') }}" class="menu-item {{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-database text-info"></i></div>
-                            <span class="menu-label-text">{{ __('Backup & Restore') }}</span>
-                        </a>
                         <a href="{{ route('admin.logins.index') }}" class="menu-item {{ request()->routeIs('admin.logins.*') || request()->routeIs('admin.security.firewall*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-shield-virus text-danger"></i></div>
                             <span class="menu-label-text">{{ __('Keamanan & Firewall') }}</span>
@@ -1563,25 +1568,47 @@
                             <div class="menu-icon-box"><i class="fas fa-heart-pulse text-success"></i></div>
                             <span class="menu-label-text">{{ __('Kesehatan Sistem') }}</span>
                         </a>
+                        <a href="{{ route('admin.settings.index') }}" class="menu-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-sliders text-danger"></i></div>
+                            <span class="menu-label-text">{{ __('Konfigurasi Sistem') }}</span>
+                        </a>
+                        <a href="{{ route('admin.website.settings') }}" class="menu-item {{ request()->routeIs('admin.website.settings') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-globe text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Website') }}</span>
+                        </a>
+                        <a href="{{ route('admin.backup.index') }}" class="menu-item {{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-database text-info"></i></div>
+                            <span class="menu-label-text">{{ __('Backup & Restore') }}</span>
+                        </a>
+                        <a href="{{ route('admin.audit-logs.index') }}" class="menu-item {{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-clock-rotate-left text-warning"></i></div>
+                            <span class="menu-label-text">{{ __('Log Audit') }}</span>
+                        </a>
                     </div>
                 </div>
             </div>
 
-            {{-- 3. MODE MANAGEMENT UNTUK SELLER --}}
+            {{-- 3. MODE MANAGEMENT UNTUK SELLER (2 Grup Semantik + Tool) --}}
             @elseif($isSeller)
             <div id="sidebarMenuManagement" class="{{ !$isManagementMode ? 'd-none' : '' }}">
                 <div class="menu-group">
-                    <div class="menu-header px-3 text-info"><i class="fas fa-store me-1"></i> {{ __('PANEL MITRA') }}</div>
-                    <div class="menu-items-grid">
-                        <a href="{{ route('seller.dashboard') }}" class="menu-item {{ request()->routeIs('seller.dashboard') ? 'active' : '' }}">
+                    <div class="menu-header px-3 text-info"><i class="fas fa-store me-1"></i> {{ __('OPERASIONAL TOKO') }}</div>
+                    <div class="menu-items-grid m3-grid-2">
+                        <a href="{{ route('seller.dashboard') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.dashboard') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-chart-pie text-info"></i></div>
                             <span class="menu-label-text">{{ __('Dashboard Seller') }}</span>
                         </a>
-                        <a href="{{ route('seller.analytics') }}" class="menu-item {{ request()->routeIs('seller.analytics') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-chart-area text-primary"></i></div>
-                            <span class="menu-label-text">{{ __('Analitik Penjualan') }}</span>
+                        <a href="{{ route('seller.orders.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-receipt text-success"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" style="font-size: 0.7rem;" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount }}</span>
                         </a>
-                        <a href="{{ route('seller.products.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.products.*') ? 'active' : '' }}">
+                        <a href="{{ route('seller.complaints.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.complaints.*') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-headset text-danger"></i></div>
+                            <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
+                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerComplaintsCount" style="font-size: 0.7rem;" @if($sellerComplaintsCount <= 0) hidden @endif>{{ $sellerComplaintsCount }}</span>
+                        </a>
+                        <a href="{{ route('seller.products.index') }}" class="menu-item {{ request()->routeIs('seller.products.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-box-open text-primary"></i></div>
                             <span class="menu-label-text">{{ __('Produk Saya') }}</span>
                         </a>
@@ -1589,19 +1616,19 @@
                             <div class="menu-icon-box"><i class="fas fa-cubes text-warning"></i></div>
                             <span class="menu-label-text">{{ __('Stok Akun') }}</span>
                         </a>
-                        <a href="{{ route('seller.orders.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-receipt text-success"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Pesanan') }}</span>
-                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" style="font-size: 0.7rem;" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount }}</span>
-                        </a>
-                        <a href="{{ route('seller.complaints.index') }}" class="menu-item {{ request()->routeIs('seller.complaints.*') ? 'active' : '' }}">
-                            <div class="menu-icon-box"><i class="fas fa-headset text-danger"></i></div>
-                            <span class="menu-label-text">{{ __('Kelola Komplain') }}</span>
-                            <span class="badge bg-danger rounded-pill ms-auto {{ $sellerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerComplaintsCount" style="font-size: 0.7rem;" @if($sellerComplaintsCount <= 0) hidden @endif>{{ $sellerComplaintsCount }}</span>
-                        </a>
+                    </div>
+                </div>
+
+                <div class="menu-group mt-2">
+                    <div class="menu-header px-3 text-success"><i class="fas fa-wallet me-1"></i> {{ __('KEUANGAN & TOKO') }}</div>
+                    <div class="menu-items-grid">
                         <a href="{{ route('seller.finance.index') }}" class="menu-item m3-hide-on-mobile-sheet {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-wallet text-success"></i></div>
                             <span class="menu-label-text">{{ __('Dompet & Keuangan') }}</span>
+                        </a>
+                        <a href="{{ route('seller.analytics') }}" class="menu-item {{ request()->routeIs('seller.analytics') ? 'active' : '' }}">
+                            <div class="menu-icon-box"><i class="fas fa-chart-area text-primary"></i></div>
+                            <span class="menu-label-text">{{ __('Analitik Penjualan') }}</span>
                         </a>
                         <a href="{{ route('seller.coupons.index') }}" class="menu-item {{ request()->routeIs('seller.coupons.*') ? 'active' : '' }}">
                             <div class="menu-icon-box"><i class="fas fa-tags text-warning"></i></div>
@@ -1774,44 +1801,51 @@
         @endphp
 
         @if($currentRole === 'admin')
-            {{-- Admin Bottom Nav --}}
-            <a href="{{ route('dashboard') }}" class="mobile-nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="{{ __('Home') }}">
-                <i class="fas fa-home"></i>
-                <span>{{ __('Home') }}</span>
-            </a>
-            <a href="{{ route('admin.products.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.products.*') ? 'active' : '' }}" title="{{ __('Katalog') }}">
-                <i class="fas fa-box"></i>
-                <span>{{ __('Katalog') }}</span>
+            @php
+                $adminMoreHasAlert = (($pendingPayoutsCount ?? 0) + ($adminPendingCustomPaymentsCount ?? 0) + ($adminEscrowCount ?? 0) + ($pendingLoginsCount ?? 0)) > 0;
+            @endphp
+            {{-- Admin Bottom Nav: 4 Tugas Harian Paling Sering + Lainnya --}}
+            <a href="{{ route('admin.dashboard') }}" class="mobile-nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" title="{{ __('Dashboard Admin') }}">
+                <i class="fas fa-chart-line"></i>
+                <span>{{ __('Dashboard') }}</span>
             </a>
             <a href="{{ route('admin.orders.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" title="{{ __('Pesanan') }}">
                 <i class="fas fa-shopping-cart"></i>
                 <span>{{ __('Pesanan') }}</span>
                 <span class="badge bg-danger mobile-nav-badge {{ $adminOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminOrdersCount" data-m3-badge-cap="99" @if($adminOrdersCount <= 0) hidden @endif>{{ $adminOrdersCount > 99 ? '99+' : $adminOrdersCount }}</span>
             </a>
+            <a href="{{ route('admin.vpn-accounts.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.vpn-accounts.*') || request()->routeIs('admin.vpn-servers.*') ? 'active' : '' }}" title="{{ __('Kelola VPN') }}">
+                <i class="fas fa-network-wired"></i>
+                <span>{{ __('VPN') }}</span>
+            </a>
             <a href="{{ route('admin.complaints.index') }}" class="mobile-nav-item {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}" title="{{ __('Komplain') }}">
-                <i class="fas fa-toolbox"></i>
+                <i class="fas fa-headset"></i>
                 <span>{{ __('Komplain') }}</span>
                 <span class="badge bg-danger mobile-nav-badge {{ $adminComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="adminComplaintsCount" data-m3-badge-cap="99" @if($adminComplaintsCount <= 0) hidden @endif>{{ $adminComplaintsCount > 99 ? '99+' : $adminComplaintsCount }}</span>
             </a>
             <button type="button" class="mobile-nav-item" id="bottomNavMenuToggle" aria-label="{{ __('Menu Lainnya') }}">
                 <i class="fas fa-bars"></i>
                 <span>{{ __('Lainnya') }}</span>
+                @if($adminMoreHasAlert)
+                    <span class="mobile-nav-more-dot" aria-hidden="true"></span>
+                @endif
             </button>
 
         @elseif($currentRole === 'seller')
-            {{-- Seller Bottom Nav --}}
-            <a href="{{ route('dashboard') }}" class="mobile-nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="{{ __('Home') }}">
-                <i class="fas fa-home"></i>
-                <span>{{ __('Home') }}</span>
-            </a>
-            <a href="{{ route('seller.products.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.products.*') ? 'active' : '' }}" title="{{ __('Produk') }}">
-                <i class="fas fa-box-open"></i>
-                <span>{{ __('Produk') }}</span>
+            {{-- Seller Bottom Nav: Dashboard + Pesanan + Komplain + Dompet + Lainnya --}}
+            <a href="{{ route('seller.dashboard') }}" class="mobile-nav-item {{ request()->routeIs('seller.dashboard') ? 'active' : '' }}" title="{{ __('Dashboard Seller') }}">
+                <i class="fas fa-chart-pie"></i>
+                <span>{{ __('Dashboard') }}</span>
             </a>
             <a href="{{ route('seller.orders.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}" title="{{ __('Pesanan') }}">
                 <i class="fas fa-receipt"></i>
                 <span>{{ __('Pesanan') }}</span>
                 <span class="badge bg-danger mobile-nav-badge {{ $sellerOrdersCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerOrdersCount" data-m3-badge-cap="99" @if($sellerOrdersCount <= 0) hidden @endif>{{ $sellerOrdersCount > 99 ? '99+' : $sellerOrdersCount }}</span>
+            </a>
+            <a href="{{ route('seller.complaints.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.complaints.*') ? 'active' : '' }}" title="{{ __('Komplain') }}">
+                <i class="fas fa-headset"></i>
+                <span>{{ __('Komplain') }}</span>
+                <span class="badge bg-danger mobile-nav-badge {{ $sellerComplaintsCount > 0 ? '' : 'd-none' }}" data-m3-nav-badge="sellerComplaintsCount" data-m3-badge-cap="99" @if($sellerComplaintsCount <= 0) hidden @endif>{{ $sellerComplaintsCount > 99 ? '99+' : $sellerComplaintsCount }}</span>
             </a>
             <a href="{{ route('seller.finance.index') }}" class="mobile-nav-item {{ request()->routeIs('seller.finance.*') ? 'active' : '' }}" title="{{ __('Dompet') }}">
                 <i class="fas fa-wallet"></i>
@@ -1823,6 +1857,9 @@
             </button>
 
         @else
+            @php
+                $customerMoreHasAlert = (($customerPendingBillsCount ?? 0) + ($customerComplaintsCount ?? 0) + ($customerLoginBadgeCount ?? 0)) > 0;
+            @endphp
             {{-- Customer Bottom Nav --}}
             <a href="{{ route('dashboard') }}" class="mobile-nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="{{ __('Home') }}">
                 <i class="fas fa-home"></i>
@@ -1844,6 +1881,9 @@
             <button type="button" class="mobile-nav-item" id="bottomNavMenuToggle" aria-label="{{ __('Menu Lainnya') }}">
                 <i class="fas fa-bars"></i>
                 <span>{{ __('Lainnya') }}</span>
+                @if($customerMoreHasAlert)
+                    <span class="mobile-nav-more-dot" aria-hidden="true"></span>
+                @endif
             </button>
         @endif
     @else

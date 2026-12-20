@@ -147,7 +147,7 @@
                         aria-selected="{{ !$isServerTab ? 'true' : 'false' }}">
                     <i class="fas fa-users-gear"></i>
                     <span>{{ __('Akun VPN') }}</span>
-                    <span class="badge rounded-pill {{ !$isServerTab ? 'bg-white text-primary' : 'bg-primary-subtle text-primary' }}">{{ $stats['total'] }}</span>
+                    <span class="badge rounded-pill {{ !$isServerTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $stats['total'] }}</span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -162,7 +162,7 @@
                         aria-selected="{{ $isServerTab ? 'true' : 'false' }}">
                     <i class="fas fa-server"></i>
                     <span>{{ __('Server VPN') }}</span>
-                    <span class="badge rounded-pill {{ $isServerTab ? 'bg-white text-primary' : 'bg-primary-subtle text-primary' }}">{{ $serverStats['total'] }}</span>
+                    <span class="badge rounded-pill {{ $isServerTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $serverStats['total'] }}</span>
                 </button>
             </li>
         </ul>
@@ -443,7 +443,7 @@
                                                     title="{{ __('Menu Aksi Lainnya') }}">
                                                 <i class="fas fa-bars"></i>
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-1.5" style="border-radius: 14px; min-width: 225px; z-index: 1060;">
+                                            <ul class="dropdown-menu dropdown-menu-end border py-1.5" style="border-radius: 14px; min-width: 225px; z-index: 1060;">
                                                 <li>
                                                     <button type="button"
                                                             class="dropdown-item py-2 d-flex align-items-center gap-2 btn-direct-vpn-config"
@@ -854,7 +854,7 @@
                                                 title="{{ __('Menu Aksi Server VPN') }}">
                                             <i class="fas fa-bars"></i>
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                        <ul class="dropdown-menu dropdown-menu-end border rounded-4 py-1.5">
                                             @if($server->isApiDriver())
                                             <li>
                                                 <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2 btn-recovery-link-server" data-url="{{ route('admin.vpn-servers.recovery-link', $server->id) }}" data-name="{{ $server->name }}">
@@ -1348,7 +1348,7 @@
 
                     <div class="table-responsive rounded-3 border mb-3 d-none" id="devLogTableWrap">
                         <table class="table table-sm table-hover align-middle mb-0 small">
-                            <thead class="table-light">
+                            <thead class="bg-body-tertiary">
                                 <tr>
                                     <th class="ps-3">{{ __('IP / Sesi') }}</th>
                                     <th>{{ __('Status') }}</th>
@@ -1363,7 +1363,7 @@
 
                     <div id="devLogViolationsWrap" class="d-none">
                         <div class="small fw-bold text-danger mb-1.5"><i class="fas fa-triangle-exclamation me-1"></i>{{ __('Riwayat Pelanggaran Limit IP (log-limit.txt)') }}</div>
-                        <div id="devLogViolationsList" class="p-2.5 rounded-3 border bg-light font-monospace" style="font-size: 0.72rem; max-height: 150px; overflow-y: auto;"></div>
+                        <div id="devLogViolationsList" class="p-2.5 rounded-3 border bg-body-tertiary font-monospace" style="font-size: 0.72rem; max-height: 150px; overflow-y: auto;"></div>
                     </div>
                 </div>
             </div>
@@ -1408,7 +1408,7 @@
                             <i class="fas fa-user-check text-success me-1"></i>{{ __('Pilih Pemilik Baru (User Website)') }} <span class="text-danger">*</span>
                         </label>
 
-                        <div id="transferSelectedUserChip" class="alert alert-success border-0 shadow-sm d-none align-items-center justify-content-between p-2 mb-2" style="border-radius: 12px;">
+                        <div id="transferSelectedUserChip" class="alert alert-success border d-none align-items-center justify-content-between p-2 mb-2" style="border-radius: 12px;">
                             <div class="d-flex align-items-center gap-2 min-w-0">
                                 <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.8rem;">
                                     <i class="fas fa-user"></i>
@@ -1425,10 +1425,10 @@
 
                         <div id="transferUserSearchWrap">
                             <div class="input-group input-group-sm mb-2">
-                                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                <span class="input-group-text bg-body-tertiary border-end-0"><i class="fas fa-search text-muted"></i></span>
                                 <input type="text" id="transferUserSearchInput" class="form-control border-start-0" placeholder="{{ __('Cari nama, @username, email, atau Telegram ID...') }}" autocomplete="off">
                             </div>
-                            <div id="transferUserSearchResults" class="bg-white border rounded-3 p-1 overflow-auto" style="max-height: 190px;">
+                            <div id="transferUserSearchResults" class="bg-body-tertiary border rounded-3 p-1 overflow-auto" style="max-height: 190px;">
                                 @forelse($customers as $c)
                                     <div class="transfer-user-item d-flex align-items-center justify-content-between p-2 rounded-2"
                                          style="cursor: pointer;"
@@ -1515,7 +1515,7 @@
 
                         <div id="vpnCustomerPickerBox" class="d-none mt-2 pt-2 border-top">
                             {{-- Selected Customer Chip --}}
-                            <div id="vpnSelectedCustomerChip" class="alert alert-success border-0 shadow-sm d-none align-items-center justify-content-between p-2 mb-2" style="border-radius: 12px;">
+                            <div id="vpnSelectedCustomerChip" class="alert alert-success border d-none align-items-center justify-content-between p-2 mb-2" style="border-radius: 12px;">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
                                     <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.8rem;">
                                         <i class="fas fa-user"></i>
@@ -1532,10 +1532,10 @@
 
                             <div id="vpnCustomerSearchWrap">
                                 <div class="input-group input-group-sm mb-2">
-                                    <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                    <span class="input-group-text bg-body-tertiary border-end-0"><i class="fas fa-search text-muted"></i></span>
                                     <input type="text" id="vpnCustomerSearchInput" class="form-control border-start-0" placeholder="{{ __('Cari nama, @username, email, atau Telegram ID...') }}" autocomplete="off">
                                 </div>
-                                <div id="vpnCustomerSearchResults" class="bg-white border rounded-3 p-1 overflow-auto" style="max-height: 160px;">
+                                <div id="vpnCustomerSearchResults" class="bg-body-tertiary border rounded-3 p-1 overflow-auto" style="max-height: 160px;">
                                     @forelse($customers as $c)
                                         <div class="vpn-cust-item d-flex align-items-center justify-content-between p-2 rounded-2"
                                              style="cursor: pointer;"
@@ -1615,7 +1615,7 @@
                         <label class="form-label small fw-bold">{{ __('Username VPN') }} <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <input type="text" name="username" id="adminCreateUsername" class="form-control font-monospace" required pattern="[a-zA-Z0-9_-]{3,24}" placeholder="user_sg01" autocomplete="off">
-                            <span class="input-group-text bg-white" id="adminCreateUserIndicator">
+                            <span class="input-group-text bg-body-tertiary" id="adminCreateUserIndicator">
                                 <i class="fas fa-user-check text-muted"></i>
                             </span>
                         </div>
@@ -1901,7 +1901,7 @@
                 </div>
                 <div id="vpnConfigBodyContent">
                     <div id="vpnQrContainer" class="text-center mb-3 d-none">
-                        <canvas id="vpnConfigQrCanvas" width="210" height="210" class="rounded-4 border p-2 bg-white"></canvas>
+                        <canvas id="vpnConfigQrCanvas" width="210" height="210" class="rounded-4 border p-2 bg-white" data-keep-white="true"></canvas>
                     </div>
                     <div id="vpnConfigSniWrap" class="mb-3 d-none">
                         <label class="form-label small fw-bold text-muted mb-1"><i class="fas fa-sliders text-primary me-1"></i>{{ __('Preset Mode SNI / Payload') }}</label>
@@ -2519,7 +2519,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const badge = b.querySelector('.badge');
                 if (!badge) return;
                 const active = b.classList.contains('active');
-                badge.className = 'badge rounded-pill ' + (active ? 'bg-white text-primary' : 'bg-primary-subtle text-primary');
+                badge.className = 'badge rounded-pill ' + (active ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary');
             });
 
             if (window.history && window.history.replaceState) {
@@ -2738,7 +2738,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <i class="fas fa-copy me-1"></i>{{ __("Salin Payload") }}
                     </button>
                 </div>
-                <div class="font-monospace small p-2 rounded-3 bg-white border text-break" style="font-size: 0.76rem; line-height: 1.45;">${escHtml(d.wsPayload)}</div>
+                <div class="font-monospace small p-2 rounded-3 bg-body-tertiary border text-break" style="font-size: 0.76rem; line-height: 1.45;">${escHtml(d.wsPayload)}</div>
             </div>` : ''}
         `;
 

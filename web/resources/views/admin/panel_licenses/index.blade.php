@@ -152,7 +152,7 @@
     </ul>
 
     @if($tab === 'licenses')
-        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        <div class="card border rounded-4 overflow-hidden">
             <div class="card-body border-bottom py-3">
                 <form method="GET" action="{{ route('admin.panel-licenses.index') }}" class="row g-2 align-items-center">
                     <input type="hidden" name="tab" value="licenses">
@@ -223,7 +223,7 @@
                                         aria-label="{{ __('Menu Aksi Lisensi') }}">
                                     <i class="fas fa-bars"></i>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                <ul class="dropdown-menu dropdown-menu-end border rounded-4 py-1.5">
                                     @if($lic->status === 'active')
                                         <li>
                                             <form method="POST" action="{{ route('admin.panel-licenses.status', $lic->id) }}" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Status Lisensi') }}" onsubmit="confirmAction(event, '{{ __('Cabut (revoke) lisensi ini & langsung kirim Push-Sync instan ke VPS?') }}', '{{ __('Cabut Lisensi') }}')">
@@ -469,7 +469,7 @@
                                                 title="{{ __('Menu Aksi Lisensi') }}">
                                             <i class="fas fa-bars"></i>
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 py-1.5">
+                                        <ul class="dropdown-menu dropdown-menu-end border rounded-4 py-1.5">
                                             {{-- Merged Status + Instant Push-Sync --}}
                                             @if($lic->status === 'active')
                                                 <li>
@@ -596,7 +596,7 @@
             </div>
         </div>
     @elseif($tab === 'releases')
-        <div class="card border-0 rounded-4 shadow-sm overflow-hidden" data-m3-island="panel-releases-list">
+        <div class="card border rounded-4 overflow-hidden" data-m3-island="panel-releases-list">
             <div class="card-body border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="small text-muted">
                     {{ __('Jalankan scripts/release/release.ps1 di PC lokal Anda untuk otomatis pack, push ke GitHub, dan mendaftarkan rilis .enc di sini.') }}
@@ -750,7 +750,7 @@
     @else
         <div class="row g-3">
             <div class="col-lg-6">
-                <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card border rounded-4 h-100">
                     <div class="card-body">
                         <h6 class="fw-bold mb-2"><i class="fas fa-signature text-primary me-1"></i>{{ __('Kunci Tanda Tangan ECDSA P-256') }}</h6>
                         <p class="small text-muted mb-3">
@@ -779,7 +779,7 @@
                 </div>
             </div>
             <div class="col-lg-6">
-                <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card border rounded-4 h-100">
                     <div class="card-body">
                         <h6 class="fw-bold mb-2"><i class="fas fa-magnifying-glass text-danger me-1"></i>{{ __('Pelacak Watermark Kebocoran') }}</h6>
                         <p class="small text-muted mb-3">
@@ -824,7 +824,7 @@
 
             {{-- Anti-Tamper Policy Card --}}
             <div class="col-12">
-                <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card border rounded-4">
                     <div class="card-body">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                             <h6 class="fw-bold mb-0"><i class="fas fa-shield-halved text-danger me-1"></i>{{ __('Kebijakan Anti-Tamper & Integrity Manifest (ECDSA + chattr +i)') }}</h6>
@@ -859,7 +859,7 @@
 
             {{-- Auto-Publish Release API Token (1-Command release.ps1) --}}
             <div class="col-12">
-                <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card border rounded-4">
                     <div class="card-body">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                             <h6 class="fw-bold mb-0"><i class="fas fa-rocket text-primary me-1"></i>{{ __('Auto-Publish Release API Token (1-Perintah release.ps1)') }}</h6>

@@ -418,7 +418,7 @@
                                                 title="{{ __('Menu Aksi Lainnya') }}">
                                             <i class="fas fa-bars"></i>
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-1.5" style="border-radius: 14px; min-width: 225px; z-index: 1060;">
+                                        <ul class="dropdown-menu dropdown-menu-end border py-1.5" style="border-radius: 14px; min-width: 225px; z-index: 1060;">
                                             <li>
                                                 <button type="button"
                                                         class="dropdown-item py-2 d-flex align-items-center gap-2 btn-direct-my-vpn-config"
@@ -1961,7 +1961,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <i class="fas fa-copy me-1"></i>{{ __("Salin Payload") }}
                     </button>
                 </div>
-                <div class="font-monospace small p-2 rounded-3 bg-white border text-break" style="font-size: 0.76rem; line-height: 1.45;">${escHtml(d.wsPayload)}</div>
+                <div class="font-monospace small p-2 rounded-3 bg-body-tertiary border text-break" style="font-size: 0.76rem; line-height: 1.45;">${escHtml(d.wsPayload)}</div>
             </div>` : ''}
         `;
 

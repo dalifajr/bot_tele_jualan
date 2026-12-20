@@ -23,7 +23,7 @@
 <div class="row g-4">
     {{-- Left: Details & Stock info --}}
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-0 pt-4 px-4">
                 <div class="d-flex justify-content-between align-items-center">
                     <h5 class="fw-bold mb-0">
@@ -108,7 +108,7 @@
                 <hr>
                 <div class="mb-0">
                     <h6 class="fw-bold mb-3 text-success"><i class="fas fa-key me-2"></i>{{ __('Unit Stok Anda yang Dibeli:') }}</h6>
-                    <div class="bg-light text-body rounded-3 p-3 text-break" style="max-height: 300px; overflow-y: auto; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; border: 1px solid rgba(0,0,0,0.05);">
+                    <div class="bg-body-tertiary text-body rounded-3 p-3 text-break border" style="max-height: 300px; overflow-y: auto; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem;">
 @foreach($displayUnits as $unit)
 <b>Unit #{{ $unit->id }} (Status: {{ $unit->stock_status }}{{ $unit->is_replaced ? ' | Pengganti' : '' }}):</b>
 {{ $unit->raw_text }}
@@ -128,7 +128,7 @@
 
     {{-- Right: Update Resolution card --}}
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3"><i class="fas fa-gavel text-primary me-2"></i>{{ __('Resolusi Tiket (Seller)') }}</h6>
                 
@@ -232,7 +232,7 @@
         </div>
 
         {{-- Audit & Date Info --}}
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card border" style="border-radius: 16px;">
             <div class="card-body p-4 small">
                 <h6 class="fw-bold mb-3">{{ __('Informasi Lain') }}</h6>
                 <div class="d-flex justify-content-between mb-2">

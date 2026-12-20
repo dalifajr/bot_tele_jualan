@@ -221,7 +221,7 @@
             <span class="text-muted d-block" style="font-size: 0.68rem; line-height: 1;">{{ __('Total') }} (<span class="cart-summary-total-qty">{{ __(':qty unit', ['qty' => $cartItems->sum('quantity')]) }}</span>)</span>
             <span class="fw-bold text-primary cart-summary-total-price" style="font-size: 1.1rem;">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
         </div>
-        <a href="{{ route('cart.checkout') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" style="font-size: 0.85rem;">
+        <a href="{{ route('cart.checkout') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2" style="font-size: 0.85rem;">
             <i class="fas fa-shopping-bag"></i> {{ __('Checkout') }}
         </a>
     </div>

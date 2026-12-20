@@ -45,7 +45,7 @@
         <div class="row g-4">
             {{-- Input Form (Order 2 on Mobile, Order 1 on Desktop) --}}
             <div class="col-lg-6 order-2 order-lg-1">
-                <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+                <div class="card border h-100" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-3">{{ __('Masukkan 2FA Secret Key') }}</h5>
                         
@@ -87,7 +87,7 @@
 
             {{-- Display 2FA Card (Order 1 on Mobile, Order 2 on Desktop) --}}
             <div class="col-lg-6 order-1 order-lg-2">
-                <div class="card border-0 shadow-sm text-center h-100" style="border-radius: 16px;">
+                <div class="card border text-center h-100" style="border-radius: 16px;">
                     <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center">
                         <div class="text-secondary small fw-bold text-uppercase mb-2" style="letter-spacing: 1px;">
                             {{ __('Kode 2FA Saat Ini') }}
@@ -107,8 +107,8 @@
                         </div>
 
                         {{-- Generated 6-digit Code (Instant Tap-to-Copy) --}}
-                        <div class="my-2 my-md-3 text-center">
-                            <div id="single-code-display" class="font-monospace fw-bolder text-primary display-4 user-select-all py-1 px-3 rounded-4 d-inline-block" role="button" onclick="copySingleTotpCode()" title="{{ __('Ketuk kode untuk menyalin cepat') }}" style="letter-spacing: 6px; cursor: pointer;">
+                        <div class="my-2 my-md-3 text-center w-100">
+                            <div id="single-code-display" class="font-monospace fw-bolder text-primary user-select-all py-1 px-2 px-sm-3 rounded-4 d-inline-block" role="button" onclick="copySingleTotpCode()" title="{{ __('Ketuk kode untuk menyalin cepat') }}" style="font-size: clamp(1.8rem, 7vw, 2.75rem); letter-spacing: clamp(3px, 1.4vw, 6px); cursor: pointer;">
                                 ------
                             </div>
                             <div class="mt-1">
@@ -123,7 +123,7 @@
 
                         {{-- Copy & Save Action Buttons --}}
                         <div class="mt-2 w-100 d-flex flex-column gap-2" style="max-width: 280px;">
-                            <button type="button" id="btn-copy-single" class="btn btn-primary rounded-pill w-100 py-2.5 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2" onclick="copySingleTotpCode()">
+                            <button type="button" id="btn-copy-single" class="btn btn-primary rounded-pill w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2" onclick="copySingleTotpCode()">
                                 <i class="fas fa-copy"></i>
                                 <span id="btn-copy-text">{{ __('Salin Kode (Copy)') }}</span>
                             </button>
@@ -140,7 +140,7 @@
 
     {{-- TAB 2: BATCH / MULTI-ACCOUNT GENERATOR --}}
     <div class="tab-pane fade" id="batch" role="tabpanel">
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-2">{{ __('Generator Kode 2FA Massal') }}</h5>
                 <p class="text-muted small mb-3">{{ __('Tempel daftar akun atau kumpulan secret key untuk menghasilkan kode 2FA banyak akun sekaligus secara real-time.') }}</p>
@@ -150,7 +150,7 @@
                     <textarea id="batch-input" class="form-control font-monospace" rows="6" placeholder="{{ __('Contoh format:') }}&#10;user1@gmail.com|pass123|JBSWY3DPEHPK3PXP&#10;user2@gmail.com|pass456|HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&#10;F2A: JBSWY3DPEHPK3PXP"></textarea>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <button type="button" class="btn btn-primary rounded-pill px-4" onclick="processBatchInput()">
                         <i class="fas fa-bolt me-2"></i>{{ __('Proses & Hasilkan Kode') }}
                     </button>
@@ -162,7 +162,7 @@
         </div>
 
         {{-- Batch Results Table --}}
-        <div id="batch-results-container" class="card border-0 shadow-sm d-none" style="border-radius: 16px;">
+        <div id="batch-results-container" class="card border d-none" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold mb-0"><i class="fas fa-list-check text-success me-2"></i>{{ __('Hasil Generator Massal (') }}<span id="batch-count">0</span>)</h6>
@@ -193,15 +193,15 @@
 
     {{-- TAB 3: SAVED ACCOUNTS --}}
     <div class="tab-pane fade" id="accounts" role="tabpanel">
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                     <div>
                         <h5 class="fw-bold mb-1"><i class="fas fa-user-shield text-primary me-2"></i>{{ __('Daftar Akun 2FA Tersimpan') }}</h5>
                         <p class="text-muted small mb-0">{{ __('Pantau kode verifikasi realtime yang tersinkronisasi. Semua kode diperbarui otomatis.') }}</p>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="input-group input-group-sm" style="max-width: 250px;">
+                    <div class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto">
+                        <div class="input-group input-group-sm flex-grow-1 flex-md-grow-0" style="max-width: 250px;">
                             <span class="input-group-text bg-body-tertiary border-end-0 rounded-start-pill"><i class="fas fa-search text-muted"></i></span>
                             <input type="text" id="search-saved-accounts" class="form-control bg-body-tertiary border-start-0 rounded-end-pill" placeholder="{{ __('Cari akun...') }}" oninput="filterSavedAccounts()">
                         </div>
@@ -217,7 +217,7 @@
         {{-- Container for Accounts Cards --}}
         <div id="saved-accounts-container">
             @if(!isset($savedAccounts) || $savedAccounts->isEmpty())
-                <div id="saved-accounts-empty" class="card border-0 shadow-sm text-center py-5 px-3" style="border-radius: 16px;">
+                <div id="saved-accounts-empty" class="card border text-center py-5 px-3" style="border-radius: 16px;">
                     <div class="card-body">
                         <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3" style="width: 72px; height: 72px;">
                             <i class="fas fa-shield-cat fs-2"></i>
@@ -235,13 +235,13 @@
                 <div class="row g-3" id="saved-accounts-grid">
                     @foreach($savedAccounts as $account)
                         <div class="col-12 col-md-6 col-xl-4 saved-account-item" id="account-card-{{ $account->id }}" data-account-id="{{ $account->id }}" data-name="{{ strtolower($account->name) }}" data-issuer="{{ strtolower($account->issuer ?? '') }}">
-                            <div class="card border-0 shadow-sm h-100" style="border-radius: 16px; transition: transform 0.2s, box-shadow 0.2s;" data-totp-container data-totp-secret="{{ $account->secret }}">
+                            <div class="card border h-100" style="border-radius: 16px; transition: transform 0.2s, border-color 0.2s;" data-totp-container data-totp-secret="{{ $account->secret }}">
                                 <div class="card-body p-3.5 d-flex flex-column justify-content-between">
                                     {{-- Card Header: Avatar, Name, Issuer, Actions --}}
                                     <div>
                                         <div class="d-flex justify-content-between align-items-start mb-2.5">
                                             <div class="d-flex align-items-center gap-2.5 overflow-hidden">
-                                                <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0 fw-bold shadow-sm" style="width: 42px; height: 42px; font-size: 1.15rem;">
+                                                <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width: 42px; height: 42px; font-size: 1.15rem;">
                                                     {{ strtoupper(substr($account->name, 0, 1)) }}
                                                 </div>
                                                 <div class="overflow-hidden">
@@ -257,7 +257,7 @@
                                                 <button class="btn btn-sm btn-tonal rounded-circle text-muted" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Pilihan') }}" style="width: 32px; height: 32px; padding: 0;">
                                                     <i class="fas fa-ellipsis-v"></i>
                                                 </button>
-                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+                                                <ul class="dropdown-menu dropdown-menu-end rounded-3">
                                                     <li>
                                                         <button class="dropdown-item small py-2 d-flex align-items-center gap-2" type="button" onclick="promptEditAccountName({{ $account->id }}, '{{ addslashes($account->name) }}')">
                                                             <i class="fas fa-edit text-warning"></i>{{ __('Ubah Nama') }}
@@ -306,7 +306,7 @@
 
                                     {{-- Card Footer Action: Copy Button --}}
                                     <div class="pt-2 border-top">
-                                        <button type="button" class="btn btn-primary rounded-pill w-100 py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2" onclick="copyTotpCode(this, '{{ $account->secret }}')">
+                                        <button type="button" class="btn btn-primary rounded-pill w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2" onclick="copyTotpCode(this, '{{ $account->secret }}')">
                                             <i class="fas fa-copy"></i>
                                             <span>{{ __('Salin Kode 2FA') }}</span>
                                         </button>
@@ -316,7 +316,7 @@
                         </div>
                     @endforeach
                 </div>
-                <div id="no-search-results" class="card border-0 shadow-sm text-center py-4 px-3 d-none" style="border-radius: 16px;">
+                <div id="no-search-results" class="card border text-center py-4 px-3 d-none" style="border-radius: 16px;">
                     <p class="text-muted mb-0"><i class="fas fa-search me-2"></i>{{ __('Tidak ada akun tersimpan yang cocok dengan pencarian.') }}</p>
                 </div>
             @endif
@@ -560,7 +560,7 @@
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                             <span class="fw-bolder fs-5 font-monospace ${computedCode ? 'text-success' : 'text-muted'}" ${computedCode ? `role="button" onclick="copySpecificCode('${computedCode}', this)" title="{{ __('Ketuk untuk salin') }}"` : ''}>${computedCode ? computedCode : '------'}</span>
                             ${computedCode ? `
-                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm d-flex align-items-center gap-1.5" onclick="copySpecificCode('${computedCode}', this)">
+                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1.5" onclick="copySpecificCode('${computedCode}', this)">
                                     <i class="fas fa-copy"></i>
                                     <span>{{ __('Salin') }}</span>
                                 </button>

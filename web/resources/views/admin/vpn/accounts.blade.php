@@ -434,7 +434,7 @@
                 <input type="hidden" name="action_type" id="renewActionType" value="add">
                 <div class="modal-body pt-2">
                     {{-- Segmented Mode Toggle --}}
-                    <div class="d-flex p-1 bg-light rounded-pill mb-3 border">
+                    <div class="d-flex p-1 bg-body-tertiary rounded-pill mb-3 border">
                         <button type="button" class="btn btn-sm rounded-pill flex-grow-1 fw-semibold py-1.5 transition-all" id="renewTabAddBtn">
                             <i class="fas fa-plus-circle me-1 text-success"></i>{{ __('Tambah Durasi') }}
                         </button>
@@ -471,7 +471,7 @@
                     </div>
 
                     {{-- Estimasi Expired Baru --}}
-                    <div class="p-2.5 rounded-3 bg-light border d-flex justify-content-between align-items-center mb-3">
+                    <div class="p-2.5 rounded-3 bg-body-tertiary border d-flex justify-content-between align-items-center mb-3">
                         <span class="small text-muted" id="renewExpiryLabel">{{ __('Estimasi Expired Baru:') }}</span>
                         <span class="small fw-bold font-monospace text-body" id="renewEstimatedExpiry">--</span>
                     </div>
@@ -569,7 +569,7 @@
             </div>
             <div class="modal-body pt-2">
                 <div id="vpnQrContainer" class="text-center mb-3 d-none">
-                    <canvas id="vpnConfigQrCanvas" width="210" height="210" class="rounded-4 border p-2 bg-white"></canvas>
+                    <canvas id="vpnConfigQrCanvas" width="210" height="210" class="rounded-4 border p-2 bg-white" data-keep-white="true"></canvas>
                 </div>
                 <div id="vpnLinksContainer" class="d-flex flex-column gap-2 mb-3"></div>
                 <label class="form-label small fw-bold text-muted">{{ __('Teks Konfigurasi Lengkap') }}</label>
@@ -654,9 +654,8 @@ document.addEventListener('DOMContentLoaded', function () {
             renewDaysLabel.innerHTML = '{{ __("Kurangi Durasi (Hari)") }} <span class="text-danger">*</span>';
             renewAddPresets?.classList.add('d-none');
             renewReducePresets?.classList.remove('d-none');
-            renewTabAddBtn?.classList.remove('bg-white', 'shadow-sm');
-            renewTabAddBtn?.classList.add('text-muted');
-            renewTabReduceBtn?.classList.add('bg-white', 'shadow-sm');
+            renewTabAddBtn?.classList.remove('bg-body', 'border');
+            renewTabReduceBtn?.classList.add('bg-body', 'border');
             renewTabReduceBtn?.classList.remove('text-muted');
             renewSubmitBtn.className = 'btn btn-danger rounded-pill px-4 fw-semibold';
             renewSubmitBtn.textContent = '{{ __("Kurangi Masa Aktif") }}';
@@ -668,9 +667,9 @@ document.addEventListener('DOMContentLoaded', function () {
             renewDaysLabel.innerHTML = '{{ __("Tambah Durasi (Hari)") }} <span class="text-danger">*</span>';
             renewAddPresets?.classList.remove('d-none');
             renewReducePresets?.classList.add('d-none');
-            renewTabAddBtn?.classList.add('bg-white', 'shadow-sm');
+            renewTabAddBtn?.classList.add('bg-body', 'border');
             renewTabAddBtn?.classList.remove('text-muted');
-            renewTabReduceBtn?.classList.remove('bg-white', 'shadow-sm');
+            renewTabReduceBtn?.classList.remove('bg-body', 'border');
             renewTabReduceBtn?.classList.add('text-muted');
             renewSubmitBtn.className = 'btn btn-success rounded-pill px-4 fw-semibold';
             renewSubmitBtn.textContent = '{{ __("Perpanjang Sekarang") }}';

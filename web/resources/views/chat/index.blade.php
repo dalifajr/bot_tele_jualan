@@ -465,7 +465,7 @@
 @endpush
 
 @section('content')
-<div class="card border-0 shadow-sm chat-viewport-card" id="chatViewportCard" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
+<div class="card border chat-viewport-card" id="chatViewportCard" style="border-radius: 16px; overflow: hidden; height: calc(100vh - 180px); min-height: 500px;">
     <div class="row g-0 h-100">
         {{-- Left Contacts List --}}
         <div id="chatContactsPane" class="col-md-4 border-end d-flex flex-column h-100 chat-col-pane {{ $selectedContact ? 'd-none d-md-flex' : '' }}" style="background-color: var(--surface-container-low, var(--bs-body-bg));">
@@ -501,7 +501,7 @@
                            data-contact-last-active="{{ $contact->last_active_label }}"
                            style="border-radius: var(--radius-lg, 16px); background: var(--primary-container, #eaddff); color: var(--on-primary-container, #21005d); transition: background-color 0.15s ease;">
                             <div class="position-relative">
-                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px; background: var(--primary); color: var(--on-primary);">
                                     @if($cAvatarUrl)
                                         <img src="{{ $cAvatarUrl }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
@@ -538,7 +538,7 @@
                            data-contact-last-active="{{ $contact->last_active_label }}"
                            style="border-radius: var(--radius-lg, 16px); transition: background-color 0.15s ease;">
                             <div class="position-relative">
-                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 44px; height: 44px; min-width: 44px; background: var(--primary); color: var(--on-primary);">
                                     @if($cAvatarUrl)
                                         <img src="{{ $cAvatarUrl }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
@@ -580,7 +580,7 @@
                         <i class="fas fa-arrow-left text-body"></i>
                     </a>
                     <div class="position-relative">
-                        <div id="headerContactAvatar" class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 40px; height: 40px; min-width: 40px;">
+                        <div id="headerContactAvatar" class="rounded-circle d-flex align-items-center justify-content-center fw-bold small overflow-hidden" style="width: 40px; height: 40px; min-width: 40px; background: var(--primary); color: var(--on-primary);">
                             @if($selectedContact && $selectedContact->avatar)
                                 <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedContact->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                             @elseif($selectedContact)
@@ -1052,7 +1052,7 @@
                 return `
                     <div class="chat-msg-row is-mine" id="${isOptimistic ? '' : 'chat-msg-' + escapeHtml(msg.id)}" data-msg-id="${isOptimistic ? '' : escapeHtml(msg.id)}">
                         ${replyBtn}
-                        <div class="chat-bubble chat-bubble-mine shadow-sm" style="${isOptimistic ? 'opacity: 0.72;' : ''}">
+                        <div class="chat-bubble chat-bubble-mine" style="${isOptimistic ? 'opacity: 0.72;' : ''}">
                             ${replyHtml}
                             ${productHtml}
                             ${attachmentHtml}
@@ -1069,7 +1069,7 @@
 
             return `
                 <div class="chat-msg-row is-other" id="chat-msg-${escapeHtml(msg.id)}" data-msg-id="${escapeHtml(msg.id)}">
-                    <div class="chat-bubble chat-bubble-other shadow-sm">
+                    <div class="chat-bubble chat-bubble-other">
                         ${replyHtml}
                         ${productHtml}
                         ${attachmentHtml}

@@ -44,7 +44,7 @@
 {{-- Row 1: 6 Core Security KPI Cards --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Aturan Aktif') }}</small>
                 <div class="fs-3 fw-bold text-primary mt-1">{{ $activeRulesCount }}</div>
@@ -53,7 +53,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Login Gagal (24j)') }}</small>
                 <div class="fs-3 fw-bold text-danger mt-1">{{ $failedLogins24h }}</div>
@@ -62,7 +62,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Login Sukses (24j)') }}</small>
                 <div class="fs-3 fw-bold text-success mt-1">{{ $successLogins24h }}</div>
@@ -71,7 +71,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Sesi Aktif (24j)') }}</small>
                 <div class="fs-3 fw-bold text-body mt-1">{{ $activeSessionsCount }}</div>
@@ -80,7 +80,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Adopsi 2FA') }}</small>
                 <div class="fs-3 fw-bold text-primary mt-1">{{ $twoFactorAdoptionRate }}%</div>
@@ -89,7 +89,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3">
                 <small class="text-secondary fw-semibold d-block">{{ __('Akun Suspended') }}</small>
                 <div class="fs-3 fw-bold text-warning mt-1">{{ $suspendedUsersCount }}</div>
@@ -102,7 +102,7 @@
 {{-- Row 2: 7-Day Attack Trend Chart & Security Posture Checklist --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
@@ -115,7 +115,7 @@
         </div>
     </div>
     <div class="col-lg-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
                 <div>
                     <h6 class="fw-bold text-body mb-3"><i class="fas fa-clipboard-check text-primary me-1.5"></i>{{ __('Postur Keamanan Sistem') }}</h6>
@@ -165,7 +165,7 @@
 <div class="row g-4 mb-4">
     {{-- Desktop Inline Add Form --}}
     <div class="col-lg-4 d-none d-lg-block">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-ban text-danger me-1.5"></i>{{ __('Tambah Aturan Blokir Baru') }}</h6>
                 @include('admin.security.partials.firewall_rule_form', ['idPrefix' => 'desktop'])
@@ -174,7 +174,7 @@
     </div>
 
     <div class="col-12 col-lg-8" data-m3-island="admin-firewall-rules">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center justify-content-between flex-grow-1 flex-lg-grow-0 gap-2">
@@ -328,7 +328,7 @@
 {{-- Row 4: Threat Intelligence (Aggressive IPs, Targeted Accounts, Multi-Account Spam IPs) --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-5">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-radar text-danger me-1.5"></i>{{ __('IP Agresif & Brute-Force (7 Hari)') }}</h6>
                 @forelse($topSuspiciousIps as $row)
@@ -379,7 +379,7 @@
     </div>
 
     <div class="col-lg-3">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-crosshairs text-warning me-1.5"></i>{{ __('Target Akun Diserang') }}</h6>
                 @forelse($targetedAccounts as $acc)
@@ -397,7 +397,7 @@
     </div>
 
     <div class="col-lg-4">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-users-slash text-primary me-1.5"></i>{{ __('Deteksi IP Multi-Akun (Anti-Spam)') }}</h6>
                 @forelse($multiAccountIps as $mip)
@@ -435,7 +435,7 @@
 {{-- Row 5: Live Active Sessions Supervision + Suspended Accounts & Security Audit Feed --}}
 <div class="row g-4">
     <div class="col-lg-7">
-        <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-laptop-medical text-primary me-1.5"></i>{{ __('Pengawasan Sesi Perangkat Aktif') }}</h6>
                 {{-- Desktop Table --}}
@@ -537,7 +537,7 @@
     </div>
 
     <div class="col-lg-5">
-        <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card border rounded-4 mb-4">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-user-lock text-warning me-1.5"></i>{{ __('Akun Ditangguhkan Terbaru') }}</h6>
                 @forelse($suspendedUsers as $su)
@@ -557,7 +557,7 @@
             </div>
         </div>
 
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card border rounded-4">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-body mb-3"><i class="fas fa-clock-rotate-left text-primary me-1.5"></i>{{ __('Log Peristiwa Keamanan Terakhir') }}</h6>
                 @forelse($recentSecurityEvents as $ev)

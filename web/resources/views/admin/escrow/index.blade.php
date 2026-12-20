@@ -10,10 +10,10 @@
         <p class="text-muted small mb-0">{{ __('Kelola transaksi rekening bersama, verifikasi deposit masuk, pelepasan payout, dan penyelesaian sengketa.') }}</p>
     </div>
     <div class="col-12 col-md-7 text-md-end d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-        <a href="{{ route('admin.escrow.create') }}" class="btn btn-primary rounded-pill px-3 shadow-sm fw-semibold">
+        <a href="{{ route('admin.escrow.create') }}" class="btn btn-primary rounded-pill px-3 fw-semibold">
             <i class="fas fa-plus me-1"></i> {{ __('Inisiasi Rekber Baru') }}
         </a>
-        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#escrowSettingsModal">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#escrowSettingsModal">
             <i class="fas fa-cog me-1"></i> {{ __('Tarif & Rekening') }}
         </button>
     </div>
@@ -22,7 +22,7 @@
 {{-- Metric Cards --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 14px;">
+        <div class="card border p-3 h-100" style="border-radius: 14px;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                     <i class="fas fa-shield-halved fs-5"></i>
@@ -35,7 +35,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 14px;">
+        <div class="card border p-3 h-100" style="border-radius: 14px;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                     <i class="fas fa-receipt fs-5"></i>
@@ -48,7 +48,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 14px;">
+        <div class="card border p-3 h-100" style="border-radius: 14px;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                     <i class="fas fa-money-bill-transfer fs-5"></i>
@@ -61,7 +61,7 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 14px;">
+        <div class="card border p-3 h-100" style="border-radius: 14px;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                     <i class="fas fa-gavel fs-5"></i>
@@ -76,13 +76,13 @@
 </div>
 
 {{-- Filters & Search --}}
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 14px;">
+<div class="card border mb-4" style="border-radius: 14px;">
     <div class="card-body p-3">
         <form action="{{ route('admin.escrow.index') }}" method="GET" class="row g-2 align-items-center">
             <div class="col-12 col-md-4">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="fas fa-search"></i></span>
-                    <input type="text" name="search" class="form-control bg-light border-start-0" placeholder="{{ __('Cari kode, judul, pembeli, penjual...') }}" value="{{ $search }}">
+                    <span class="input-group-text bg-body-tertiary border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" name="search" class="form-control bg-body-tertiary border-start-0" placeholder="{{ __('Cari kode, judul, pembeli, penjual...') }}" value="{{ $search }}">
                 </div>
             </div>
             <div class="col-8 col-md-6">
@@ -102,7 +102,7 @@
 </div>
 
 {{-- Transactions Table --}}
-<div class="card border-0 shadow-sm" style="border-radius: 16px;" data-m3-island="admin-escrow-table">
+<div class="card border" style="border-radius: 16px;" data-m3-island="admin-escrow-table">
     <div class="card-body p-0">
         @if($transactions->isEmpty())
             <div class="text-center py-5 text-muted">
@@ -154,7 +154,7 @@
                                         <button class="btn btn-sm btn-light rounded-pill px-2.5 border" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Pilihan Aksi') }}">
                                             <i class="fas fa-ellipsis-vertical"></i>
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+                                        <ul class="dropdown-menu dropdown-menu-end border rounded-3">
                                             <li>
                                                 <a class="dropdown-item small py-2" href="{{ route('admin.escrow.show', $trx->transaction_code) }}">
                                                     <i class="fas fa-eye text-primary me-2"></i> {{ __('Detail & Kelola') }}
@@ -289,7 +289,7 @@
                         <label class="form-label small fw-bold text-muted">{{ __('Persentase Biaya Rekber (%)') }} <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <input type="number" step="0.1" name="fee_percent" class="form-control rounded-start-3" value="{{ $feePercent }}" min="0" max="50" required>
-                            <span class="input-group-text bg-light text-muted">%</span>
+                            <span class="input-group-text bg-body-tertiary text-muted">%</span>
                         </div>
                         <div class="form-text small text-muted">{{ __('Biaya dihitung murni berdasarkan persentase nominal transaksi rekber.') }}</div>
                     </div>

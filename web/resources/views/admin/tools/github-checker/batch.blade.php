@@ -197,10 +197,11 @@
     </div>
 </div>
 
-{{-- Result Table --}}
+{{-- Result Table (Desktop >= 768px) & Mobile Card List (< 768px) --}}
 <div class="card checker-card">
     <div class="card-body p-0">
-        <div class="log-container table-responsive" id="log-container">
+        {{-- Desktop Table --}}
+        <div class="log-container table-responsive d-none d-md-block" id="log-container">
             <table class="table table-hover align-middle mb-0" id="result-table">
                 <thead class="sticky-top" style="background: var(--surface-container-low);">
                     <tr class="text-secondary small border-bottom">
@@ -219,6 +220,20 @@
                     {{-- Populated via JavaScript --}}
                 </tbody>
             </table>
+        </div>
+
+        {{-- Mobile Compact Card List (< 768px) --}}
+        <div class="d-md-none">
+            <div class="d-flex align-items-center justify-content-between px-3 py-2.5 border-bottom bg-body-tertiary">
+                <label class="form-check-label d-flex align-items-center gap-2 small fw-semibold text-body mb-0 cursor-pointer">
+                    <input type="checkbox" class="form-check-input m-0" id="select-all-results-mobile" onchange="toggleAllResults(this.checked)">
+                    <span>{{ __('Pilih Semua Hasil') }}</span>
+                </label>
+                <span class="small text-secondary">{{ __('Ketuk untuk memilih') }}</span>
+            </div>
+            <div class="p-2.5 d-flex flex-column gap-2" id="result-mobile-list" style="max-height: 460px; overflow-y: auto;">
+                {{-- Populated via JavaScript --}}
+            </div>
         </div>
     </div>
 </div>
@@ -274,9 +289,11 @@
             updateCounters();
             updateProgress(data.batch.checked, data.batch.total);
 
-            // Populate table
+            // Populate table & mobile list
             const tbody = document.getElementById('result-tbody');
+            const mobileList = document.getElementById('result-mobile-list');
             tbody.innerHTML = '';
+            if (mobileList) mobileList.innerHTML = '';
             
             const statusConfig = {
                 'approved': { badge: 'bg-success', icon: '✅', label: 'APPROVED' },
@@ -292,7 +309,7 @@
                 row.setAttribute('data-status', r.result);
                 row.setAttribute('data-username', r.username);
                 row.innerHTML = `
-                    <td class="px-4"><input type="checkbox" class="form-check-input result-cb" value="${r.username}" data-stock-id="${r.stock_id || ''}" onchange="updateActionCount()"></td>
+                    <td class="px-4"><input type="checkbox" class="form-check-input result-cb" value="${r.username}" data-stock-id="${r.stock_id || ''}" onchange="syncDesktopCbToMobile(this)"></td>
                     <td class="fw-bold text-muted">${i + 1}</td>
                     <td class="fw-medium">${r.username}</td>
                     <td><span class="badge ${cfg.badge} status-badge rounded-pill px-3">${cfg.icon} ${cfg.label}</span></td>
@@ -301,6 +318,7 @@
                     <td class="text-muted small">${r.checked_at}</td>
                 `;
                 tbody.appendChild(row);
+                appendMobileResultCard(i + 1, r.username, r.result, cfg, formatJoinedDate(r.github_joined_at), r.detail, r.checked_at);
                 
                 if (r.stock_id) {
                     stockMap[r.username] = r.stock_id;
@@ -367,10 +385,38 @@
         });
     }
 
+    function appendMobileResultCard(num, username, status, cfg, joinedHtml, detail, timeStr) {
+        const mobileList = document.getElementById('result-mobile-list');
+        if (!mobileList) return;
+        const card = document.createElement('div');
+        card.className = 'm3-mobile-item-card p-2.5 result-mobile-card';
+        card.setAttribute('data-status', status);
+        card.setAttribute('data-username', username);
+        card.innerHTML = `
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-1.5">
+                <label class="d-flex align-items-center gap-2 min-w-0 mb-0 cursor-pointer flex-grow-1">
+                    <input type="checkbox" class="form-check-input result-cb-mobile m-0 flex-shrink-0" value="${username}" onchange="syncMobileCbToDesktop(this)">
+                    <span class="badge bg-body-tertiary text-secondary border rounded-pill px-2 py-0.5 flex-shrink-0" style="font-size: 0.68rem;">#${num}</span>
+                    <span class="fw-bold text-body text-truncate" style="font-size: 0.86rem;">${username}</span>
+                </label>
+                <span class="badge ${cfg.badge} status-badge rounded-pill px-2.5 flex-shrink-0">${cfg.icon} ${cfg.label}</span>
+            </div>
+            <div class="small text-muted text-break mb-1.5" style="font-size: 0.78rem;">${detail || '-'}</div>
+            <div class="d-flex align-items-center justify-content-between gap-2 pt-1.5 border-top small text-secondary" style="font-size: 0.72rem;">
+                <span><i class="far fa-calendar me-1"></i>${joinedHtml}</span>
+                <span class="font-monospace">${timeStr || '-'}</span>
+            </div>
+        `;
+        mobileList.appendChild(card);
+        mobileList.scrollTop = mobileList.scrollHeight;
+    }
+
     function updateCurrentRow(username) {
         const tbody = document.getElementById('result-tbody');
         const existingTemp = document.getElementById('temp-checking-row');
         if (existingTemp) existingTemp.remove();
+        const existingMobileTemp = document.getElementById('temp-checking-mobile');
+        if (existingMobileTemp) existingMobileTemp.remove();
 
         const row = document.createElement('tr');
         row.id = 'temp-checking-row';
@@ -386,6 +432,16 @@
         `;
         tbody.appendChild(row);
 
+        const mobileList = document.getElementById('result-mobile-list');
+        if (mobileList) {
+            const tempCard = document.createElement('div');
+            tempCard.id = 'temp-checking-mobile';
+            tempCard.className = 'm3-mobile-item-card p-2.5 d-flex align-items-center justify-content-between gap-2';
+            tempCard.innerHTML = `<span class="fw-semibold small text-truncate">#${currentIndex + 1} ${username}</span><span class="small text-primary flex-shrink-0"><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Checking...') }}</span>`;
+            mobileList.appendChild(tempCard);
+            mobileList.scrollTop = mobileList.scrollHeight;
+        }
+
         const container = document.getElementById('log-container');
         container.scrollTop = container.scrollHeight;
     }
@@ -394,6 +450,8 @@
         const tbody = document.getElementById('result-tbody');
         const existingTemp = document.getElementById('temp-checking-row');
         if (existingTemp) existingTemp.remove();
+        const existingMobileTemp = document.getElementById('temp-checking-mobile');
+        if (existingMobileTemp) existingMobileTemp.remove();
 
         const statusConfig = {
             'approved': { badge: 'bg-success', icon: '✅', label: 'APPROVED' },
@@ -410,7 +468,7 @@
         row.setAttribute('data-status', result.result);
         row.setAttribute('data-username', result.username);
         row.innerHTML = `
-            <td class="px-4"><input type="checkbox" class="form-check-input result-cb" value="${result.username}" data-stock-id="${result.stock_id || ''}" onchange="updateActionCount()"></td>
+            <td class="px-4"><input type="checkbox" class="form-check-input result-cb" value="${result.username}" data-stock-id="${result.stock_id || ''}" onchange="syncDesktopCbToMobile(this)"></td>
             <td class="fw-bold text-muted">${currentIndex + 1}</td>
             <td class="fw-medium">${result.username}</td>
             <td><span class="badge ${cfg.badge} status-badge rounded-pill px-3">${cfg.icon} ${cfg.label}</span></td>
@@ -419,6 +477,7 @@
             <td class="text-muted small">${now}</td>
         `;
         tbody.appendChild(row);
+        appendMobileResultCard(currentIndex + 1, result.username, result.result, cfg, formatJoinedDate(result.github_joined_at), result.detail, now);
 
         const container = document.getElementById('log-container');
         container.scrollTop = container.scrollHeight;
@@ -497,11 +556,37 @@
     }
 
     // ─── Actions ───
-    function toggleAllResults() {
-        const checked = document.getElementById('select-all-results').checked;
+    function syncMobileCbToDesktop(mobileCb) {
+        const val = mobileCb.value;
+        document.querySelectorAll('.result-cb').forEach(cb => {
+            if (cb.value === val) cb.checked = mobileCb.checked;
+        });
+        updateActionCount();
+    }
+
+    function syncDesktopCbToMobile(desktopCb) {
+        const val = desktopCb.value;
+        document.querySelectorAll('.result-cb-mobile').forEach(cb => {
+            if (cb.value === val) cb.checked = desktopCb.checked;
+        });
+        updateActionCount();
+    }
+
+    function toggleAllResults(explicitState) {
+        const masterDesktop = document.getElementById('select-all-results');
+        const masterMobile = document.getElementById('select-all-results-mobile');
+        const checked = typeof explicitState === 'boolean' ? explicitState : (masterDesktop ? masterDesktop.checked : false);
+        if (masterDesktop) masterDesktop.checked = checked;
+        if (masterMobile) masterMobile.checked = checked;
         document.querySelectorAll('.result-cb').forEach(cb => {
             const row = cb.closest('tr');
-            if (row.style.display !== 'none') {
+            if (row && row.style.display !== 'none') {
+                cb.checked = checked;
+            }
+        });
+        document.querySelectorAll('.result-cb-mobile').forEach(cb => {
+            const card = cb.closest('.result-mobile-card');
+            if (card && card.style.display !== 'none') {
                 cb.checked = checked;
             }
         });
@@ -533,6 +618,15 @@
             } else {
                 row.style.display = 'none';
                 const cb = row.querySelector('.result-cb');
+                if (cb) cb.checked = false;
+            }
+        });
+        document.querySelectorAll('#result-mobile-list .result-mobile-card').forEach(card => {
+            if (status === 'all' || card.getAttribute('data-status') === status) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+                const cb = card.querySelector('.result-cb-mobile');
                 if (cb) cb.checked = false;
             }
         });

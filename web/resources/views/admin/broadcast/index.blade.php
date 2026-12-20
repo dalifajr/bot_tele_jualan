@@ -997,7 +997,7 @@ function buildFailuresTabHtml(data) {
                         class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1.5 ${isActive ? 'btn-primary' : 'btn-light border'}">
                     <i class="${escapeAnalyticsHtml(cat.icon)}"></i>
                     <span>${escapeAnalyticsHtml(cat.label)}</span>
-                    <span class="badge ${isActive ? 'bg-white text-primary' : 'bg-danger-subtle text-danger'} rounded-pill">${cat.count}</span>
+                    <span class="badge ${isActive ? 'bg-body text-primary border' : 'bg-danger-subtle text-danger'} rounded-pill">${cat.count}</span>
                 </button>
             `;
         })
@@ -1051,7 +1051,7 @@ function buildFailuresTabHtml(data) {
         ${categoryNoteHtml}
         <div class="table-responsive rounded-4 border" style="max-height: 380px; overflow-y: auto; border-color: var(--outline-variant, var(--bs-border-color)) !important;">
             <table class="table table-sm table-hover align-middle mb-0">
-                <thead class="table-light sticky-top">
+                <thead class="bg-body-tertiary sticky-top">
                     <tr>
                         <th class="border-0 ps-3">{{ __('Penerima') }}</th>
                         <th class="border-0">{{ __('Kategori Penyebab') }}</th>
@@ -1163,13 +1163,13 @@ function renderBroadcastAnalytics(data, tab = null) {
                     onclick="switchBroadcastAnalyticsTab('reads')"
                     class="btn btn-sm rounded-pill flex-fill fw-semibold py-2 ${activeAnalyticsTab === 'reads' ? 'btn-primary' : 'btn-link text-body text-decoration-none'}">
                 <i class="fas fa-eye me-1.5"></i>{{ __('Laporan Dibaca') }}
-                <span class="badge ${activeAnalyticsTab === 'reads' ? 'bg-white text-primary' : 'bg-primary-subtle text-primary'} rounded-pill ms-1">${data.read_count}</span>
+                <span class="badge ${activeAnalyticsTab === 'reads' ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary'} rounded-pill ms-1">${data.read_count}</span>
             </button>
             <button type="button"
                     onclick="switchBroadcastAnalyticsTab('failures')"
                     class="btn btn-sm rounded-pill flex-fill fw-semibold py-2 ${activeAnalyticsTab === 'failures' ? 'btn-danger' : 'btn-link text-body text-decoration-none'}">
                 <i class="fas fa-triangle-exclamation me-1.5"></i>{{ __('Penyebab Gagal') }}
-                <span class="badge ${activeAnalyticsTab === 'failures' ? 'bg-white text-danger' : (failedCount > 0 ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary')} rounded-pill ms-1">${failedCount}</span>
+                <span class="badge ${activeAnalyticsTab === 'failures' ? 'bg-body text-danger border' : (failedCount > 0 ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary')} rounded-pill ms-1">${failedCount}</span>
             </button>
         </div>
     `;

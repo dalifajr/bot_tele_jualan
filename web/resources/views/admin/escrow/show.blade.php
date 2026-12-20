@@ -40,7 +40,7 @@
     {{-- Main Column: Detail & Aksi Admin --}}
     <div class="col-12 col-lg-7">
         {{-- Card 1: Data Finansial & Rekening --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-money-check-dollar text-primary"></i> {{ __('Data Finansial & Rekening Pencairan') }}
@@ -77,7 +77,7 @@
 
         {{-- Card 2: Aksi Admin - Verifikasi Deposit Masuk --}}
         @if($transaction->status === \App\Models\EscrowTransaction::STATUS_DEPOSIT_SUBMITTED)
-            <div class="card border-0 shadow-sm border-start border-info border-4 mb-4" style="border-radius: 16px;">
+            <div class="card border border-start border-info border-4 mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-info mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-receipt"></i> {{ __('Tindakan Admin: Verifikasi Mutasi Deposit Masuk') }}
@@ -106,7 +106,7 @@
 
         {{-- Card 3: Aksi Admin - Pencairan Dana ke Penjual (Payout) --}}
         @if($transaction->status === \App\Models\EscrowTransaction::STATUS_WAITING_PAYOUT)
-            <div class="card border-0 shadow-sm border-start border-warning border-4 mb-4" style="border-radius: 16px;">
+            <div class="card border border-start border-warning border-4 mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-warning mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-money-bill-transfer"></i> {{ __('Tindakan Admin: Pencairan Dana (Payout) ke Penjual') }}
@@ -137,7 +137,7 @@
 
         {{-- Card 4: Aksi Admin - Arbitrase Sengketa --}}
         @if($transaction->status === \App\Models\EscrowTransaction::STATUS_DISPUTED)
-            <div class="card border-0 shadow-sm border-start border-danger border-4 mb-4" style="border-radius: 16px;">
+            <div class="card border border-start border-danger border-4 mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-danger mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-gavel"></i> {{ __('Tindakan Admin: Putusan Arbitrase Sengketa') }}
@@ -183,7 +183,7 @@
         @endif
 
         {{-- Section Serah Terima Barang --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-box-archive text-secondary"></i> {{ __('Data Barang / Akun yang Diserahkan') }}
@@ -201,7 +201,7 @@
 
     {{-- Right Column: Audit Trail & Chat History --}}
     <div class="col-12 col-lg-5">
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body"><i class="fas fa-comments text-primary me-1"></i> {{ __('Diskusi Ruang Rekber') }}</h6>
             </div>
@@ -240,7 +240,7 @@
         </div>
 
         {{-- Timeline Card --}}
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card border" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body"><i class="fas fa-clock-rotate-left text-info me-1"></i> {{ __('Audit Trail Timeline') }}</h6>
             </div>

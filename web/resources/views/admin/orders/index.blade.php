@@ -32,7 +32,7 @@
 </div>
 
 {{-- Filters Row --}}
-<div class="card border-0 shadow-sm mb-3" style="border-radius: 14px;">
+<div class="card border mb-3" style="border-radius: 14px;">
     <div class="card-body p-2 p-md-3">
         <form action="{{ route('admin.orders.index') }}" method="GET" class="row g-2 align-items-center">
             @if(request('status'))
@@ -41,14 +41,14 @@
             
             <div class="col-md-6">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light border-0 ps-3"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control border-0 bg-light py-2" placeholder="{{ __('Cari No. Order, nama, Telegram ID, nominal...') }}" value="{{ request('search') }}">
+                    <span class="input-group-text bg-body-tertiary border-0 ps-3"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control border-0 bg-body-tertiary py-2" placeholder="{{ __('Cari No. Order, nama, Telegram ID, nominal...') }}" value="{{ request('search') }}">
                 </div>
             </div>
 
             {{-- Product Filter --}}
             <div class="col-md-3 col-6">
-                <select name="product_id" class="form-select form-select-sm border-0 bg-light py-2">
+                <select name="product_id" class="form-select form-select-sm border-0 bg-body-tertiary py-2">
                     <option value="">{{ __('Semua Produk') }}</option>
                     @php
                         $filterProducts = \App\Models\Product::orderBy('name')->get();
@@ -72,13 +72,13 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px;" data-m3-island="admin-orders-table">
+<div class="card border overflow-hidden" style="border-radius: 16px;" data-m3-island="admin-orders-table">
     <div class="card-body p-0">
         @if($orders->count() > 0)
         <!-- Desktop Table View -->
         <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
-                <thead class="bg-light">
+                <thead class="bg-body-tertiary">
                     <tr class="text-secondary small border-bottom">
                         <th class="px-4 py-3 border-0">{{ __('No. Order') }}</th>
                         <th class="py-3 border-0">{{ __('Pelanggan') }}</th>
@@ -148,7 +148,7 @@
             @php
                 $orderUrl = route('admin.orders.show', $order->id);
             @endphp
-            <div class="card border border-subtle shadow-sm rounded-3 p-3 shopee-admin-card"
+            <div class="card border rounded-3 p-3 shopee-admin-card"
                  role="button"
                  tabindex="0"
                  onclick="window.location.href='{{ $orderUrl }}'"

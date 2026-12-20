@@ -12,7 +12,7 @@
 </div>
 
 {{-- Search Bar --}}
-<div class="card border-0 shadow-sm mb-3" style="border-radius: 14px;">
+<div class="card border mb-3" style="border-radius: 14px;">
     <div class="card-body p-2 p-md-3">
         <form action="{{ route('seller.orders.index') }}" method="GET" class="row g-2 align-items-center">
             @if(request('status'))
@@ -20,8 +20,8 @@
             @endif
             <div class="col">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light border-0 ps-3"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control border-0 bg-light py-2" placeholder="{{ __('Cari no. order, produk, atau pelanggan...') }}" value="{{ request('search') }}">
+                    <span class="input-group-text bg-body-tertiary border-0 ps-3"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control border-0 bg-body-tertiary py-2" placeholder="{{ __('Cari no. order, produk, atau pelanggan...') }}" value="{{ request('search') }}">
                     @if(request('search'))
                         <a href="{{ route('seller.orders.index', request('status') ? ['status' => request('status')] : []) }}" class="btn btn-light border-0 px-2.5 text-muted d-flex align-items-center" title="{{ __('Reset') }}">
                             <i class="fas fa-times-circle"></i>
@@ -58,13 +58,13 @@
     </a>
 </div>
 
-<div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px;" data-m3-island="seller-orders-table">
+<div class="card border overflow-hidden" style="border-radius: 16px;" data-m3-island="seller-orders-table">
     <div class="card-body p-0">
         @if($orders->count() > 0)
         <!-- Desktop Table View -->
         <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
-                <thead class="bg-light">
+                <thead class="bg-body-tertiary">
                     <tr class="text-secondary small border-bottom">
                         <th class="px-4 py-3 border-0">{{ __('No. Order') }}</th>
                         <th class="py-3 border-0">{{ __('Pelanggan') }}</th>
@@ -126,7 +126,7 @@
             @php
                 $orderUrl = route('seller.orders.show', $order->id);
             @endphp
-            <div class="card border border-subtle shadow-sm rounded-3 p-3 shopee-seller-card"
+            <div class="card border rounded-3 p-3 shopee-seller-card"
                  role="button"
                  tabindex="0"
                  onclick="window.location.href='{{ $orderUrl }}'"

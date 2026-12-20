@@ -78,7 +78,7 @@
                 <div class="card h-100 overflow-hidden lift-hover seller-stat-card-gradient seller-stat-card-wallet">
                     <div class="card-body p-3 p-md-4 position-relative">
                         <div class="position-relative z-1">
-                            <span class="badge bg-white text-primary px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Saldo Dompet') }}</span>
+                            <span class="badge bg-body text-primary border px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Saldo Dompet') }}</span>
                             <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($user->wallet_balance, 0, ',', '.') }}</h3>
                             <div class="d-flex align-items-center justify-content-between pt-2" style="font-size: 0.75rem; border-top: 1px solid rgba(var(--primary-rgb), 0.2);">
                                 <span class="opacity-75">{{ __('Komisi:') }} <strong>{{ !empty($user->commission_per_product) ? __('Per-Produk') : ($user->platform_fee_percent . '%') }}</strong></span>
@@ -94,7 +94,7 @@
                 <div class="card h-100 overflow-hidden lift-hover seller-stat-card-gradient seller-stat-card-held">
                     <div class="card-body p-3 p-md-4 position-relative">
                         <div class="position-relative z-1">
-                            <span class="badge bg-white px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Tertahan') }}</span>
+                            <span class="badge bg-body text-warning-emphasis border px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Tertahan') }}</span>
                             <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($heldBalance, 0, ',', '.') }}</h3>
                             <div class="d-flex align-items-center justify-content-between pt-2" style="font-size: 0.75rem; border-top: 1px solid rgba(180, 83, 9, 0.22);">
                                 <span class="opacity-75">{{ __('Garansi') }}</span>
@@ -107,7 +107,7 @@
 
             <!-- 3. Monthly Earnings Card -->
             <div class="col-6 col-lg-3">
-                <div class="card border-0 shadow-sm h-100 lift-hover overflow-hidden">
+                <div class="card border h-100 lift-hover overflow-hidden">
                     <div class="card-body p-3 p-md-4">
                         <div class="d-flex justify-content-between align-items-center mb-1 mb-md-2">
                             <span class="badge bg-success-subtle text-success px-2 px-md-3 py-1 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Pendapatan') }}</span>
@@ -130,7 +130,7 @@
 
             <!-- 4. Active Stock & Review Card -->
             <div class="col-6 col-lg-3">
-                <div class="card border-0 shadow-sm h-100 lift-hover overflow-hidden">
+                <div class="card border h-100 lift-hover overflow-hidden">
                     <div class="card-body p-3 p-md-4">
                         <div class="d-flex justify-content-between align-items-center mb-1 mb-md-2">
                             <span class="badge bg-info-subtle text-info px-2 px-md-3 py-1 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Stok & Rating') }}</span>
@@ -154,7 +154,7 @@
 <div class="row g-4 mb-4">
     <!-- Chart: Daily Revenue Trend -->
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold mb-1 text-body"><i class="fas fa-chart-line text-primary me-2"></i>{{ __('Tren Pendapatan Harian') }}</h5>
@@ -179,7 +179,7 @@
 
     <!-- Chart: Order Status Ratio -->
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-chart-pie text-success me-2"></i>{{ __('Rasio Status Order') }}</h5>
                 <p class="text-muted small mb-0">{{ __('Persentase sukses vs batal/expired') }}</p>
@@ -205,7 +205,7 @@
 <div class="row g-4 mb-4">
     <!-- Top Performing Products Table -->
     <div class="col-lg-7">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-trophy text-warning me-2"></i>{{ __('Produk Terlaris') }}</h5>
                 <p class="text-muted small mb-0">{{ __('5 produk dengan jumlah penjualan unit terbanyak') }}</p>
@@ -263,7 +263,7 @@
 
     <!-- Product Share Donut Chart -->
     <div class="col-lg-5">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
                 <h5 class="fw-bold mb-1 text-body"><i class="fas fa-chart-pie text-info me-2"></i>{{ __('Porsi Penjualan per Produk') }}</h5>
                 <p class="text-muted small mb-0">{{ __('Distribusi jumlah unit terjual untuk setiap produk') }}</p>
@@ -279,7 +279,7 @@
 <div class="row g-4 mb-4">
     <!-- Quick Start Guide -->
     <div class="col-12 col-lg-7">
-        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+        <div class="card border rounded-4 p-4 h-100">
             <h5 class="fw-bold mb-3 text-body"><i class="fas fa-compass text-primary me-2"></i>{{ __('Panduan Cepat Operasional Seller') }}</h5>
             <div class="d-flex flex-column gap-3 mt-2">
                 <div class="d-flex gap-3 align-items-start">
@@ -316,7 +316,7 @@
 
     <!-- Finance Overview -->
     <div class="col-12 col-lg-5">
-        <div class="card border-0 shadow-sm p-4 h-100">
+        <div class="card border p-4 h-100">
             <h5 class="fw-bold mb-3 text-body"><i class="fas fa-hand-holding-usd text-primary me-2"></i>{{ __('Status Payout Terakhir') }}</h5>
             <div class="text-center py-4 mb-3" style="background-color: var(--surface-container-low); border: 1px solid var(--outline-variant); border-radius: var(--radius-lg, 20px);">
                 <i class="fas fa-history text-muted mb-2 fs-3"></i>
@@ -341,7 +341,7 @@
 </div>
 
 <!-- Recent Orders Table -->
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+<div class="card border rounded-4 overflow-hidden mb-4">
     <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
         <h5 class="fw-bold mb-0 text-body"><i class="fas fa-history text-secondary me-2"></i>{{ __('5 Pesanan Sukses Terakhir (Stok Anda)') }}</h5>
     </div>

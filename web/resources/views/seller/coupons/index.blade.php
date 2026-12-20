@@ -9,14 +9,14 @@
         <h4 class="fw-bold mb-1">{{ __('Kupon & Promosi Toko') }}</h4>
         <p class="text-muted mb-0">{{ __('Kelola kupon diskon eksklusif untuk produk-produk toko Anda.') }}</p>
     </div>
-    <button type="button" class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#createSellerCouponModal">
+    <button type="button" class="btn btn-warning text-dark fw-bold rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#createSellerCouponModal">
         <i class="fas fa-plus-circle me-1"></i> {{ __('Buat Kupon Toko') }}
     </button>
 </div>
 
 {{-- Flash Messages --}}
 @if($errors->any())
-<div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius: 12px;">
+<div class="alert alert-danger border mb-4" style="border-radius: 12px;">
     <div class="d-flex align-items-center gap-2 mb-2">
         <i class="fas fa-exclamation-circle fs-5"></i>
         <strong class="small">{{ __('Periksa input Anda kembali:') }}</strong>
@@ -32,7 +32,7 @@
 {{-- Coupon Stats --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3.5 d-flex align-items-center gap-3">
                 <div class="p-2.5 bg-warning-subtle text-warning rounded-3">
                     <i class="fas fa-ticket-alt fs-4"></i>
@@ -45,7 +45,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3.5 d-flex align-items-center gap-3">
                 <div class="p-2.5 bg-success-subtle text-success rounded-3">
                     <i class="fas fa-check-circle fs-4"></i>
@@ -58,7 +58,7 @@
         </div>
     </div>
     <div class="col-12 col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+        <div class="card border h-100" style="border-radius: 16px;">
             <div class="card-body p-3.5 d-flex align-items-center gap-3">
                 <div class="p-2.5 bg-primary-subtle text-primary rounded-3">
                     <i class="fas fa-chart-line fs-4"></i>
@@ -74,12 +74,12 @@
 
 {{-- Coupons Table --}}
 <div data-m3-island="seller-coupons-list">
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+<div class="card border mb-4" style="border-radius: 16px;">
     <div class="card-body p-0">
         {{-- Desktop Table View --}}
         <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
-                <thead class="table-light">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th class="px-4 py-3">{{ __('Kode Kupon') }}</th>
                         <th class="py-3">{{ __('Tipe & Nilai') }}</th>
@@ -484,7 +484,7 @@
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-0 bg-secondary-subtle p-4">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-white p-2 d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
+                    <div class="rounded-circle bg-body border p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                         <i class="fas fa-edit text-warning fs-5"></i>
                     </div>
                     <div>
