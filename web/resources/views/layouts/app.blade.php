@@ -936,18 +936,20 @@
 </div>
 
 @if(session()->has('admin_impersonator_id'))
-<div class="m3-top-status-banner bg-warning text-warning-emphasis border-bottom py-2 px-4 d-flex justify-content-between align-items-center position-fixed w-100" style="z-index: 1045; top: 0; left: 0; font-size: 0.9rem; height: 40px;">
-    <div class="d-flex align-items-center gap-2">
-        <i class="fas fa-user-secret"></i> 
-        <span>{{ __('Anda sedang login sebagai') }} <strong>{{ Auth::user()->full_name ?? Auth::user()->username }}</strong> ({{ __('Sesi Admin') }})</span>
+<div class="m3-top-status-banner bg-warning text-dark border-bottom py-1.5 px-2.5 px-md-4 d-flex justify-content-between align-items-center gap-2 position-fixed w-100" style="z-index: 1045; top: 0; left: 0; font-size: 0.82rem; min-height: 40px; height: 40px; color: #1d1b20 !important;">
+    <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1" style="color: #1d1b20 !important;">
+        <i class="fas fa-user-secret flex-shrink-0"></i>
+        <span class="text-truncate">{{ __('Anda sedang login sebagai') }} <strong>{{ Auth::user()->full_name ?? Auth::user()->username }}</strong> <span class="d-none d-sm-inline">({{ __('Sesi Admin') }})</span></span>
         @if($globalMaintenanceActive ?? false)
-        <span class="badge bg-danger text-white ms-2" style="font-size: 0.72rem; vertical-align: middle;"><i class="fas fa-screwdriver-wrench me-1"></i>{{ __('Maintenance Aktif') }}</span>
+        <span class="badge bg-danger text-white ms-1 flex-shrink-0 d-none d-md-inline-flex align-items-center" style="font-size: 0.72rem;"><i class="fas fa-screwdriver-wrench me-1"></i>{{ __('Maintenance Aktif') }}</span>
         @endif
     </div>
-    <form action="{{ route('admin.users.stop-impersonating') }}" method="POST" class="m-0">
+    <form action="{{ route('admin.users.stop-impersonating') }}" method="POST" class="m-0 flex-shrink-0">
         @csrf
-        <button type="submit" class="btn btn-xs btn-outline-dark rounded-pill px-3 py-0 font-weight-bold" style="font-size: 0.8rem; border-width: 2px; line-height: 1.5;">
-            <i class="fas fa-sign-out-alt me-1"></i> {{ __('Kembali ke Admin') }}
+        <button type="submit" class="btn btn-xs btn-outline-dark rounded-pill px-2.5 px-md-3 py-0 fw-bold text-nowrap d-inline-flex align-items-center gap-1" style="font-size: 0.76rem; border-width: 1.5px; line-height: 1.5; min-height: 28px; color: #1d1b20; border-color: #1d1b20;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span class="d-none d-sm-inline">{{ __('Kembali ke Admin') }}</span>
+            <span class="d-sm-none">{{ __('Admin') }}</span>
         </button>
     </form>
 </div>
@@ -1324,9 +1326,10 @@
             @endif
         </div>
 
-        <div class="py-2">
+        <div class="py-2 m3-sidebar-swipe-viewport" id="sidebarSwipeViewport">
+            <div class="m3-sidebar-swipe-track {{ (in_array($userRole, ['admin', 'seller']) && $isManagementMode) ? 'is-management' : '' }}" id="sidebarSwipeTrack" data-has-management="{{ in_array($userRole, ['admin', 'seller']) ? '1' : '0' }}">
             {{-- 1. MODE BELANJA (Untuk Customer, Tamu, atau Admin/Seller di tab Belanja) --}}
-            <div id="sidebarMenuBelanja" class="{{ (in_array($userRole, ['admin', 'seller']) && $isManagementMode) ? 'd-none' : '' }}">
+            <div id="sidebarMenuBelanja" class="m3-sidebar-swipe-pane {{ (in_array($userRole, ['admin', 'seller']) && $isManagementMode) ? 'd-none' : '' }}">
                 <div class="menu-group">
                     <div class="menu-header px-3"><i class="fas fa-bag-shopping me-1 text-primary"></i> {{ __('BELANJA & TRANSAKSI') }}</div>
                     <div class="menu-items-grid">
@@ -1435,7 +1438,7 @@
 
             {{-- 2. MODE MANAGEMENT UNTUK ADMIN (5 Grup Semantik Berdasarkan Frekuensi & Domain) --}}
             @if($isAdmin)
-            <div id="sidebarMenuManagement" class="{{ !$isManagementMode ? 'd-none' : '' }}">
+            <div id="sidebarMenuManagement" class="m3-sidebar-swipe-pane {{ !$isManagementMode ? 'd-none' : '' }}">
                 <div class="menu-group">
                     <div class="menu-header px-3 text-primary"><i class="fas fa-bolt me-1"></i> {{ __('OPERASIONAL HARIAN') }}</div>
                     <div class="menu-items-grid m3-grid-2">
@@ -1590,7 +1593,7 @@
 
             {{-- 3. MODE MANAGEMENT UNTUK SELLER (2 Grup Semantik + Tool) --}}
             @elseif($isSeller)
-            <div id="sidebarMenuManagement" class="{{ !$isManagementMode ? 'd-none' : '' }}">
+            <div id="sidebarMenuManagement" class="m3-sidebar-swipe-pane {{ !$isManagementMode ? 'd-none' : '' }}">
                 <div class="menu-group">
                     <div class="menu-header px-3 text-info"><i class="fas fa-store me-1"></i> {{ __('OPERASIONAL TOKO') }}</div>
                     <div class="menu-items-grid m3-grid-2">
@@ -1678,6 +1681,7 @@
                 @endif
             </div>
             @endif
+            </div>
         </div>
 
         {{-- Hidden tags for support card backward compatibility tests --}}
@@ -2434,19 +2438,49 @@
     window.switchSidebarRoleTab = function(mode) {
         const belanjaMenu = document.getElementById('sidebarMenuBelanja');
         const managementMenu = document.getElementById('sidebarMenuManagement');
+        const swipeTrack = document.getElementById('sidebarSwipeTrack');
         const switches = document.querySelectorAll('.m3-segmented-switch');
         const tabBelanjaBtns = document.querySelectorAll('.tab-btn-belanja');
         const tabMgmtBtns = document.querySelectorAll('.tab-btn-management');
         const isBelanja = mode === 'belanja';
+        const isMobileSwipe = window.innerWidth < 992 && swipeTrack && swipeTrack.dataset.hasManagement === '1';
 
-        switches.forEach(sw => sw.classList.toggle('is-management', !isBelanja));
+        switches.forEach(sw => {
+            sw.classList.toggle('is-management', !isBelanja);
+            const ind = sw.querySelector('.m3-segmented-indicator');
+            if (ind) {
+                ind.style.transition = '';
+                ind.style.transform = '';
+            }
+        });
+
+        if (swipeTrack) {
+            swipeTrack.classList.remove('is-swiping');
+            swipeTrack.style.transform = '';
+            swipeTrack.style.transition = '';
+            if (isMobileSwipe) {
+                if (swipeTrack.__m3SlideTimer) {
+                    clearTimeout(swipeTrack.__m3SlideTimer);
+                }
+                swipeTrack.classList.add('is-animating');
+                swipeTrack.classList.toggle('is-management', !isBelanja);
+                swipeTrack.__m3SlideTimer = setTimeout(() => {
+                    swipeTrack.classList.remove('is-animating');
+                    swipeTrack.__m3SlideTimer = null;
+                }, 310);
+            } else {
+                swipeTrack.classList.toggle('is-management', !isBelanja);
+            }
+        }
 
         const revealMenu = (el) => {
             if (!el) return;
             el.classList.remove('d-none', 'm3-tab-entering');
-            void el.offsetWidth;
-            el.classList.add('m3-tab-entering');
-            setTimeout(() => el.classList.remove('m3-tab-entering'), 360);
+            if (!isMobileSwipe) {
+                void el.offsetWidth;
+                el.classList.add('m3-tab-entering');
+                setTimeout(() => el.classList.remove('m3-tab-entering'), 360);
+            }
         };
 
         if (isBelanja) {
@@ -2502,7 +2536,7 @@
                         <span class="badge rounded-pill fw-semibold {{ ($totalUnreadCount ?? 0) > 0 ? '' : 'd-none' }}" data-notif-bell-badge data-notif-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 9px;" @if(($totalUnreadCount ?? 0) <= 0) hidden @endif>
                             {{ $totalUnreadCount ?? 0 }} {{ __('Baru') }}
                         </span>
-                        <button type="button" class="m3-notif-icon-btn" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}" style="width: 30px; height: 30px; font-size: 0.88rem;">
+                        <button type="button" class="m3-notif-icon-btn btn-tonal rounded-circle" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}" style="width: 36px; height: 36px; font-size: 0.9rem; background: var(--surface-container-high);">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>

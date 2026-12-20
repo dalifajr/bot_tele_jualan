@@ -154,11 +154,11 @@
         transform: translate(-50%, -50%) scale(0.94);
         width: 92%;
         max-width: 490px;
-        background: var(--surface-container-high, #fff);
+        background: var(--surface-container-low, #f3edf7);
         border: 1px solid var(--outline-variant, #cac4d0);
         border-radius: 28px;
         padding: 24px;
-        box-shadow: var(--elevate2, 0 4px 16px rgba(0, 0, 0, 0.12));
+        box-shadow: none;
         opacity: 0;
         transition: transform 220ms ease, opacity 200ms ease;
         max-height: 90vh;
@@ -176,9 +176,11 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: var(--surface-container-high, #fff);
+        background: var(--surface-container-low, #f3edf7);
+        border-top: 1px solid var(--outline-variant, #cac4d0);
         border-radius: 28px 28px 0 0;
         padding: 14px 18px max(18px, env(safe-area-inset-bottom));
+        box-shadow: none;
         transform: translateY(100%);
         transition: transform 240ms cubic-bezier(0.05, 0.7, 0.1, 1);
         max-height: 90dvh;
@@ -196,11 +198,12 @@
         touch-action: none;
     }
     .vpn-drawer-pill {
-        width: 32px;
+        width: 36px;
         height: 4px;
         border-radius: 9999px;
         background: var(--on-surface-variant, #49454f);
-        opacity: 0.4;
+        opacity: 0.42;
+        transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease;
     }
 }
 </style>

@@ -2864,6 +2864,55 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
                     transform 140ms var(--md-sys-motion-easing-emphasized) !important;
     }
 
+    /* High-specificity deduplication override: MUST follow .menu-item { display: flex !important; } */
+    .sidebar .menu-item.m3-hide-on-mobile-sheet,
+    .menu-items-grid .menu-item.m3-hide-on-mobile-sheet,
+    .m3-hide-on-mobile-sheet {
+        display: none !important;
+    }
+
+    /* === MOBILE MENU SHEET HORIZONTAL SWIPE TRACK (Belanja <-> Admin/Seller) === */
+    .m3-sidebar-swipe-viewport {
+        overflow-x: hidden !important;
+        width: 100%;
+        touch-action: pan-y;
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"] {
+        display: flex !important;
+        align-items: flex-start !important;
+        width: 200% !important;
+        transform: translate3d(0%, 0, 0);
+        transition: transform 280ms var(--md-sys-motion-easing-emphasized-decelerate);
+        will-change: transform;
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"].is-management {
+        transform: translate3d(-50%, 0, 0);
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"].is-swiping {
+        transition: none !important;
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"] > .m3-sidebar-swipe-pane {
+        display: block !important;
+        width: 50% !important;
+        flex: 0 0 50% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"]:not(.is-swiping):not(.is-animating) > .m3-sidebar-swipe-pane.d-none {
+        max-height: 1px !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+    }
+
+    html[data-motion="reduced"] .m3-sidebar-swipe-track[data-has-management="1"] {
+        transition: none !important;
+    }
+
     .menu-item:only-child {
         flex-direction: row !important;
         justify-content: flex-start !important;
@@ -3116,25 +3165,34 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
 }
 
 [data-bs-theme="dark"] .seller-stat-card-gradient .badge.bg-white {
-    background-color: #ffffff !important;
-    color: #0d6efd !important;
+    background-color: var(--surface-container-lowest, #181a1f) !important;
+    color: var(--primary, #a8c7fa) !important;
+    border: 1px solid var(--outline-variant, #44474e) !important;
 }
 
 [data-bs-theme="dark"] .seller-stat-card-held .badge.bg-white,
 [data-bs-theme="dark"] .seller-stat-card-finance-held .badge.bg-white {
-    background-color: #ffffff !important;
-    color: #b45309 !important;
+    background-color: var(--surface-container-lowest, #181a1f) !important;
+    color: var(--cm-sys-color-status-warning, #fdd663) !important;
+    border: 1px solid rgba(253, 214, 99, 0.32) !important;
 }
 
 [data-bs-theme="dark"] .seller-stat-card-gradient .btn-light {
-    background-color: #ffffff !important;
-    color: #0d6efd !important;
-    border-color: rgba(255, 255, 255, 0.5) !important;
+    background-color: var(--surface-container-lowest, #181a1f) !important;
+    color: var(--on-surface, #e2e2e9) !important;
+    border-color: var(--outline-variant, #44474e) !important;
+}
+
+[data-bs-theme="dark"] .seller-stat-card-gradient .btn-light:hover {
+    background-color: var(--surface-container-high, #282a2f) !important;
+    color: var(--primary, #a8c7fa) !important;
+    border-color: var(--primary, #a8c7fa) !important;
 }
 
 [data-bs-theme="dark"] .seller-stat-card-held .btn-light,
 [data-bs-theme="dark"] .seller-stat-card-finance-held .btn-light {
-    color: #b45309 !important;
+    color: var(--cm-sys-color-status-warning, #fdd663) !important;
+    border-color: rgba(253, 214, 99, 0.35) !important;
 }
 
 [data-bs-theme="dark"] .input-group-text {
@@ -5553,10 +5611,10 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     }
 
     .modal-content {
-        background-color: var(--surface-container-high) !important;
+        background-color: var(--surface-container-low) !important;
         border-radius: var(--radius-xl, 28px) !important;
         border: 1px solid var(--outline-variant) !important;
-        box-shadow: var(--elevate3) !important;
+        box-shadow: none !important;
         padding: 16px 20px !important;
         animation: none !important;
         overflow: hidden !important;
@@ -5568,6 +5626,31 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     padding: 16px 20px 10px 20px;
     background-color: transparent;
     border-bottom-color: var(--outline-variant);
+}
+
+.modal-header .btn-close {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 9999px !important;
+    background-color: var(--surface-container-high) !important;
+    background-size: 0.72rem !important;
+    opacity: 0.85 !important;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, opacity 150ms ease !important;
+}
+
+.modal-header .btn-close:hover {
+    background-color: var(--surface-container-highest) !important;
+    opacity: 1 !important;
+}
+
+.modal-content .form-control:not([type="range"]):not([type="color"]),
+.modal-content .form-select,
+.modal-content .input-group-text {
+    background-color: var(--surface-container-lowest);
+    border-color: var(--outline-variant);
 }
 
 .modal-title {
@@ -5593,7 +5676,7 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 [data-bs-theme="dark"] .modal-content {
-    background-color: var(--surface-container-high, #2b2930) !important;
+    background-color: var(--surface-container-low, #1d1f24) !important;
     color: var(--on-surface, #e6e0e9) !important;
     border-color: var(--outline-variant, #49454f) !important;
 }
@@ -5627,13 +5710,13 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     }
 
     .modal-content {
-        background-color: var(--surface-container-high) !important;
+        background-color: var(--surface-container-low) !important;
         border-radius: 28px 28px 0 0 !important;
         border-bottom: none !important;
         border-top: 1px solid var(--outline-variant) !important;
         border-left: none !important;
         border-right: none !important;
-        box-shadow: var(--elevate2) !important;
+        box-shadow: none !important;
         max-height: 88dvh !important;
         display: flex !important;
         flex-direction: column !important;
@@ -5654,6 +5737,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
         position: relative !important;
         flex-shrink: 0 !important;
         padding: 24px 20px 10px 20px !important;
+        cursor: grab;
+        touch-action: none !important;
     }
 
     .modal-body {
@@ -5676,11 +5761,12 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
         top: 10px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
-        width: 32px !important;
+        width: 36px !important;
         height: 4px !important;
         background: var(--on-surface-variant, #49454f) !important;
-        opacity: 0.4 !important;
+        opacity: 0.42 !important;
         border-radius: 9999px !important;
+        transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease !important;
     }
 
     /* Never render a fake drag handle on static / non-dismissible modals or top-anchored search */
@@ -7399,22 +7485,22 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 .m3-mobile-hub-top {
-    background: var(--surface-container-lowest);
+    background: var(--surface-container-low);
     border-bottom: 1px solid var(--outline-variant);
     padding: 10px 16px 12px;
     flex-shrink: 0;
     cursor: grab;
-    touch-action: none;
+    touch-action: none !important;
 }
 
 .m3-mobile-hub-handle {
-    width: 32px;
+    width: 36px;
     height: 4px;
     border-radius: var(--radius-pill);
     background: var(--on-surface-variant, #49454f);
-    opacity: 0.4;
+    opacity: 0.42;
     margin: 0 auto 10px;
-    transition: width 180ms ease, background-color 180ms ease, opacity 180ms ease;
+    transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease;
 }
 
 .m3-mobile-hub-modal .m3-notif-hub-scroll {
@@ -7424,8 +7510,82 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 .m3-mobile-hub-modal .m3-notif-hub-footer {
+    background: var(--surface-container-low) !important;
+    border-top: 1px solid var(--outline-variant) !important;
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
     flex-shrink: 0;
+}
+
+/* === UNIFIED M3 HANDLED SHEET & DIALOG SYSTEM (Desktop + Mobile, Real 1:1 Drag Physics) === */
+.swal2-popup:not(.swal2-toast),
+[data-bs-theme="dark"] .swal2-popup:not(.swal2-toast) {
+    background-color: var(--surface-container-low) !important;
+    color: var(--on-surface) !important;
+    border: 1px solid var(--outline-variant) !important;
+    box-shadow: none !important;
+}
+
+@media (max-width: 767.98px) {
+    .swal2-popup:not(.swal2-toast) {
+        border-radius: 28px 28px 0 0 !important;
+        border-bottom: none !important;
+        border-left: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+    }
+
+    .swal2-popup.swal2-modal:not(.swal2-toast)::before,
+    .swal2-popup:not(.swal2-toast)::before,
+    [data-bs-theme="dark"] .swal2-popup:not(.swal2-toast)::before {
+        width: 36px !important;
+        height: 4px !important;
+        background: var(--on-surface-variant, #49454f) !important;
+        opacity: 0.42 !important;
+        transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease !important;
+    }
+
+    /* Unlock 1:1 live drag on all bottom sheets (overrides CSS !important transform/transition/animation) */
+    .modal.fade.show .modal-dialog.is-sheet-dragging,
+    .m3-mobile-hub-modal.fade.show .modal-dialog.is-sheet-dragging,
+    .vcc-selector-container.is-sheet-dragging,
+    .vpn-selector-container.is-sheet-dragging,
+    .swal2-popup.is-sheet-dragging {
+        transition: none !important;
+        animation: none !important;
+        will-change: transform !important;
+    }
+
+    /* Active handle visual feedback while gripped */
+    .modal-dialog.is-sheet-dragging .modal-header::before,
+    .modal-dialog.is-sheet-dragging .m3-sheet-handle,
+    .modal-dialog.is-sheet-dragging .m3-mobile-hub-handle,
+    .vcc-selector-container.is-sheet-dragging .vcc-drawer-pill,
+    .vpn-selector-container.is-sheet-dragging .vpn-drawer-pill,
+    .swal2-popup.is-sheet-dragging::before {
+        width: 48px !important;
+        background: var(--primary) !important;
+        opacity: 0.92 !important;
+    }
+
+    /* Bi-directional expandable sheet state (pull UP to expand up to 94dvh) */
+    .modal-dialog.is-sheet-expanded {
+        max-height: 94dvh !important;
+    }
+
+    .modal-dialog.is-sheet-expanded .modal-content,
+    .m3-mobile-hub-modal .modal-dialog.is-sheet-expanded .modal-content {
+        height: 94dvh !important;
+        max-height: 94dvh !important;
+    }
+
+    .modal-dialog.is-sheet-expanded .modal-content > form {
+        height: 100% !important;
+        max-height: 94dvh !important;
+    }
+
+    .m3-mobile-hub-modal .modal-dialog.is-sheet-expanded .m3-notif-hub-scroll {
+        max-height: none !important;
+    }
 }
 
 /* Unified Non-Blocking M3 Floating Toast Stack (Supports In-Place Morphing) */

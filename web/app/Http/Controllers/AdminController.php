@@ -1011,7 +1011,7 @@ class AdminController extends Controller
         \Illuminate\Support\Facades\Auth::loginUsingId($targetUser->id);
 
         $name = $targetUser->full_name ?? $targetUser->username;
-        return redirect()->route('dashboard')->with('success', __("Berhasil masuk sebagai :name.", ['name' => $name]));
+        return redirect()->route($targetUser->homeRouteName())->with('success', __("Berhasil masuk sebagai :name.", ['name' => $name]));
     }
 
     public function stopImpersonating(Request $request)

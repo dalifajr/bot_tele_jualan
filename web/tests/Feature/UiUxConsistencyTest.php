@@ -501,4 +501,59 @@ class UiUxConsistencyTest extends TestCase
         $this->assertNotFalse($vpnModalBlade);
         $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bd-flex\b[^"]*\bd-none\b[^"]*"[^>]*id="vpnSelExtraDeviceRow"/', $vpnModalBlade);
     }
+
+    public function test_batch10_admin_dashboard_redesign_swipe_tabs_real_drag_handles_and_unified_sheets(): void
+    {
+        $admin = $this->makeUser('b10_admin', 'admin');
+        $seller = $this->makeUser('b10_seller', 'seller');
+
+        // 1. Admin dashboard adopts Seller-style Hero Banner + Floating KPI Cards + Integrated Filters
+        $adminDashHtml = $this->actingAs($admin)
+            ->withSession(['active_panel_mode' => 'admin'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('hero-admin-banner', $adminDashHtml);
+        $this->assertStringContainsString('Admin Portal', $adminDashHtml);
+        $this->assertStringContainsString('floating-stats-container', $adminDashHtml);
+        $this->assertStringContainsString('seller-stat-card-wallet', $adminDashHtml);
+        $this->assertStringContainsString('seller-stat-card-held', $adminDashHtml);
+        $this->assertStringContainsString('id="sidebarSwipeViewport"', $adminDashHtml);
+        $this->assertStringContainsString('id="sidebarSwipeTrack"', $adminDashHtml);
+        $this->assertStringContainsString('data-has-management="1"', $adminDashHtml);
+
+        // 2. Impersonation banner uses high-contrast text-dark + responsive mobile layout
+        $impersonatedHtml = $this->actingAs($seller)
+            ->withSession(['admin_impersonator_id' => $admin->id])
+            ->get(route('seller.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-top-status-banner bg-warning text-dark', $impersonatedHtml);
+        $this->assertStringNotContainsString('m3-top-status-banner bg-warning text-warning-emphasis', $impersonatedHtml);
+
+        // 3. CSS guardrails: cascade order for .m3-hide-on-mobile-sheet, horizontal swipe track, unified sheet surface & real drag unlock
+        $css = file_get_contents(public_path('css/app.css'));
+        $this->assertNotFalse($css);
+
+        $mobileMenuItemPos = strpos($css, 'display: flex !important;');
+        $highSpecHidePos = strpos($css, '.sidebar .menu-item.m3-hide-on-mobile-sheet');
+        $this->assertNotFalse($mobileMenuItemPos);
+        $this->assertNotFalse($highSpecHidePos);
+        $this->assertGreaterThan($mobileMenuItemPos, $highSpecHidePos, '.m3-hide-on-mobile-sheet high-specificity override must appear AFTER .menu-item { display: flex !important; }.');
+
+        $this->assertStringContainsString('.m3-sidebar-swipe-track[data-has-management="1"]', $css);
+        $this->assertStringContainsString('.modal.fade.show .modal-dialog.is-sheet-dragging', $css);
+        $this->assertStringContainsString('.swal2-popup.is-sheet-dragging', $css);
+        $this->assertStringContainsString('.modal-dialog.is-sheet-expanded', $css);
+        $this->assertStringContainsString('[data-bs-theme="dark"] .seller-stat-card-gradient .btn-light {', $css);
+        $this->assertStringNotContainsString("background-color: #ffffff !important;\n    color: #0d6efd !important;", $css);
+
+        // 4. JS guardrails: horizontal menu tab swipe + real 1:1 modal/notif/Swal drag engine
+        $js = file_get_contents(public_path('js/app.js'));
+        $this->assertNotFalse($js);
+        $this->assertStringContainsString('function initMobileMenuTabSwipe()', $js);
+        $this->assertStringContainsString(".closest('.swal2-popup:not(.swal2-toast)')", $js);
+        $this->assertStringContainsString("activeDialog.style.setProperty('transform'", $js);
+        $this->assertStringContainsString("dialogToReset.classList.add('is-sheet-expanded')", $js);
+    }
 }

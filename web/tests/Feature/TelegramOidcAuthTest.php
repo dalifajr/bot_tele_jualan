@@ -473,7 +473,7 @@ class TelegramOidcAuthTest extends TestCase
         // Valid TOTP code succeeds and logs in with Telegram OIDC browser tag
         $validTotp = TwoFactorService::generateOtp($secret);
         $goodResp = $this->post(route('auth.two-factor.verify'), ['code' => $validTotp]);
-        $goodResp->assertRedirect(route('dashboard'));
+        $goodResp->assertRedirect(route('admin.dashboard'));
         $this->assertSame($admin->id, Auth::id());
         $this->assertDatabaseHas('login_logs', [
             'user_id' => $admin->id,

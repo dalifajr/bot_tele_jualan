@@ -10,6 +10,7 @@ function initAll() {
     initSidebar();
     initSidebarOptimisticFeedback();
     initMobileNavFeedback();
+    initMobileMenuTabSwipe();
     initModalSheetSwipeDismiss();
     initFluidCollapsibleCards();
     initFluidTabTransitions();
@@ -925,66 +926,292 @@ function initMobileNavFeedback() {
     });
 }
 
-/* === MOBILE M3 BOTTOM SHEET MODAL SWIPE-DOWN TO DISMISS (< 768px) === */
+/* === MOBILE MENU SHEET HORIZONTAL SWIPE BETWEEN BELANJA <-> ADMIN/SELLER (< 992px) === */
+function initMobileMenuTabSwipe() {
+    const viewport = document.getElementById('sidebarSwipeViewport');
+    const track = document.getElementById('sidebarSwipeTrack');
+    const sidebar = document.getElementById('sidebar');
+    if (!viewport || !track || !sidebar || track.dataset.hasManagement !== '1') return;
+
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let startTime = 0;
+    let axis = null; // 'x' | 'y'
+    let baseIndex = 0; // 0 = belanja, 1 = management
+    let activeIndicator = null;
+
+    const getMobileIndicator = () => {
+        return sidebar.querySelector('.sheet-header-mobile .m3-segmented-indicator');
+    };
+
+    viewport.addEventListener('touchstart', (e) => {
+        if (window.innerWidth >= 992 || e.touches.length !== 1) return;
+        if (!sidebar.classList.contains('show')) return;
+        const target = e.target;
+        if (target && target.closest('input, textarea, select, [data-no-tab-swipe]')) return;
+
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        lastX = startX;
+        startTime = performance.now();
+        axis = null;
+        baseIndex = track.classList.contains('is-management') ? 1 : 0;
+        activeIndicator = getMobileIndicator();
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+        if (window.innerWidth >= 992 || e.touches.length !== 1 || !startTime) return;
+        const currentX = e.touches[0].clientX;
+        const currentY = e.touches[0].clientY;
+        const dx = currentX - startX;
+        const dy = currentY - startY;
+
+        if (axis === null) {
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+                axis = 'x';
+                track.classList.add('is-swiping');
+                if (activeIndicator) {
+                    activeIndicator.style.transition = 'none';
+                }
+            } else {
+                axis = 'y';
+                return;
+            }
+        }
+
+        if (axis !== 'x') return;
+        if (e.cancelable) e.preventDefault();
+        lastX = currentX;
+
+        const width = Math.max(1, viewport.clientWidth);
+        let rawProgress = baseIndex - (dx / width); // 0 = belanja, 1 = management
+
+        // Rubber-band edge resistance beyond [0, 1]
+        if (rawProgress < 0) {
+            rawProgress = rawProgress * 0.22;
+        } else if (rawProgress > 1) {
+            rawProgress = 1 + (rawProgress - 1) * 0.22;
+        }
+
+        track.style.transform = `translate3d(${-rawProgress * 50}%, 0, 0)`;
+        if (activeIndicator) {
+            const clampedInd = Math.max(0, Math.min(1, rawProgress));
+            activeIndicator.style.transform = `translate3d(${clampedInd * 100}%, 0, 0)`;
+        }
+    }, { passive: false });
+
+    const finishTabSwipe = () => {
+        if (!startTime) return;
+        const wasHorizontal = axis === 'x';
+        const dx = lastX - startX;
+        const elapsed = Math.max(1, performance.now() - startTime);
+        const velocity = dx / elapsed; // px/ms
+        const width = Math.max(1, viewport.clientWidth);
+
+        startTime = 0;
+        axis = null;
+
+        if (!wasHorizontal) return;
+
+        track.classList.remove('is-swiping');
+        track.style.transform = '';
+        if (activeIndicator) {
+            activeIndicator.style.transition = '';
+            activeIndicator.style.transform = '';
+            activeIndicator = null;
+        }
+
+        const threshold = width * 0.22;
+        let nextIndex = baseIndex;
+        if (baseIndex === 0 && (dx < -threshold || velocity < -0.35)) {
+            nextIndex = 1;
+        } else if (baseIndex === 1 && (dx > threshold || velocity > 0.35)) {
+            nextIndex = 0;
+        }
+
+        const targetMode = nextIndex === 1 ? 'management' : 'belanja';
+        if (typeof window.switchSidebarRoleTab === 'function') {
+            window.switchSidebarRoleTab(targetMode);
+        }
+    };
+
+    viewport.addEventListener('touchend', finishTabSwipe, { passive: true });
+    viewport.addEventListener('touchcancel', finishTabSwipe, { passive: true });
+}
+
+/* === MOBILE M3 UNIVERSAL BOTTOM SHEET DRAG (EXPAND UP & SWIPE-DOWN DISMISS, < 768px) === */
 function initModalSheetSwipeDismiss() {
     let activeDialog = null;
+    let activeContent = null;
     let activeModal = null;
+    let activeBackdrop = null;
     let activeCustomCloseBtn = null;
+    let activeKind = null; // 'bootstrap' | 'custom' | 'swal'
+    let dragFromContentScroll = false;
+    let isExpandable = false;
+    let wasExpanded = false;
+    let baseHeight = 0;
     let startY = 0;
     let startX = 0;
     let currentY = 0;
     let startTime = 0;
     let isDraggingModal = false;
+    let dragLockedVertical = false;
     let isHorizontalScroll = false;
+
+    const clearInlineSheetStyles = (dialog, content) => {
+        if (dialog) {
+            dialog.classList.remove('is-sheet-dragging');
+            dialog.style.removeProperty('transform');
+            dialog.style.removeProperty('transition');
+            dialog.style.removeProperty('animation');
+        }
+        if (content) {
+            content.style.removeProperty('height');
+            content.style.removeProperty('max-height');
+            content.style.removeProperty('transition');
+        }
+    };
+
+    const setBackdropOpacity = (backdrop, ratio) => {
+        if (!backdrop) return;
+        backdrop.style.setProperty('transition', 'none', 'important');
+        backdrop.style.setProperty('opacity', String(Math.max(0.08, Math.min(1, ratio))), 'important');
+    };
+
+    const resetBackdropOpacity = (backdrop, animate = true) => {
+        if (!backdrop) return;
+        if (animate) {
+            backdrop.style.setProperty('transition', 'opacity 220ms cubic-bezier(0.2, 0, 0, 1)', 'important');
+            backdrop.style.removeProperty('opacity');
+            setTimeout(() => {
+                if (backdrop) backdrop.style.removeProperty('transition');
+            }, 240);
+        } else {
+            backdrop.style.removeProperty('transition');
+            backdrop.style.removeProperty('opacity');
+        }
+    };
 
     document.addEventListener('touchstart', (e) => {
         if (window.innerWidth >= 768 || e.touches.length !== 1) return;
         const target = e.target;
         if (!target || typeof target.closest !== 'function') return;
 
-        // Ignore interactive controls inside headers
-        if (target.closest('button, a, input, select, textarea, .btn-close')) return;
+        // Never hijack touches on interactive controls
+        if (target.closest('button, a, input, select, textarea, label[for], .btn-close, [contenteditable="true"]')) return;
 
         // 1. Custom M3 Bottom Drawers (VCC & VPN checkout selectors)
-        const customHandle = target.closest('.vcc-drawer-handle, .vpn-drawer-handle');
-        if (customHandle) {
-            const container = customHandle.closest('.vcc-selector-container, .vpn-selector-container');
-            const backdrop = customHandle.closest('.vcc-selector-backdrop.show, .vpn-selector-backdrop.show');
-            if (container && backdrop) {
+        const customContainer = target.closest('.vcc-selector-container, .vpn-selector-container');
+        if (customContainer) {
+            const backdrop = customContainer.closest('.vcc-selector-backdrop.show, .vpn-selector-backdrop.show');
+            if (backdrop) {
+                const isHandleOrHeader = !!target.closest('.vcc-drawer-handle, .vpn-drawer-handle, .vcc-dialog-header');
+                const scrollBody = customContainer.querySelector('.vcc-service-list, .vpn-dialog-body');
+                const canPullBody = !isHandleOrHeader && (!scrollBody || scrollBody.scrollTop <= 0);
+                if (!isHandleOrHeader && !canPullBody) return;
+
+                activeKind = 'custom';
                 activeModal = backdrop;
-                activeDialog = container;
+                activeDialog = customContainer;
+                activeContent = customContainer;
+                activeBackdrop = null;
                 activeCustomCloseBtn = backdrop.querySelector('#btnVccCancel, #btnVpnSelCancel');
+                dragFromContentScroll = !isHandleOrHeader;
+                isExpandable = false;
+                wasExpanded = false;
+                baseHeight = customContainer.getBoundingClientRect().height;
                 startY = e.touches[0].clientY;
                 startX = e.touches[0].clientX;
                 currentY = startY;
                 startTime = performance.now();
                 isDraggingModal = true;
+                dragLockedVertical = isHandleOrHeader;
                 isHorizontalScroll = false;
-                activeDialog.style.transition = 'none';
+                if (isHandleOrHeader) {
+                    activeDialog.classList.add('is-sheet-dragging');
+                    activeDialog.style.setProperty('transition', 'none', 'important');
+                }
                 return;
             }
         }
 
-        // 2. Bootstrap Modals & Mobile Notification Hub Bottom Sheet
-        const handleOrHeader = target.closest('.m3-sheet-handle, .m3-mobile-hub-handle, .m3-mobile-hub-top, .modal-header');
-        if (!handleOrHeader) return;
+        // 2. SweetAlert2 Confirmation Dialogs (Mobile Bottom Sheet)
+        const swalPopup = target.closest('.swal2-popup:not(.swal2-toast)');
+        if (swalPopup) {
+            const swalContainer = swalPopup.closest('.swal2-container');
+            if (!swalContainer || !swalContainer.classList.contains('swal2-backdrop-show')) return;
+            const rect = swalPopup.getBoundingClientRect();
+            const touchY = e.touches[0].clientY;
+            const inTopZone = (touchY - rect.top) <= 68;
+            const canPullSwal = inTopZone || swalPopup.scrollTop <= 0;
+            if (!canPullSwal) return;
 
-        const modalEl = handleOrHeader.closest('.modal.show');
-        if (!modalEl || modalEl.getAttribute('data-bs-backdrop') === 'static') return;
+            activeKind = 'swal';
+            activeModal = swalContainer;
+            activeDialog = swalPopup;
+            activeContent = swalPopup;
+            activeBackdrop = null;
+            activeCustomCloseBtn = null;
+            dragFromContentScroll = !inTopZone;
+            isExpandable = false;
+            wasExpanded = false;
+            baseHeight = rect.height;
+            startY = touchY;
+            startX = e.touches[0].clientX;
+            currentY = startY;
+            startTime = performance.now();
+            isDraggingModal = true;
+            dragLockedVertical = inTopZone;
+            isHorizontalScroll = false;
+            if (inTopZone) {
+                activeDialog.classList.add('is-sheet-dragging');
+                activeDialog.style.setProperty('animation', 'none', 'important');
+                activeDialog.style.setProperty('transition', 'none', 'important');
+            }
+            return;
+        }
+
+        // 3. Bootstrap Modals & Mobile Notification Hub Bottom Sheet
+        const modalEl = target.closest('.modal.show');
+        if (!modalEl) return;
+        if (modalEl.getAttribute('data-bs-backdrop') === 'static' || modalEl.classList.contains('m3-cmd-modal')) return;
 
         const dialogEl = modalEl.querySelector('.modal-dialog');
-        if (!dialogEl) return;
+        const contentEl = modalEl.querySelector('.modal-content');
+        if (!dialogEl || !contentEl) return;
 
+        const isHandleOrHeader = !!target.closest('.m3-sheet-handle, .m3-mobile-hub-handle, .m3-mobile-hub-top, .modal-header');
+        const scrollArea = modalEl.querySelector('.m3-notif-hub-scroll, .modal-body');
+        const canPullFromBody = !isHandleOrHeader && !!scrollArea && scrollArea.scrollTop <= 0 && !target.closest('.modal-footer, .m3-notif-hub-footer');
+        if (!isHandleOrHeader && !canPullFromBody) return;
+
+        activeKind = 'bootstrap';
         activeModal = modalEl;
         activeDialog = dialogEl;
+        activeContent = contentEl;
+        const backdrops = document.querySelectorAll('.modal-backdrop.show');
+        activeBackdrop = backdrops.length ? backdrops[backdrops.length - 1] : null;
         activeCustomCloseBtn = null;
+        dragFromContentScroll = !isHandleOrHeader;
+        isExpandable = isHandleOrHeader && !!scrollArea;
+        wasExpanded = dialogEl.classList.contains('is-sheet-expanded');
+        baseHeight = contentEl.getBoundingClientRect().height;
         startY = e.touches[0].clientY;
         startX = e.touches[0].clientX;
         currentY = startY;
         startTime = performance.now();
         isDraggingModal = true;
+        dragLockedVertical = isHandleOrHeader;
         isHorizontalScroll = false;
-        activeDialog.style.transition = 'none';
+
+        if (isHandleOrHeader) {
+            activeDialog.classList.add('is-sheet-dragging');
+            activeDialog.style.setProperty('transition', 'none', 'important');
+            activeContent.style.setProperty('transition', 'none', 'important');
+        }
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
@@ -995,19 +1222,56 @@ function initModalSheetSwipeDismiss() {
         const deltaY = clientY - startY;
         const deltaX = clientX - startX;
 
-        if (!isHorizontalScroll && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
-            isHorizontalScroll = true;
-            return;
+        if (!dragLockedVertical) {
+            if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+            if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                isHorizontalScroll = true;
+                isDraggingModal = false;
+                return;
+            }
+            // When starting from content scroll area, only hijack downward pull at scrollTop === 0
+            if (dragFromContentScroll && deltaY <= 0) {
+                isDraggingModal = false;
+                return;
+            }
+            dragLockedVertical = true;
+            activeDialog.classList.add('is-sheet-dragging');
+            activeDialog.style.setProperty('transition', 'none', 'important');
+            if (activeKind === 'swal') {
+                activeDialog.style.setProperty('animation', 'none', 'important');
+            }
+            if (activeContent && activeContent !== activeDialog) {
+                activeContent.style.setProperty('transition', 'none', 'important');
+            }
         }
         if (isHorizontalScroll) return;
 
         currentY = clientY;
+        const maxExpandHeight = Math.round(window.innerHeight * 0.94);
+
         if (deltaY > 0) {
             if (e.cancelable) e.preventDefault();
-            activeDialog.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+            if (activeContent && activeContent !== activeDialog) {
+                activeContent.style.removeProperty('height');
+                activeContent.style.removeProperty('max-height');
+            }
+            activeDialog.style.setProperty('transform', `translate3d(0, ${deltaY}px, 0)`, 'important');
+            if (activeBackdrop) {
+                const progress = Math.min(1, deltaY / Math.max(240, baseHeight));
+                setBackdropOpacity(activeBackdrop, 1 - progress * 0.65);
+            }
         } else if (deltaY < 0) {
-            const damped = Math.abs(deltaY) * 0.15;
-            activeDialog.style.transform = `translate3d(0, -${damped}px, 0)`;
+            if (e.cancelable) e.preventDefault();
+            const pullUp = Math.abs(deltaY);
+            if (isExpandable && activeContent && !wasExpanded && maxExpandHeight > baseHeight + 24) {
+                const nextHeight = Math.min(maxExpandHeight, Math.round(baseHeight + pullUp));
+                activeDialog.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+                activeContent.style.setProperty('height', nextHeight + 'px', 'important');
+                activeContent.style.setProperty('max-height', maxExpandHeight + 'px', 'important');
+            } else {
+                const damped = Math.min(28, pullUp * 0.16);
+                activeDialog.style.setProperty('transform', `translate3d(0, -${damped}px, 0)`, 'important');
+            }
         }
     }, { passive: false });
 
@@ -1017,35 +1281,102 @@ function initModalSheetSwipeDismiss() {
 
         const deltaY = currentY - startY;
         const elapsed = Math.max(1, performance.now() - startTime);
-        const velocity = deltaY / elapsed;
+        const velocity = deltaY / elapsed; // px/ms (+ down, - up)
         const modalToClose = activeModal;
         const dialogToReset = activeDialog;
+        const contentToReset = activeContent;
+        const backdropToReset = activeBackdrop;
         const customCloseBtn = activeCustomCloseBtn;
+        const kind = activeKind;
+        const hadLocked = dragLockedVertical;
+        const expandedBefore = wasExpanded;
+        const canExpand = isExpandable;
 
         activeModal = null;
         activeDialog = null;
+        activeContent = null;
+        activeBackdrop = null;
         activeCustomCloseBtn = null;
+        activeKind = null;
+        dragLockedVertical = false;
 
-        if (deltaY > 85 || velocity > 0.42) {
-            dialogToReset.style.transition = 'transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15)';
-            dialogToReset.style.transform = 'translate3d(0, 100%, 0)';
-            if (customCloseBtn) {
+        if (!hadLocked) {
+            clearInlineSheetStyles(dialogToReset, contentToReset);
+            return;
+        }
+
+        // Case 1: Pull UP to expand sheet to 94dvh
+        if (kind === 'bootstrap' && canExpand && !expandedBefore && (deltaY < -55 || velocity < -0.35)) {
+            dialogToReset.classList.remove('is-sheet-dragging');
+            dialogToReset.classList.add('is-sheet-expanded');
+            dialogToReset.style.removeProperty('transform');
+            dialogToReset.style.removeProperty('transition');
+            if (contentToReset) {
+                contentToReset.style.setProperty('transition', 'height 260ms cubic-bezier(0.05, 0.7, 0.1, 1)', 'important');
+                contentToReset.style.removeProperty('height');
+                contentToReset.style.removeProperty('max-height');
+                setTimeout(() => {
+                    if (contentToReset) contentToReset.style.removeProperty('transition');
+                }, 280);
+            }
+            resetBackdropOpacity(backdropToReset, true);
+            return;
+        }
+
+        // Case 2: Moderate pull DOWN while expanded -> collapse back to normal height first
+        if (kind === 'bootstrap' && expandedBefore && deltaY > 55 && deltaY < 185 && velocity < 0.65) {
+            dialogToReset.classList.remove('is-sheet-dragging', 'is-sheet-expanded');
+            dialogToReset.style.setProperty('transition', 'transform 260ms cubic-bezier(0.05, 0.7, 0.1, 1)', 'important');
+            dialogToReset.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+            resetBackdropOpacity(backdropToReset, true);
+            setTimeout(() => {
+                clearInlineSheetStyles(dialogToReset, contentToReset);
+            }, 270);
+            return;
+        }
+
+        // Case 3: Pull DOWN past dismiss threshold or fast downward flick -> smooth dismiss
+        const dismissThreshold = kind === 'swal' ? 72 : (expandedBefore ? 185 : 88);
+        if (deltaY > dismissThreshold || velocity > 0.38) {
+            dialogToReset.style.setProperty('transition', 'transform 210ms cubic-bezier(0.3, 0, 0.8, 0.15)', 'important');
+            dialogToReset.style.setProperty('transform', 'translate3d(0, 105%, 0)', 'important');
+            if (backdropToReset) {
+                backdropToReset.style.setProperty('transition', 'opacity 190ms ease', 'important');
+                backdropToReset.style.setProperty('opacity', '0', 'important');
+            }
+
+            if (kind === 'custom' && customCloseBtn) {
                 setTimeout(() => {
                     customCloseBtn.click();
-                    dialogToReset.style.transform = '';
-                    dialogToReset.style.transition = '';
-                }, 160);
-            } else if (window.bootstrap && window.bootstrap.Modal) {
-                const inst = window.bootstrap.Modal.getOrCreateInstance(modalToClose);
-                if (inst) inst.hide();
+                    clearInlineSheetStyles(dialogToReset, contentToReset);
+                }, 180);
+            } else if (kind === 'swal' && typeof window.Swal !== 'undefined' && typeof window.Swal.close === 'function') {
+                setTimeout(() => {
+                    window.Swal.close();
+                    clearInlineSheetStyles(dialogToReset, contentToReset);
+                }, 170);
+            } else if (kind === 'bootstrap' && window.bootstrap && window.bootstrap.Modal) {
+                setTimeout(() => {
+                    const inst = window.bootstrap.Modal.getOrCreateInstance(modalToClose);
+                    if (inst) inst.hide();
+                }, 150);
             }
-        } else {
-            dialogToReset.style.transition = 'transform 260ms cubic-bezier(0.05, 0.7, 0.1, 1)';
-            dialogToReset.style.transform = '';
-            setTimeout(() => {
-                if (dialogToReset) dialogToReset.style.transition = '';
-            }, 270);
+            return;
         }
+
+        // Case 4: Spring snap-back to rest position
+        dialogToReset.classList.remove('is-sheet-dragging');
+        dialogToReset.style.setProperty('transition', 'transform 260ms cubic-bezier(0.05, 0.7, 0.1, 1)', 'important');
+        dialogToReset.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+        if (contentToReset && contentToReset !== dialogToReset) {
+            contentToReset.style.setProperty('transition', 'height 260ms cubic-bezier(0.05, 0.7, 0.1, 1)', 'important');
+            contentToReset.style.removeProperty('height');
+            contentToReset.style.removeProperty('max-height');
+        }
+        resetBackdropOpacity(backdropToReset, true);
+        setTimeout(() => {
+            clearInlineSheetStyles(dialogToReset, contentToReset);
+        }, 280);
     };
 
     document.addEventListener('touchend', endModalDrag, { passive: true });
@@ -1053,10 +1384,11 @@ function initModalSheetSwipeDismiss() {
 
     document.addEventListener('hidden.bs.modal', (e) => {
         const dialog = e.target && e.target.querySelector ? e.target.querySelector('.modal-dialog') : null;
+        const content = e.target && e.target.querySelector ? e.target.querySelector('.modal-content') : null;
         if (dialog) {
-            dialog.style.transform = '';
-            dialog.style.transition = '';
+            dialog.classList.remove('is-sheet-expanded', 'is-sheet-dragging');
         }
+        clearInlineSheetStyles(dialog, content);
     });
 }
 

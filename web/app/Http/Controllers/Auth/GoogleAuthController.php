@@ -26,7 +26,7 @@ class GoogleAuthController extends Controller
     public function redirectToOidc(Request $request, GoogleOidcService $oidc)
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRouteName());
         }
 
         if (Cache::has('blocked_ip:' . $request->ip())) {
@@ -367,7 +367,7 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $request->session()->flash('show_social_welcome_modal', 'google');
 
-        $redirect = redirect()->intended(route('dashboard'));
+        $redirect = redirect()->intended($user->homeUrl());
         if ($pendingAutoLink) {
             $redirect->with('success', __('Akun Google (:email) berhasil ditautkan otomatis ke akun Anda.', ['email' => $googleEmail]));
         } elseif ($isNewAccount) {

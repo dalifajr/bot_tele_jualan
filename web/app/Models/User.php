@@ -230,4 +230,24 @@ class User extends Authenticatable
 
         return is_array($this->allowed_tools) && in_array('rekber', $this->allowed_tools);
     }
+
+    /**
+     * Resolve the default post-login dashboard route name based on user role.
+     */
+    public function homeRouteName(): string
+    {
+        return match ($this->role) {
+            'admin' => 'admin.dashboard',
+            'seller' => 'seller.dashboard',
+            default => 'dashboard',
+        };
+    }
+
+    /**
+     * Resolve the default post-login dashboard URL based on user role.
+     */
+    public function homeUrl(): string
+    {
+        return route($this->homeRouteName());
+    }
 }

@@ -27,7 +27,7 @@ class TelegramAuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRouteName());
         }
 
         $telegramOidc = app(TelegramOidcService::class);
@@ -44,7 +44,7 @@ class TelegramAuthController extends Controller
     public function redirectToOidc(Request $request, TelegramOidcService $oidc)
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRouteName());
         }
 
         if (Cache::has('blocked_ip:' . $request->ip())) {
@@ -301,7 +301,7 @@ class TelegramAuthController extends Controller
         $request->session()->regenerate();
         $request->session()->flash('show_telegram_welcome_modal', true);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended($user->homeUrl());
     }
 
     protected function generateUniqueTelegramUsername(?string $preferredUsername, int $telegramId): string
@@ -433,7 +433,7 @@ class TelegramAuthController extends Controller
         $request->session()->regenerate();
         $request->session()->flash('show_telegram_welcome_modal', true);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended($user->homeUrl());
     }
 
     /**
@@ -573,7 +573,7 @@ class TelegramAuthController extends Controller
             return response()->json([
                 'success' => true,
                 'already_authenticated' => true,
-                'redirect_url' => $request->session()->pull('url.intended', route('dashboard')),
+                'redirect_url' => $request->session()->pull('url.intended', $user->homeUrl()),
             ]);
         }
 
@@ -582,7 +582,7 @@ class TelegramAuthController extends Controller
         
         $this->recordLoginLog($request, $user->username, true, 'Telegram WebApp');
         
-        $intendedUrl = $request->session()->pull('url.intended', route('dashboard'));
+        $intendedUrl = $request->session()->pull('url.intended', $user->homeUrl());
 
         $rememberDays = (int) config('telegram.remember_me_days', 30);
         config(['session.lifetime' => $rememberDays * 24 * 60]);

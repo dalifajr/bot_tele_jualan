@@ -24,7 +24,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRouteName());
         }
 
         $todayVisitors = \App\Models\Visitor::where('visited_date', now()->toDateString())->count();
@@ -57,7 +57,7 @@ class AuthController extends Controller
     public function suspended()
     {
         if (!Auth::check() || !Auth::user()->is_suspended) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::check() ? Auth::user()->homeRouteName() : 'dashboard');
         }
 
         return view('auth.suspended');
@@ -203,7 +203,7 @@ class AuthController extends Controller
             $this->recordLoginCountry($user, $request);
 
             $request->session()->regenerate();
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended($user->homeUrl());
         }
 
         RateLimiter::hit($throttleKey, 300); // 300 seconds = 5 minutes
@@ -507,7 +507,7 @@ class AuthController extends Controller
             $request->session()->flash('show_social_welcome_modal', $socialWelcomeProvider);
         }
 
-        $redirect = redirect()->intended(route('dashboard'));
+        $redirect = redirect()->intended($user->homeUrl());
         if ($usedRecoveryCode) {
             $remainingCount = is_array($user->totp_recovery_codes) ? count($user->totp_recovery_codes) : 0;
             $redirect->with('success', __('Berhasil masuk menggunakan kode pemulihan 2FA. Sisa kode pemulihan Anda: :count.', ['count' => $remainingCount]));

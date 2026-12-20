@@ -100,11 +100,11 @@
         transform: translate(-50%, -50%) scale(0.92);
         width: 92%;
         max-width: 500px;
-        background: var(--surface-container-high, #ece6f0);
+        background: var(--surface-container-low, #f3edf7);
         border: 1px solid var(--outline-variant, #cac4d0);
         border-radius: var(--radius-xl, 28px);
         padding: 26px 24px;
-        box-shadow: var(--elevate3, 0 8px 24px rgba(0, 0, 0, 0.12));
+        box-shadow: none;
         opacity: 0;
         transition: transform 180ms cubic-bezier(0.3, 0, 0.8, 0.15), opacity 180ms cubic-bezier(0.3, 0, 0.8, 0.15);
         max-height: 90vh;
@@ -127,11 +127,11 @@
         left: 0;
         right: 0;
         width: 100%;
-        background: var(--surface-container-high, #ece6f0);
+        background: var(--surface-container-low, #f3edf7);
         border-top: 1px solid var(--outline-variant, #cac4d0);
         border-radius: 28px 28px 0 0;
         padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-        box-shadow: var(--elevate3, 0 -8px 24px rgba(0, 0, 0, 0.18));
+        box-shadow: none;
         transform: translateY(100%);
         transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
         max-height: 86vh;
@@ -156,11 +156,12 @@
 
 .vcc-drawer-pill {
     display: block;
-    width: 32px;
+    width: 36px;
     height: 4px;
     background: var(--on-surface-variant, #49454f);
-    opacity: 0.4;
+    opacity: 0.42;
     border-radius: 9999px;
+    transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease;
 }
 
 /* Icon Circle */

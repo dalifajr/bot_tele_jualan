@@ -112,7 +112,7 @@ class MaintenanceModeAndLoginAccuracyTest extends TestCase
             'password' => 'secret123',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin);
 
         $log = LoginLog::where('username_or_email', 'admin_hero')->latest()->first();
@@ -384,5 +384,53 @@ class MaintenanceModeAndLoginAccuracyTest extends TestCase
 
         $seller->refresh();
         $this->assertEquals(0, $seller->wallet_balance);
+    }
+
+    public function test_login_redirects_admin_seller_and_customer_to_role_based_dashboard(): void
+    {
+        $admin = $this->createUser([
+            'role' => 'admin',
+            'username' => 'redirect_admin',
+            'password_plain' => 'StrongPass123!',
+        ]);
+        $seller = $this->createUser([
+            'role' => 'seller',
+            'username' => 'redirect_seller',
+            'password_plain' => 'StrongPass123!',
+        ]);
+        $customer = $this->createUser([
+            'role' => 'customer',
+            'username' => 'redirect_customer',
+            'password_plain' => 'StrongPass123!',
+        ]);
+
+        // 1. Admin login -> /admin
+        $this->post(route('login.post'), [
+            'login' => 'redirect_admin',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->get(route('login'))->assertRedirect(route('admin.dashboard'));
+        $this->post(route('logout'));
+
+        // 2. Seller login -> /seller
+        $this->post(route('login.post'), [
+            'login' => 'redirect_seller',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('seller.dashboard'));
+        $this->get(route('login'))->assertRedirect(route('seller.dashboard'));
+        $this->post(route('logout'));
+
+        // 3. Customer login -> /dashboard
+        $this->post(route('login.post'), [
+            'login' => 'redirect_customer',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('dashboard'));
+        $this->get(route('login'))->assertRedirect(route('dashboard'));
+        $this->post(route('logout'));
+
+        // 4. Admin impersonating seller lands directly in seller dashboard
+        $this->actingAs($admin)
+            ->post(route('admin.users.impersonate', $seller->id))
+            ->assertRedirect(route('seller.dashboard'));
     }
 }
