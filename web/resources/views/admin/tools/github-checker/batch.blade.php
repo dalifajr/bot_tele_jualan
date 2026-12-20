@@ -7,12 +7,12 @@
 <style>
     .checker-card {
         border-radius: 16px;
-        border: none;
+        border: 1px solid var(--outline-variant);
         overflow: hidden;
     }
     .action-bar-card {
         border-radius: 16px;
-        border: none;
+        border: 1px solid var(--outline-variant);
         overflow: visible !important;
     }
     .status-badge {
@@ -62,8 +62,8 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="min-w-0">
         <h4 class="fw-bold mb-1">
             <a href="{{ route('admin.tools.github-checker') }}" class="text-decoration-none text-body me-2">
                 <i class="fas fa-arrow-left"></i>
@@ -72,7 +72,7 @@
         </h4>
         <p class="text-muted mb-0">{{ __('Status dan hasil riwayat live checker GitHub') }}</p>
     </div>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-danger rounded-pill px-4" id="btn-stop-check" onclick="stopChecking()" style="display: {{ $batch->status === 'running' ? 'inline-block' : 'none' }}">
             <i class="fas fa-stop me-1"></i>{{ __('Hentikan Pengecekan') }}
         </button>
@@ -83,7 +83,7 @@
 </div>
 
 {{-- Progress Card --}}
-<div class="card shadow-sm checker-card mb-3">
+<div class="card checker-card mb-3">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h6 class="fw-bold mb-0">
@@ -114,7 +114,7 @@
 {{-- Summary Cards --}}
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
-        <div class="card counter-card shadow-sm" style="border-color: rgba(25,135,84,0.2); background: rgba(25,135,84,0.03);">
+        <div class="card counter-card" style="border-color: rgba(25,135,84,0.25); background: rgba(25,135,84,0.04);">
             <div class="card-body text-center py-3">
                 <div class="counter-value text-success" id="count-approved">0</div>
                 <small class="text-success fw-bold">{{ __('✅ APPROVED') }}</small>
@@ -122,7 +122,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card counter-card shadow-sm" style="border-color: rgba(255,193,7,0.3); background: rgba(255,193,7,0.03);">
+        <div class="card counter-card" style="border-color: rgba(255,193,7,0.35); background: rgba(255,193,7,0.04);">
             <div class="card-body text-center py-3">
                 <div class="counter-value text-warning" id="count-not-approved">0</div>
                 <small class="text-warning fw-bold">{{ __('⚠️ REVOKED') }}</small>
@@ -130,7 +130,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card counter-card shadow-sm" style="border-color: rgba(220,53,69,0.2); background: rgba(220,53,69,0.03);">
+        <div class="card counter-card" style="border-color: rgba(220,53,69,0.25); background: rgba(220,53,69,0.04);">
             <div class="card-body text-center py-3">
                 <div class="counter-value text-danger" id="count-suspended">0</div>
                 <small class="text-danger fw-bold">{{ __('❌ SUSPENDED') }}</small>
@@ -138,7 +138,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card counter-card shadow-sm" style="border-color: rgba(108,117,125,0.2); background: rgba(108,117,125,0.03);">
+        <div class="card counter-card" style="border-color: rgba(108,117,125,0.25); background: rgba(108,117,125,0.04);">
             <div class="card-body text-center py-3">
                 <div class="counter-value text-secondary" id="count-error">0</div>
                 <small class="text-secondary fw-bold">{{ __('🔄 ERROR') }}</small>
@@ -148,7 +148,7 @@
 </div>
 
 {{-- Action Bar --}}
-<div class="card shadow-sm action-bar-card mb-3" id="action-bar" style="z-index: 1025;">
+<div class="card action-bar-card mb-3" id="action-bar" style="z-index: 1025;">
     <div class="card-body p-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
@@ -198,11 +198,11 @@
 </div>
 
 {{-- Result Table --}}
-<div class="card shadow-sm checker-card">
+<div class="card checker-card">
     <div class="card-body p-0">
-        <div class="log-container" id="log-container">
+        <div class="log-container table-responsive" id="log-container">
             <table class="table table-hover align-middle mb-0" id="result-table">
-                <thead class="sticky-top bg-white">
+                <thead class="sticky-top" style="background: var(--surface-container-low);">
                     <tr class="text-secondary small border-bottom">
                         <th class="px-4 py-3 border-0" style="width:40px;">
                             <input type="checkbox" class="form-check-input" id="select-all-results" onchange="toggleAllResults()">

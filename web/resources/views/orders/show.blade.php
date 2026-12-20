@@ -365,7 +365,7 @@
                                         <div class="fw-bold mb-1"><i class="fas fa-circle-exclamation me-1"></i>{{ __('Pembuatan Akun VPN Gagal di Server') }}</div>
                                         <div class="text-body-secondary mb-2">{{ __('Pembayaran Anda sudah tercatat aman, namun provisioning akun pada server VPN mengalami kendala. Silakan hubungi admin untuk provisioning ulang atau penggantian username.') }}</div>
                                         @if($vpn->last_error)
-                                            <div class="p-2 rounded-3 bg-body border font-monospace text-danger text-break mb-2" style="font-size: 0.78rem;">{{ \App\Services\VpnService::sanitizeErrorMessage($vpn->last_error) }}</div>
+                                            <div class="p-2 rounded-3 bg-body border small text-danger mb-2" style="font-size: 0.8rem;">{{ \App\Services\VpnService::formatCustomerFriendlyError($vpn->last_error) }}</div>
                                         @endif
                                         @if($orderDefaultAdminId)
                                             <a href="{{ route('chat.index', ['contact_id' => $orderDefaultAdminId]) }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">
@@ -666,15 +666,16 @@
                     @elseif($orderComplaints->isEmpty())
                     <div class="d-flex align-items-center justify-content-between m3-tonal-item p-3 flex-wrap gap-2">
                         <div>
-                            <h6 class="fw-bold mb-1 text-secondary"><i class="fas fa-shield-alt me-2 text-secondary"></i>{{ __('Garansi Toko Kedaluwarsa') }}</h6>
                             @if($order->warranty_expires_at)
+                            <h6 class="fw-bold mb-1 text-secondary"><i class="fas fa-shield-alt me-2 text-secondary"></i>{{ __('Garansi Toko Kedaluwarsa') }}</h6>
                             <p class="text-muted small mb-0">{{ __('Garansi berakhir pada:') }} <strong>{{ $order->warranty_expires_at->format('d M Y H:i') }}</strong></p>
                             @else
-                            <p class="text-muted small mb-0">{{ __('Produk dalam pesanan ini tidak memiliki garansi atau pesanan belum selesai.') }}</p>
+                            <h6 class="fw-bold mb-1 text-secondary"><i class="fas fa-shield-alt me-2 text-secondary"></i>{{ __('Tanpa Garansi Toko') }}</h6>
+                            <p class="text-muted small mb-0">{{ __('Produk dalam pesanan ini tidak memiliki garansi toko atau belum berstatus selesai.') }}</p>
                             @endif
                         </div>
                         <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
-                            <i class="fas fa-toolbox me-2"></i>{{ __('Klaim Berakhir') }}
+                            <i class="fas fa-toolbox me-2"></i>{{ $order->warranty_expires_at ? __('Klaim Berakhir') : __('Tidak Ada Garansi') }}
                         </button>
                     </div>
                     @endif

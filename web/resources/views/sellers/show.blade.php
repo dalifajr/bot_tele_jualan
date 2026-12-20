@@ -7,14 +7,16 @@
 @push('styles')
 <style>
     .lift-hover {
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        transition: transform 0.25s ease, border-color 0.25s ease;
     }
     .lift-hover:hover {
         transform: translateY(-2px);
         border-color: var(--primary) !important;
     }
     .hero-banner-seller {
-        background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #1e88e5 100%);
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+        border: 1px solid var(--outline-variant);
         border-radius: 24px;
         position: relative;
         overflow: hidden;
@@ -22,8 +24,8 @@
     .hero-pattern {
         position: absolute;
         top: 0; right: 0; bottom: 0; left: 0;
-        opacity: 0.12;
-        background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px);
+        opacity: 0.08;
+        background-image: radial-gradient(var(--on-primary-container) 1.5px, transparent 1.5px);
         background-size: 22px 22px;
         pointer-events: none;
     }
@@ -31,7 +33,7 @@
         position: absolute;
         top: -60px; right: -60px;
         width: 300px; height: 300px;
-        background: rgba(255, 255, 255, 0.08);
+        background: color-mix(in srgb, var(--primary) 12%, transparent);
         border-radius: 50%;
         pointer-events: none;
     }
@@ -39,7 +41,7 @@
         position: absolute;
         bottom: -80px; right: 100px;
         width: 180px; height: 180px;
-        background: rgba(255, 255, 255, 0.05);
+        background: color-mix(in srgb, var(--primary) 8%, transparent);
         border-radius: 50%;
         pointer-events: none;
     }
@@ -51,15 +53,15 @@
     {{-- Top Back Navigation --}}
     <div class="d-flex align-items-center mb-3">
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('catalog.index') }}" class="btn btn-light rounded-circle shadow-sm border d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Katalog') }}">
-                <i class="fas fa-arrow-left text-secondary"></i>
+            <a href="{{ route('catalog.index') }}" class="btn btn-tonal rounded-circle border d-inline-flex align-items-center justify-content-center p-0" style="width: 38px; height: 38px;" title="{{ __('Kembali ke Katalog') }}">
+                <i class="fas fa-arrow-left text-body"></i>
             </a>
             <h5 class="fw-bold m-0 text-body" style="font-size: 1.1rem;">{{ __('Profil Seller') }}</h5>
         </div>
     </div>
 
-    {{-- Seller Hero Banner Card ala Home --}}
-    <div class="hero-banner-seller p-4 p-md-5 text-white shadow-sm mb-4 position-relative">
+    {{-- Seller Hero Banner Card (Flat Material You Tonal Container) --}}
+    <div class="hero-banner-seller p-3.5 p-md-5 mb-4 position-relative">
         <div class="hero-pattern"></div>
         <div class="hero-circle-1"></div>
         <div class="hero-circle-2"></div>
@@ -67,28 +69,26 @@
         <div class="position-relative z-1">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                 {{-- Left: Seller Avatar & Identity --}}
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-white text-primary fw-bold d-flex align-items-center justify-content-center shadow-lg border border-3 border-white flex-shrink-0 overflow-hidden" style="width: 68px; height: 68px; font-size: 1.75rem;">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <div class="rounded-circle fw-bold d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 68px; height: 68px; font-size: 1.75rem; background: var(--primary); color: var(--on-primary); border: 2px solid color-mix(in srgb, var(--on-primary-container) 20%, transparent);">
                         @if($seller->avatar)
                             <img src="{{ \Illuminate\Support\Facades\Storage::url($seller->avatar) }}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
                         @else
                             {{ strtoupper(substr($seller->full_name ?? $seller->username ?? 'S', 0, 1)) }}
                         @endif
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                            <h3 class="fw-bold mb-0 text-white" style="font-size: 1.35rem;">
+                            <h3 class="fw-bold mb-0" style="font-size: 1.35rem; color: var(--on-primary-container);">
                                 {{ $seller->full_name ?? $seller->username }}
                             </h3>
-                            <i class="fas fa-check-circle text-info" style="font-size: 1.15rem;" title="{{ __('Penjual Terverifikasi') }}"></i>
+                            <i class="fas fa-check-circle text-primary" style="font-size: 1.15rem;" title="{{ __('Penjual Terverifikasi') }}"></i>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            {{-- Solid White Badge dengan Teks Primary (Kontras Tinggi) --}}
-                            <span class="badge bg-white text-primary rounded-pill px-3 py-1.5 fw-bold shadow-sm" style="font-size: 0.75rem; letter-spacing: 0.3px;">
+                            <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.75rem; letter-spacing: 0.3px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant);">
                                 <i class="fas fa-store me-1 text-primary"></i>{{ $seller->role === 'admin' ? __('Official Store Admin') : __('Official Seller') }}
                             </span>
-                            {{-- Solid White Badge Tanggal Bergabung (Kontras Tinggi Anti-Menyaru) --}}
-                            <span class="badge bg-white text-secondary rounded-pill px-3 py-1.5 fw-semibold shadow-sm" style="font-size: 0.75rem; letter-spacing: 0.3px;">
+                            <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="font-size: 0.75rem; letter-spacing: 0.3px; background: var(--surface-container-low); color: var(--on-surface-variant); border: 1px solid var(--outline-variant);">
                                 <i class="far fa-calendar-alt me-1 text-primary"></i>{{ __('Bergabung') }} {{ $sellerJoinDate }}
                             </span>
                         </div>
@@ -97,11 +97,11 @@
 
                 {{-- Right: Direct Actions --}}
                 <div class="d-flex align-items-center gap-2 w-100 w-md-auto mt-2 mt-md-0">
-                    <a href="{{ route('chat.index', ['contact_id' => $seller->id]) }}" class="btn btn-light text-primary rounded-pill px-4 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 flex-grow-1 flex-md-grow-0 shadow-sm lift-hover" style="font-size: 0.88rem;">
-                        <i class="fas fa-comment-dots text-primary"></i>
+                    <a href="{{ route('chat.index', ['contact_id' => $seller->id]) }}" class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 flex-grow-1 flex-md-grow-0 lift-hover" style="font-size: 0.88rem;">
+                        <i class="fas fa-comment-dots"></i>
                         <span>{{ __('Chat Penjual') }}</span>
                     </a>
-                    <button type="button" id="btnShareSellerProfile" class="btn btn-outline-light rounded-pill px-3 py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-1.5 shadow-sm" style="font-size: 0.88rem;" title="{{ __('Bagikan Profil') }}">
+                    <button type="button" id="btnShareSellerProfile" class="btn btn-outline-secondary rounded-pill px-3 py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-1.5" style="font-size: 0.88rem; background: var(--surface-container-lowest);" title="{{ __('Bagikan Profil') }}">
                         <i class="fas fa-share-alt"></i>
                         <span class="d-none d-sm-inline">{{ __('Bagikan') }}</span>
                     </button>
@@ -114,47 +114,47 @@
     <div class="row g-2 g-md-3 mb-4">
         <!-- Card 1: Produk Aktif -->
         <div class="col-4">
-            <div class="card border-0 shadow-sm h-100 rounded-4 lift-hover overflow-hidden bg-body text-body">
-                <div class="card-body p-3 text-center">
-                    <div class="d-inline-flex bg-primary-subtle text-primary rounded-circle p-2.5 mb-2">
-                        <i class="fas fa-box-open fa-lg"></i>
+            <div class="card border h-100 rounded-4 lift-hover overflow-hidden" style="background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
+                <div class="card-body p-2 p-sm-3 text-center">
+                    <div class="d-inline-flex bg-primary-subtle text-primary rounded-circle p-2 p-sm-2.5 mb-1.5 mb-sm-2">
+                        <i class="fas fa-box-open"></i>
                     </div>
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">{{ __('Produk Aktif') }}</div>
-                    <h4 class="fw-bold mb-0 text-body mt-1">{{ $totalProducts }}</h4>
+                    <div class="text-muted fw-semibold text-uppercase" style="font-size: 0.62rem; letter-spacing: 0.4px;">{{ __('Produk Aktif') }}</div>
+                    <h4 class="fw-bold mb-0 text-body mt-1 m3-tabular-nums" style="font-size: clamp(1rem, 3.8vw, 1.35rem);">{{ $totalProducts }}</h4>
                 </div>
             </div>
         </div>
 
         <!-- Card 2: Unit Terjual -->
         <div class="col-4">
-            <div class="card border-0 shadow-sm h-100 rounded-4 lift-hover overflow-hidden bg-body text-body">
-                <div class="card-body p-3 text-center">
-                    <div class="d-inline-flex bg-success-subtle text-success rounded-circle p-2.5 mb-2">
-                        <i class="fas fa-bag-shopping fa-lg"></i>
+            <div class="card border h-100 rounded-4 lift-hover overflow-hidden" style="background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
+                <div class="card-body p-2 p-sm-3 text-center">
+                    <div class="d-inline-flex bg-success-subtle text-success rounded-circle p-2 p-sm-2.5 mb-1.5 mb-sm-2">
+                        <i class="fas fa-bag-shopping"></i>
                     </div>
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">{{ __('Unit Terjual') }}</div>
-                    <h4 class="fw-bold mb-0 text-body mt-1">{{ $totalSoldUnits }}</h4>
+                    <div class="text-muted fw-semibold text-uppercase" style="font-size: 0.62rem; letter-spacing: 0.4px;">{{ __('Unit Terjual') }}</div>
+                    <h4 class="fw-bold mb-0 text-body mt-1 m3-tabular-nums" style="font-size: clamp(1rem, 3.8vw, 1.35rem);">{{ $totalSoldUnits }}</h4>
                 </div>
             </div>
         </div>
 
         <!-- Card 3: Rating Toko -->
         <div class="col-4">
-            <div class="card border-0 shadow-sm h-100 rounded-4 lift-hover overflow-hidden bg-body text-body">
-                <div class="card-body p-3 text-center">
-                    <div class="d-inline-flex {{ $totalReviews > 0 ? 'bg-warning-subtle text-warning' : 'bg-secondary-subtle text-secondary' }} rounded-circle p-2.5 mb-2">
-                        <i class="fas fa-star fa-lg"></i>
+            <div class="card border h-100 rounded-4 lift-hover overflow-hidden" style="background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
+                <div class="card-body p-2 p-sm-3 text-center">
+                    <div class="d-inline-flex {{ $totalReviews > 0 ? 'bg-warning-subtle text-warning' : 'bg-secondary-subtle text-secondary' }} rounded-circle p-2 p-sm-2.5 mb-1.5 mb-sm-2">
+                        <i class="fas fa-star"></i>
                     </div>
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">{{ __('Penilaian') }}</div>
+                    <div class="text-muted fw-semibold text-uppercase" style="font-size: 0.62rem; letter-spacing: 0.4px;">{{ __('Penilaian') }}</div>
                     @if($totalReviews > 0)
-                        <h4 class="fw-bold mb-0 text-body mt-1">
+                        <h4 class="fw-bold mb-0 text-body mt-1 m3-tabular-nums" style="font-size: clamp(1rem, 3.8vw, 1.35rem);">
                             {{ number_format($avgRating, 1) }}
-                            <small class="text-muted fw-normal" style="font-size: 0.72rem;">({{ $totalReviews }})</small>
+                            <small class="text-muted fw-normal" style="font-size: 0.68rem;">({{ $totalReviews }})</small>
                         </h4>
                     @else
-                        <h4 class="fw-bold mb-0 text-muted mt-1" style="font-size: 1.1rem;">
+                        <h4 class="fw-bold mb-0 text-muted mt-1" style="font-size: clamp(0.95rem, 3.4vw, 1.1rem);">
                             -
-                            <small class="text-muted fw-normal d-block" style="font-size: 0.68rem;">{{ __('Belum ada ulasan') }}</small>
+                            <small class="text-muted fw-normal d-block" style="font-size: 0.64rem;">{{ __('Belum ada') }}</small>
                         </h4>
                     @endif
                 </div>
@@ -260,7 +260,7 @@
         </div>
         @empty
         <div class="col-12">
-            <div class="text-center py-5 bg-white rounded-4 shadow-sm">
+            <div class="text-center py-5 border rounded-4" style="background: var(--surface-container-low); border-color: var(--outline-variant) !important;">
                 <i class="fas fa-store-slash text-muted mb-3" style="font-size: 3.5rem;"></i>
                 <h5 class="fw-bold text-muted">{{ __('Seller ini belum memiliki produk aktif') }}</h5>
                 <p class="text-muted small mb-3">{{ __('Produk digital akan segera ditampilkan begitu seller mengunggah stok.') }}</p>

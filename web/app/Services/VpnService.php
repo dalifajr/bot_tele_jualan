@@ -371,6 +371,8 @@ class VpnService
         }
 
         $key = $idempotencyKey ?: ("vpn-acct-{$account->id}-create");
+        $priorTimedOut = $account->status === 'failed' && $this->isTimeoutOrTransientError((string) ($account->last_error ?? ''));
+
         $res = $this->createVpnAccount(
             $account->protocol,
             $account->username,
@@ -384,6 +386,36 @@ class VpnService
             $account->external_ref ?: ('acct_' . $account->id),
             $account->uuid ?: null
         );
+
+        $hadLiveTimeout = false;
+        if (empty($res['success']) && $this->isTransientProvisionFailure($res)) {
+            $hadLiveTimeout = true;
+            if (!app()->runningUnitTests()) {
+                usleep(800000);
+            }
+            $res = $this->createVpnAccount(
+                $account->protocol,
+                $account->username,
+                $account->password,
+                $days,
+                $account->quota_gb ?? 0,
+                max(1, (int) ($account->ip_limit ?? 1)),
+                $server,
+                $key,
+                $sniMode,
+                $account->external_ref ?: ('acct_' . $account->id),
+                $account->uuid ?: null
+            );
+        }
+
+        // Post-timeout reconciliation: if create succeeded on VPS just before connection dropped (e.g. mid-request Nginx reload)
+        // and idempotency cache wasn't saved, a retry returns 409 Conflict — fetch detail & verify plausibility.
+        if (empty($res['success']) && ((int) ($res['status'] ?? 0) === 409) && ($hadLiveTimeout || $priorTimedOut)) {
+            $reconciled = $this->tryReconcileTimedOutAccount($server, $account, $days, $sniMode);
+            if ($reconciled !== null) {
+                $res = $reconciled;
+            }
+        }
 
         if (!empty($res['success'])) {
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
@@ -759,6 +791,102 @@ class VpnService
         $clean = trim(preg_replace('/\s+/', ' ', $clean) ?? $clean);
 
         return $clean !== '' ? $clean : 'Provisioning failed';
+    }
+
+    /**
+     * Format provisioning errors safely for customer-facing pages without leaking internal API URLs or libcurl links.
+     */
+    public static function formatCustomerFriendlyError(string $raw): string
+    {
+        $clean = self::sanitizeErrorMessage($raw);
+        $lower = strtolower($clean);
+
+        if (str_contains($lower, 'curl error 28') || str_contains($lower, 'timed out') || str_contains($lower, '504') || str_contains($lower, 'operation timed out')) {
+            return __('Koneksi ke server VPN sedang sibuk atau melewati batas waktu (timeout). Silakan hubungi admin untuk sinkronisasi atau provisioning ulang.');
+        }
+
+        if (str_contains($lower, 'already exists') || str_contains($lower, 'sudah terdaftar') || str_contains($lower, 'sudah terpakai')) {
+            return __('Username sudah terdaftar di server VPN. Silakan hubungi admin untuk penggantian username atau sinkronisasi akun.');
+        }
+
+        // Strip raw internal URLs or libcurl help references before displaying to customers
+        $safe = preg_replace('/\s*\(see\s+https?:\/\/curl\.haxx\.se[^\)]*\)/i', '', $clean) ?? $clean;
+        $safe = preg_replace('/\s+for\s+https?:\/\/\S+/i', '', $safe) ?? $safe;
+        $safe = trim(preg_replace('/https?:\/\/\S+/i', '', $safe) ?? $safe);
+
+        return $safe !== '' ? $safe : __('Terjadi kendala sementara pada server VPN.');
+    }
+
+    private function isTimeoutOrTransientError(string $msg): bool
+    {
+        $lower = strtolower($msg);
+        return str_contains($lower, 'timed out')
+            || str_contains($lower, 'curl error 28')
+            || str_contains($lower, 'connection refused')
+            || str_contains($lower, 'empty reply')
+            || str_contains($lower, 'reset by peer')
+            || str_contains($lower, '504')
+            || str_contains($lower, '502')
+            || str_contains($lower, '503');
+    }
+
+    private function isTransientProvisionFailure(array $res): bool
+    {
+        $status = (int) ($res['status'] ?? 0);
+        if (in_array($status, [502, 503, 504], true)) {
+            return true;
+        }
+
+        return $this->isTimeoutOrTransientError((string) ($res['message'] ?? $res['output'] ?? ''));
+    }
+
+    private function tryReconcileTimedOutAccount(VpnServer $server, VpnAccount $account, int $days, string $sniMode): ?array
+    {
+        if (!$server->isApiDriver()) {
+            return null;
+        }
+
+        $detail = $this->driverFor($server)->getAccountDetail($account->protocol, $account->username, $sniMode);
+        if (empty($detail['success']) || !is_array($detail['data'] ?? null)) {
+            return null;
+        }
+
+        $data = $detail['data'];
+        if (strtolower((string) ($data['username'] ?? '')) !== strtolower($account->username)) {
+            return null;
+        }
+        if (strtolower((string) ($data['protocol'] ?? $account->protocol)) !== strtolower($account->protocol)) {
+            return null;
+        }
+        if (!empty($account->uuid) && !empty($data['uuid']) && strtolower((string) $data['uuid']) !== strtolower((string) $account->uuid)) {
+            return null;
+        }
+
+        if (!empty($data['expired_at'])) {
+            try {
+                $remoteExp = Carbon::parse($data['expired_at'])->startOfDay();
+                $expectedFromNow = now()->addDays(max(1, $days))->startOfDay();
+                $expectedFromCreated = $account->created_at
+                    ? $account->created_at->copy()->addDays(max(1, $days))->startOfDay()
+                    : $expectedFromNow;
+
+                $matchesNow = abs($remoteExp->diffInDays($expectedFromNow, false)) <= 2;
+                $matchesCreated = abs($remoteExp->diffInDays($expectedFromCreated, false)) <= 2;
+                if (!$matchesNow && !$matchesCreated) {
+                    return null;
+                }
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        return [
+            'success' => true,
+            'status' => 200,
+            'message' => 'Reconciled timed-out VPN account from panel.',
+            'data' => $data,
+            'output' => (string) ($data['formatted_text'] ?? ''),
+        ];
     }
 
     public function syncAccountFromPanel(VpnAccount $account): array

@@ -10,7 +10,7 @@
     $isVipUnrestricted = $isUserSpendRule && empty($walletSpendSummary['restricted']);
 @endphp
 @if($showSpendBanner)
-<div class="alert {{ $isVipUnrestricted ? 'alert-success' : 'alert-info' }} border rounded-4 d-flex align-items-start gap-2.5 mb-3 mb-lg-4 shadow-sm" style="border-color: var(--outline-variant) !important;">
+<div class="alert {{ $isVipUnrestricted ? 'alert-success' : 'alert-info' }} border rounded-4 d-flex align-items-start gap-2.5 mb-3 mb-lg-4" style="border-color: var(--outline-variant) !important;">
     <i class="fas {{ $isVipUnrestricted ? 'fa-star text-success' : 'fa-circle-info text-primary' }} fs-5 mt-0.5 flex-shrink-0"></i>
     <div class="small">
         <div class="fw-bold text-body mb-0.5 d-flex flex-wrap align-items-center gap-1.5">
@@ -26,7 +26,7 @@
 <div class="row g-3 g-lg-4">
     {{-- Balance Overview & Top-Up Card --}}
     <div class="col-12 col-lg-5">
-        <div class="card border-0 rounded-4 shadow-sm mb-3 mb-lg-4" style="background: var(--primary-container); color: var(--on-primary-container);">
+        <div class="card border rounded-4 mb-3 mb-lg-4" style="background: var(--primary-container); color: var(--on-primary-container); border-color: var(--outline-variant) !important;">
             <div class="card-body p-3 p-sm-4">
                 <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                     <div class="min-w-0">
@@ -61,7 +61,7 @@
         </div>
 
         {{-- Desktop Inline Topup Card --}}
-        <div class="card border-0 rounded-4 shadow-sm d-none d-md-block">
+        <div class="card border rounded-4 d-none d-md-block">
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-1 text-body fs-6">
                     <i class="fas fa-qrcode text-primary me-1.5"></i>{{ __('Top-Up Saldo via QRIS') }}
@@ -78,7 +78,7 @@
     {{-- Pending QRIS Top-ups & Transaction History --}}
     <div class="col-12 col-lg-7" data-m3-island="wallet-history">
         @if($pendingTopups->isNotEmpty())
-            <div class="card border-0 rounded-4 shadow-sm mb-3 mb-lg-4">
+            <div class="card border rounded-4 mb-3 mb-lg-4">
                 <div class="card-body p-3 p-sm-4">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h5 class="fw-bold mb-0 text-body fs-6">
@@ -109,7 +109,7 @@
                             <div class="row g-3 align-items-center">
                                 @if(!empty($topup->dynamic_qris))
                                     <div class="col-sm-5 text-center">
-                                        <div class="d-inline-flex flex-column align-items-center p-2.5 rounded-4 bg-white border shadow-sm" data-keep-white="true">
+                                        <div class="d-inline-flex flex-column align-items-center p-2.5 rounded-4 bg-white border" data-keep-white="true">
                                             <canvas class="wallet-qris-canvas" id="walletQrisCanvas_{{ $topup->id }}" data-qris="{{ $topup->dynamic_qris }}" width="210" height="210"></canvas>
                                         </div>
                                         <div class="mt-2">
@@ -158,7 +158,7 @@
         @endif
 
         {{-- Transaction History Card --}}
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card border rounded-4">
             <div class="card-body p-3 p-sm-4">
                 <h5 class="fw-bold mb-3 text-body fs-6">
                     <i class="fas fa-list-ul text-primary me-1.5"></i>{{ __('Riwayat Mutasi Dompet') }}

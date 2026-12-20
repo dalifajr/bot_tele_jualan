@@ -40,7 +40,7 @@
                     <span id="catalogSortLabel">{{ __('Urutkan:') }} {{ $activeSortLabel }}</span>
                     <i class="fas fa-chevron-down small text-secondary"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="border-radius: var(--radius-md);">
+                <ul class="dropdown-menu dropdown-menu-md-end" style="border-radius: var(--radius-md);">
                     <li><button type="button" class="dropdown-item catalog-sort-option {{ $activeSort === 'bestselling' ? 'active' : '' }}" data-sort="bestselling" data-label="{{ __('Terlaris') }}">{{ __('Terlaris') }}</button></li>
                     <li><button type="button" class="dropdown-item catalog-sort-option {{ $activeSort === 'price_asc' ? 'active' : '' }}" data-sort="price_asc" data-label="{{ __('Harga Terendah') }}">{{ __('Harga Terendah') }}</button></li>
                     <li><button type="button" class="dropdown-item catalog-sort-option {{ $activeSort === 'price_desc' ? 'active' : '' }}" data-sort="price_desc" data-label="{{ __('Harga Tertinggi') }}">{{ __('Harga Tertinggi') }}</button></li>
@@ -71,17 +71,17 @@
         </div>
     </div>
 
-    {{-- Skeleton Shimmer Grid Placeholder (Shows while loading / filter transitions) --}}
-    <div class="row g-3 d-none" id="catalogSkeletonGrid">
-        @for($s = 0; $s < 6; $s++)
-        <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card product-card h-100 p-0" style="border-radius: var(--radius-lg); background: var(--surface-container-low);">
-                <div class="skeleton-shimmer w-100" style="height: 160px; border-radius: var(--radius-lg) var(--radius-lg) 0 0;"></div>
-                <div class="p-3">
-                    <div class="skeleton-shimmer mb-2" style="height: 18px; width: 85%;"></div>
-                    <div class="skeleton-shimmer mb-3" style="height: 14px; width: 50%;"></div>
-                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2">
-                        <div class="skeleton-shimmer" style="height: 22px; width: 80px;"></div>
+    {{-- Skeleton Shimmer Grid Placeholder (Matches 2/3/4 column catalog grid) --}}
+    <div class="row g-2 g-md-3 d-none" id="catalogSkeletonGrid">
+        @for($s = 0; $s < 8; $s++)
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="card product-card h-100 p-0" style="border-radius: var(--radius-lg, 18px); background: var(--surface-container-low);">
+                <div class="skeleton-shimmer w-100" style="height: 120px; border-radius: var(--radius-lg, 18px) var(--radius-lg, 18px) 0 0;"></div>
+                <div class="p-2.5 p-md-3">
+                    <div class="skeleton-shimmer mb-2" style="height: 16px; width: 85%;"></div>
+                    <div class="skeleton-shimmer mb-3" style="height: 13px; width: 55%;"></div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
+                        <div class="skeleton-shimmer" style="height: 20px; width: 72px;"></div>
                         <div class="skeleton-shimmer rounded-circle" style="height: 38px; width: 38px;"></div>
                     </div>
                 </div>

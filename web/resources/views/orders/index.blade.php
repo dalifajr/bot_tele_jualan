@@ -121,7 +121,7 @@
         @endphp
 
         {{-- M3 Expressive Order Card --}}
-        <div class="card m3-order-card shadow-sm order-transaction-card"
+        <div class="card m3-order-card order-transaction-card"
              role="button"
              tabindex="0"
              onclick="window.location.href='{{ $orderUrl }}'"
@@ -130,7 +130,7 @@
 
             {{-- Card Header: Store Identity, Reference & Tonal Status --}}
             <div class="card-header border-bottom px-3 px-md-4 py-2.5 py-md-3 d-flex align-items-center justify-content-between gap-2" style="background: var(--surface-container-low);">
-                <div class="d-flex align-items-center gap-2 text-truncate">
+                <div class="d-flex align-items-center gap-2 text-truncate min-w-0">
                     <div class="m3-order-store-badge">
                         <i class="fas fa-store"></i>
                     </div>
@@ -147,7 +147,7 @@
                     <span class="text-secondary opacity-50 d-none d-sm-inline">&bull;</span>
                     <span class="badge font-monospace px-2.5 py-1 d-none d-sm-inline border" style="background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.78rem; border-color: var(--outline-variant) !important; border-radius: 8px;">#{{ $order->reference }}</span>
                     <span class="text-secondary opacity-50 d-none d-md-inline">&bull;</span>
-                    <span class="text-secondary small d-none d-md-inline d-flex align-items-center gap-1" style="font-size: 0.8rem;">
+                    <span class="text-secondary small d-none d-md-inline-flex align-items-center gap-1" style="font-size: 0.8rem;">
                         <i class="far fa-calendar-alt opacity-75"></i>
                         {{ $order->created_at->format('d M Y, H:i') }}
                     </span>
@@ -156,17 +156,17 @@
                 {{-- Status Badge M3 Tonal --}}
                 <div class="flex-shrink-0">
                     @if($order->status === 'delivered')
-                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5" style="background: rgba(46, 125, 50, 0.12); color: #2e7d32; border: 1px solid rgba(46, 125, 50, 0.25); font-size: 0.76rem;">
+                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 bg-success-subtle text-success-emphasis border border-success-subtle" style="font-size: 0.76rem;">
                             <i class="fas fa-check-circle"></i>
                             <span>{{ $order->status_label }}</span>
                         </span>
                     @elseif($order->status === 'pending_payment')
-                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5" style="background: rgba(230, 81, 0, 0.12); color: #e65100; border: 1px solid rgba(230, 81, 0, 0.25); font-size: 0.76rem;">
+                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.76rem;">
                             <i class="fas fa-clock"></i>
                             <span>{{ $order->status_label }}</span>
                         </span>
                     @elseif($order->status === 'cancelled')
-                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5" style="background: rgba(186, 26, 26, 0.12); color: #ba1a1a; border: 1px solid rgba(186, 26, 26, 0.25); font-size: 0.76rem;">
+                        <span class="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 bg-danger-subtle text-danger-emphasis border border-danger-subtle" style="font-size: 0.76rem;">
                             <i class="fas fa-times-circle"></i>
                             <span>{{ $order->status_label }}</span>
                         </span>
@@ -203,12 +203,12 @@
                                 <div class="text-secondary small d-flex flex-wrap align-items-center gap-2 mb-1" style="font-size: 0.82rem;">
                                     <span class="fw-medium text-body">{{ __(':qty barang', ['qty' => $order->quantity]) }} &times; Rp {{ number_format($order->subtotal / max(1, $order->quantity), 0, ',', '.') }}</span>
                                     @if($product && $product->warranty_days)
-                                        <span class="badge rounded-pill px-2.5 py-1" style="background: var(--primary-container); color: var(--primary); font-size: 0.72rem; font-weight: 600;">
+                                        <span class="badge rounded-pill px-2.5 py-1" style="background: var(--primary-container); color: var(--on-primary-container); font-size: 0.72rem; font-weight: 600;">
                                             <i class="fas fa-shield-alt me-1"></i>{{ __(':days Hari Garansi', ['days' => $product->warranty_days]) }}
                                         </span>
                                     @endif
                                     @if($order->coupon_code)
-                                        <span class="badge rounded-pill px-2.5 py-1" style="background: rgba(46, 125, 50, 0.12); color: #2e7d32; font-size: 0.72rem; font-weight: 600;">
+                                        <span class="badge rounded-pill px-2.5 py-1 bg-success-subtle text-success-emphasis" style="font-size: 0.72rem; font-weight: 600;">
                                             <i class="fas fa-tag me-1"></i>{{ $order->coupon_code }}
                                         </span>
                                     @endif
@@ -262,7 +262,7 @@
                                 <i class="fas fa-times me-1"></i>{{ __('Batal') }}
                             </button>
                         </form>
-                        <a href="{{ route('checkout.success', ['order_ref' => $order->order_ref]) }}" class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-semibold shadow-sm" style="font-size: 0.82rem;">
+                        <a href="{{ route('checkout.success', ['order_ref' => $order->order_ref]) }}" class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-semibold" style="font-size: 0.82rem;">
                             <i class="fas fa-qrcode me-1"></i>{{ __('Bayar Sekarang') }}
                         </a>
                     @elseif($order->status === 'delivered' || $order->status === 'paid')
@@ -271,7 +271,7 @@
                             <i class="fas fa-redo me-1"></i>{{ __('Beli Lagi') }}
                         </a>
                         @endif
-                        <a href="{{ $orderUrl }}" class="btn btn-sm btn-primary rounded-pill px-4 py-1.5 fw-semibold text-white d-inline-flex align-items-center gap-1.5 shadow-sm" style="font-size: 0.82rem;">
+                        <a href="{{ $orderUrl }}" class="btn btn-sm btn-primary rounded-pill px-4 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5" style="font-size: 0.82rem;">
                             <span>{{ __('Rincian') }}</span>
                             <i class="fas fa-arrow-right small"></i>
                         </a>
@@ -298,7 +298,7 @@
     </div>
 @else
     {{-- Empty State M3 Card --}}
-    <div class="card p-5 border text-center shadow-sm" style="border-radius: var(--radius-lg, 18px); background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
+    <div class="card p-5 border text-center" style="border-radius: var(--radius-lg, 18px); background: var(--surface-container-lowest); border-color: var(--outline-variant) !important;">
         <div class="mb-3">
             <div class="m3-order-thumb mx-auto" style="width: 72px; height: 72px; border-radius: 20px; font-size: 2rem;">
                 <i class="fas fa-receipt opacity-75"></i>
@@ -320,7 +320,7 @@
                     {{ __('Hapus Filter') }}
                 </a>
             @endif
-            <a href="{{ route('catalog.index') }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm">
+            <a href="{{ route('catalog.index') }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-semibold">
                 <i class="fas fa-store me-1.5"></i>{{ __('Mulai Belanja') }}
             </a>
         </div>

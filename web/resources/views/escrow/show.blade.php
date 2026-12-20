@@ -121,7 +121,7 @@
         position: relative;
         font-size: 0.88rem;
         line-height: 1.45;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        box-shadow: none;
     }
     .chat-bubble-me {
         background: var(--primary, #0d6efd);
@@ -199,11 +199,11 @@
     </div>
     <div class="col-12 col-lg-4 text-lg-end d-flex align-items-center justify-content-lg-end gap-2">
         {{-- Tombol Buka Chat (Shortcut Dekat Header) --}}
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5" data-bs-toggle="offcanvas" data-bs-target="#escrowChatDrawer">
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1.5" data-bs-toggle="offcanvas" data-bs-target="#escrowChatDrawer">
             <i class="fas fa-comments"></i>
             <span>{{ __('Obrolan Ruang') }}</span>
             @if($totalMessages > 0)
-                <span class="badge bg-white text-primary rounded-pill px-1.5">{{ $totalMessages }}</span>
+                <span class="badge rounded-pill px-1.5" style="background: var(--primary-container); color: var(--on-primary-container);">{{ $totalMessages }}</span>
             @endif
         </button>
 
@@ -215,7 +215,7 @@
 </div>
 
 {{-- Visual Stepper --}}
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+<div class="card border mb-4" style="border-radius: 16px;">
     <div class="card-body p-3 p-md-4">
         @php
             $steps = [
@@ -269,7 +269,7 @@
     {{-- Left Column: Transaksi Detail & Aksi Pembayaran / Serah Terima --}}
     <div class="col-12 col-lg-8">
         {{-- Section 1: Ringkasan Nilai --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
@@ -315,7 +315,7 @@
 
         {{-- Section 2: Instruksi Pembayaran Deposit (QRIS Dinamis & Rekening Bank) --}}
         @if(in_array($transaction->status, [\App\Models\EscrowTransaction::STATUS_WAITING_DEPOSIT, \App\Models\EscrowTransaction::STATUS_DEPOSIT_SUBMITTED]))
-            <div class="card border-0 shadow-sm mb-4 border-start border-primary border-4" style="border-radius: 16px;">
+            <div class="card border mb-4 border-start border-primary border-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                         <div>
@@ -359,7 +359,7 @@
                                     </div>
                                     <h6 class="fw-bold text-body mb-3">{{ __('Scan Kode QRIS di Bawah Ini:') }}</h6>
 
-                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3 position-relative" data-keep-white="true">
+                                    <div class="d-inline-block bg-white p-3 rounded-4 border mb-3 position-relative" data-keep-white="true">
                                         <div id="qrcode" class="d-flex justify-content-center"></div>
                                     </div>
 
@@ -403,7 +403,7 @@
                                     </div>
                                     <h6 class="fw-bold text-body mb-3">{{ __('Scan Kode QRIS di Bawah Ini:') }}</h6>
 
-                                    <div class="d-inline-block bg-white p-3 rounded-4 shadow-sm border mb-3" data-keep-white="true">
+                                    <div class="d-inline-block bg-white p-3 rounded-4 border mb-3" data-keep-white="true">
                                         <img src="{{ \Illuminate\Support\Facades\Storage::url($qrisImagePath) }}" alt="QRIS" class="img-fluid rounded-3" style="max-width: 260px;">
                                     </div>
 
@@ -487,7 +487,7 @@
 
         {{-- Section 3: Serah Terima Barang / Akun --}}
         @if(in_array($transaction->status, [\App\Models\EscrowTransaction::STATUS_FUNDS_HELD, \App\Models\EscrowTransaction::STATUS_DELIVERED, \App\Models\EscrowTransaction::STATUS_WAITING_PAYOUT, \App\Models\EscrowTransaction::STATUS_COMPLETED, \App\Models\EscrowTransaction::STATUS_DISPUTED]))
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+            <div class="card border mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3 text-body d-flex align-items-center gap-2">
                         <i class="fas fa-key text-success"></i> {{ __('Data Serah Terima Barang / Akun') }}
@@ -558,7 +558,7 @@
                                     </div>
                                 </div>
 
-                                <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm">
+                                <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
                                     <i class="fas fa-paper-plane me-1.5"></i> {{ __('Serahkan Data ke Pembeli') }}
                                 </button>
                             </form>
@@ -572,7 +572,7 @@
 
         {{-- Sengketa Notice --}}
         @if($transaction->status === \App\Models\EscrowTransaction::STATUS_DISPUTED)
-            <div class="card border-0 shadow-sm border-start border-danger border-4 mb-4" style="border-radius: 16px;">
+            <div class="card border border-start border-danger border-4 mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-danger mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-gavel"></i> {{ __('Transaksi Sedang Dalam Mediasi / Sengketa') }}
@@ -589,7 +589,7 @@
 
         {{-- Section 4: Bukti Pencairan Selesai --}}
         @if($transaction->status === \App\Models\EscrowTransaction::STATUS_COMPLETED && $transaction->payout_proof)
-            <div class="card border-0 shadow-sm border-start border-success border-4 mb-4" style="border-radius: 16px;">
+            <div class="card border border-start border-success border-4 mb-4" style="border-radius: 16px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-success mb-2 d-flex align-items-center gap-2">
                         <i class="fas fa-circle-check"></i> {{ __('Transaksi Selesai & Dana Telah Dicairkan') }}
@@ -613,7 +613,7 @@
     {{-- Right Column: Pihak Terlibat & Timeline Jejak Waktu --}}
     <div class="col-12 col-lg-4">
         {{-- Card 1: Pihak Terlibat --}}
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-users text-primary"></i> {{ __('Pihak Terlibat Transaksi') }}
@@ -659,26 +659,26 @@
         </div>
 
         {{-- Card 2: Akses Obrolan Ruang Rekber --}}
-        <div class="card border-0 shadow-sm mb-4 bg-primary text-white" style="border-radius: 16px;">
+        <div class="card border mb-4" style="border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); border-color: var(--outline-variant) !important;">
             <div class="card-body p-3.5">
-                <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="fas fa-comments fs-4"></i>
-                        <h6 class="fw-bold mb-0 text-white">{{ __('Obrolan Ruang Rekber') }}</h6>
+                        <i class="fas fa-comments fs-4 text-primary"></i>
+                        <h6 class="fw-bold mb-0" style="color: var(--on-primary-container);">{{ __('Obrolan Ruang Rekber') }}</h6>
                     </div>
-                    <span class="badge bg-white text-primary rounded-pill px-2.5 py-1 fw-bold">{{ $totalMessages }} {{ __('Pesan') }}</span>
+                    <span class="badge rounded-pill px-2.5 py-1 fw-bold" style="background: var(--primary); color: var(--on-primary);">{{ $totalMessages }} {{ __('Pesan') }}</span>
                 </div>
-                <p class="small text-white-50 mb-3">
+                <p class="small opacity-85 mb-3">
                     {{ __('Diskusikan serah terima akun, pertanyaan produk, atau konfirmasi langsung dengan pihak terkait & admin.') }}
                 </p>
-                <button type="button" class="btn btn-light text-primary w-100 rounded-pill fw-bold shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#escrowChatDrawer">
+                <button type="button" class="btn btn-primary w-100 rounded-pill fw-bold" data-bs-toggle="offcanvas" data-bs-target="#escrowChatDrawer">
                     <i class="fas fa-comment-dots me-1.5"></i> {{ __('Buka Ruang Obrolan') }}
                 </button>
             </div>
         </div>
 
         {{-- Card 3: Jejak Waktu (Audit Timeline) --}}
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card border" style="border-radius: 16px;">
             <div class="card-header bg-transparent border-bottom p-3">
                 <h6 class="fw-bold mb-0 text-body d-flex align-items-center gap-2">
                     <i class="fas fa-clock-rotate-left text-primary"></i> {{ __('Jejak Waktu Rekber') }}
@@ -793,7 +793,7 @@
                             <div class="mt-1.5">
                                 @if($isImage)
                                     <a href="{{ $attachmentUrl }}" target="_blank" class="d-inline-block">
-                                        <img src="{{ $attachmentUrl }}" alt="Attachment" class="chat-attachment-img shadow-sm border">
+                                        <img src="{{ $attachmentUrl }}" alt="Attachment" class="chat-attachment-img border">
                                     </a>
                                 @else
                                     <a href="{{ $attachmentUrl }}" target="_blank" class="small {{ $isMyMsg ? 'text-white' : 'text-primary' }} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded {{ $isMyMsg ? 'bg-white bg-opacity-25' : 'bg-body-tertiary border' }}">
@@ -828,7 +828,7 @@
                 @csrf
                 <div class="input-group mb-1.5">
                     <input type="text" name="message" id="chatInputMessage" class="form-control border-0 rounded-start-pill bg-body-tertiary px-3" placeholder="{{ __('Tulis pesan Anda...') }}" required autocomplete="off">
-                    <button type="submit" class="btn btn-primary rounded-end-pill px-3.5 shadow-sm" id="btnSubmitChat">
+                    <button type="submit" class="btn btn-primary rounded-end-pill px-3.5" id="btnSubmitChat">
                         <i class="fas fa-paper-plane" id="chatSendIcon"></i>
                     </button>
                 </div>
@@ -852,7 +852,7 @@
 {{-- Dispute Modal --}}
 <div class="modal fade" id="disputeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered m3-sheet-modal">
-        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
             <div class="m3-sheet-handle d-md-none"></div>
             <div class="modal-header border-bottom p-3">
                 <h6 class="modal-title fw-bold text-danger">
@@ -1033,7 +1033,7 @@
         const safeAttachmentUrl = sanitizeAttachmentUrl(msg.attachment_url);
         if (safeAttachmentUrl) {
             if (msg.is_image) {
-                attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="d-inline-block"><img src="${safeAttachmentUrl}" alt="Attachment" class="chat-attachment-img shadow-sm border"></a></div>`;
+                attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="d-inline-block"><img src="${safeAttachmentUrl}" alt="Attachment" class="chat-attachment-img border"></a></div>`;
             } else {
                 const linkClass = msg.is_mine ? 'text-white bg-white bg-opacity-25' : 'text-primary bg-body-tertiary border';
                 attachmentHtml = `<div class="mt-1.5"><a href="${safeAttachmentUrl}" target="_blank" rel="noopener noreferrer" class="small ${linkClass} text-decoration-none d-inline-flex align-items-center gap-1.5 p-1.5 rounded"><i class="fas fa-file-arrow-down"></i><span>{{ __('Unduh Lampiran File') }}</span></a></div>`;

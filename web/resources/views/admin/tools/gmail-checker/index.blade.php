@@ -7,12 +7,12 @@
 <style>
     .checker-card {
         border-radius: 16px;
-        border: none;
+        border: 1px solid var(--outline-variant);
         overflow: hidden;
     }
     .action-bar-card {
         border-radius: 16px;
-        border: none;
+        border: 1px solid var(--outline-variant);
         overflow: visible !important;
     }
     .status-badge {
@@ -58,13 +58,13 @@
 </div>
 
 {{-- Section 1: Pilih Produk & Muat Akun --}}
-<div class="card shadow-sm checker-card mb-3">
-    <div class="card-body p-4">
+<div class="card checker-card mb-3">
+    <div class="card-body p-3 p-sm-4">
         <h6 class="fw-bold mb-3">
             <i class="fas fa-database text-primary me-2"></i>{{ __('Muat Akun dari Stok Produk') }}
         </h6>
         <div class="row g-2 align-items-end">
-            <div class="col">
+            <div class="col-12 col-sm">
                 <label class="form-label text-muted small fw-bold mb-1">{{ __('Pilih Produk') }}</label>
                 <select id="stock-product-select" class="form-select">
                     <option value="">{{ __('-- Pilih Produk Gmail --') }}</option>
@@ -73,8 +73,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-auto">
-                <button type="button" class="btn btn-primary rounded-pill px-4" id="btn-load-stock" onclick="loadStock()">
+            <div class="col-12 col-sm-auto">
+                <button type="button" class="btn btn-primary rounded-pill px-4 w-100 w-sm-auto" id="btn-load-stock" onclick="loadStock()">
                     <i class="fas fa-sync-alt me-1"></i>{{ __('Muat Stok Akun') }}
                 </button>
             </div>
@@ -86,8 +86,8 @@
 <div class="row g-3 mb-3">
     {{-- Left: Email List & External Link --}}
     <div class="col-lg-6">
-        <div class="card shadow-sm checker-card h-100">
-            <div class="card-body p-4 d-flex flex-column">
+        <div class="card checker-card h-100">
+            <div class="card-body p-3 p-sm-4 d-flex flex-column">
                 <h6 class="fw-bold mb-3">
                     <i class="fas fa-clipboard-list text-info me-2"></i>{{ __('1. Daftar Email Stok') }}
                 </h6>
@@ -95,11 +95,11 @@
                     <textarea id="clean-emails-textarea" class="form-control" rows="8" readonly 
                               placeholder="{{ __('Daftar email bersih akan muncul di sini setelah Anda memuat stok produk...') }}"></textarea>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-primary rounded-pill flex-grow-1" onclick="copyEmails()">
                         <i class="fas fa-copy me-1"></i>{{ __('Salin Email') }}
                     </button>
-                    <a href="https://www.gmailchecklive.com/" target="_blank" class="btn btn-primary rounded-pill px-4">
+                    <a href="https://www.gmailchecklive.com/" target="_blank" class="btn btn-primary rounded-pill px-4 flex-grow-1 flex-sm-grow-0">
                         <i class="fas fa-external-link-alt me-1"></i>{{ __('Buka Pengecek') }}
                     </a>
                 </div>
@@ -109,8 +109,8 @@
 
     {{-- Right: Paste Die Emails --}}
     <div class="col-lg-6">
-        <div class="card shadow-sm checker-card h-100">
-            <div class="card-body p-4 d-flex flex-column">
+        <div class="card checker-card h-100">
+            <div class="card-body p-3 p-sm-4 d-flex flex-column">
                 <h6 class="fw-bold mb-3">
                     <i class="fas fa-paste text-danger me-2"></i>{{ __('2. Proses Email Mati (Die)') }}
                 </h6>
@@ -131,7 +131,7 @@
     {{-- Summary Cards --}}
     <div class="row g-3 mb-3">
         <div class="col-4">
-            <div class="card counter-card shadow-sm" style="border-color: rgba(13,110,253,0.2); background: rgba(13,110,253,0.03);">
+            <div class="card counter-card" style="border-color: rgba(13,110,253,0.25); background: rgba(13,110,253,0.04);">
                 <div class="card-body text-center py-3">
                     <div class="counter-value text-primary" id="count-total">0</div>
                     <small class="text-primary fw-bold">{{ __('TOTAL AKUN') }}</small>
@@ -139,7 +139,7 @@
             </div>
         </div>
         <div class="col-4">
-            <div class="card counter-card shadow-sm" style="border-color: rgba(25,135,84,0.2); background: rgba(25,135,84,0.03);">
+            <div class="card counter-card" style="border-color: rgba(25,135,84,0.25); background: rgba(25,135,84,0.04);">
                 <div class="card-body text-center py-3">
                     <div class="counter-value text-success" id="count-live">0</div>
                     <small class="text-success fw-bold">{{ __('✅ LIVE') }}</small>
@@ -147,7 +147,7 @@
             </div>
         </div>
         <div class="col-4">
-            <div class="card counter-card shadow-sm" style="border-color: rgba(220,53,69,0.2); background: rgba(220,53,69,0.03);">
+            <div class="card counter-card" style="border-color: rgba(220,53,69,0.25); background: rgba(220,53,69,0.04);">
                 <div class="card-body text-center py-3">
                     <div class="counter-value text-danger" id="count-disabled">0</div>
                     <small class="text-danger fw-bold">{{ __('❌ DISABLED') }}</small>
@@ -157,7 +157,7 @@
     </div>
 
     {{-- Action Bar --}}
-    <div class="card shadow-sm action-bar-card mb-3" id="action-bar" style="z-index: 1025;">
+    <div class="card action-bar-card mb-3" id="action-bar" style="z-index: 1025;">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
@@ -193,11 +193,11 @@
     </div>
 
     {{-- Result Table --}}
-    <div class="card shadow-sm checker-card">
+    <div class="card checker-card">
         <div class="card-body p-0">
-            <div class="log-container" id="log-container">
+            <div class="log-container table-responsive" id="log-container">
                 <table class="table table-hover align-middle mb-0" id="result-table">
-                    <thead class="sticky-top bg-white">
+                    <thead class="sticky-top" style="background: var(--surface-container-low);">
                         <tr class="text-secondary small border-bottom">
                             <th class="px-4 py-3 border-0" style="width:40px;">
                                 <input type="checkbox" class="form-check-input" id="select-all-results" onchange="toggleAllResults()">

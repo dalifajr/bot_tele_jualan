@@ -13,23 +13,34 @@
 
 <div class="row">
     <div class="col-lg-10 mx-auto">
-        {{-- Custom Tab Styles --}}
+        {{-- Custom M3 Scrollable Tab Styles --}}
         <style>
-            .nav-tabs .nav-link {
-                color: #6c757d;
+            #settingsTab {
+                border-bottom: 1px solid var(--outline-variant);
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+            }
+            #settingsTab::-webkit-scrollbar {
+                display: none;
+            }
+            #settingsTab .nav-link {
+                color: var(--on-surface-variant);
                 border: none;
                 border-bottom: 3px solid transparent;
-                transition: all 0.2s ease-in-out;
+                border-radius: 0 !important;
+                white-space: nowrap;
+                transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
                 cursor: pointer;
             }
-            .nav-tabs .nav-link:hover {
-                border-color: #e9ecef;
-                color: #495057;
+            #settingsTab .nav-link:hover {
+                border-bottom-color: var(--outline-variant);
+                color: var(--on-surface);
+                background-color: var(--surface-container-low);
             }
-            .nav-tabs .nav-link.active {
-                color: #0d6efd;
+            #settingsTab .nav-link.active {
+                color: var(--primary-ink, var(--primary));
                 background-color: transparent;
-                border-color: #0d6efd;
+                border-bottom-color: var(--primary);
             }
             #settingsTabContent > .tab-pane:not(.active) {
                 display: none !important;
@@ -39,37 +50,37 @@
             }
         </style>
 
-        <ul class="nav nav-tabs mb-4" id="settingsTab" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active fw-bold px-4 py-3" id="bot-tab" data-bs-toggle="tab" data-bs-target="#bot" type="button" role="tab" onclick="switchSettingsTab('bot', event)">
+        <ul class="nav nav-tabs flex-nowrap overflow-x-auto mb-4" id="settingsTab" role="tablist">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link active fw-bold px-3 px-md-4 py-2.5 py-md-3" id="bot-tab" data-bs-toggle="tab" data-bs-target="#bot" type="button" role="tab" onclick="switchSettingsTab('bot', event)">
                     <i class="fas fa-clock me-2"></i>{{ __('Sistem & Waktu') }}
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3 d-flex align-items-center gap-1 {{ ($settings['maintenance_mode'] ?? '0') === '1' ? 'text-danger' : '' }}" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance" type="button" role="tab" onclick="switchSettingsTab('maintenance', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3 d-flex align-items-center gap-1 {{ ($settings['maintenance_mode'] ?? '0') === '1' ? 'text-danger' : '' }}" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance" type="button" role="tab" onclick="switchSettingsTab('maintenance', event)">
                     <i class="fas fa-tools me-1 text-warning"></i>{{ __('Mode Maintenance') }}
                     @if(($settings['maintenance_mode'] ?? '0') === '1')
                         <span class="badge bg-danger rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('AKTIF') }}</span>
                     @endif
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3" id="vpn-tab" data-bs-toggle="tab" data-bs-target="#vpn" type="button" role="tab" onclick="switchSettingsTab('vpn', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3" id="vpn-tab" data-bs-toggle="tab" data-bs-target="#vpn" type="button" role="tab" onclick="switchSettingsTab('vpn', event)">
                     <i class="fas fa-server me-2"></i>{{ __('VPN Server') }}
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3" id="vcc-tab" data-bs-toggle="tab" data-bs-target="#vcc" type="button" role="tab" onclick="switchSettingsTab('vcc', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3" id="vcc-tab" data-bs-toggle="tab" data-bs-target="#vcc" type="button" role="tab" onclick="switchSettingsTab('vcc', event)">
                     <i class="fas fa-credit-card me-2"></i>{{ __('Pengaturan VCC') }}
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment" type="button" role="tab" onclick="switchSettingsTab('payment', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment" type="button" role="tab" onclick="switchSettingsTab('payment', event)">
                     <i class="fas fa-qrcode me-2"></i>{{ __('Payment & QRIS') }}
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3 d-flex align-items-center gap-1" id="telegram-oidc-tab" data-bs-toggle="tab" data-bs-target="#telegram-oidc" type="button" role="tab" onclick="switchSettingsTab('telegram-oidc', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3 d-flex align-items-center gap-1" id="telegram-oidc-tab" data-bs-toggle="tab" data-bs-target="#telegram-oidc" type="button" role="tab" onclick="switchSettingsTab('telegram-oidc', event)">
                     <i class="fab fa-telegram me-1 text-primary"></i>{{ __('Sign in with Telegram') }}
                     @if(($telegramOidcSummary['effective_mode'] ?? '') === 'oidc')
                         <span class="badge bg-success rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('OIDC') }}</span>
@@ -78,8 +89,8 @@
                     @endif
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3 d-flex align-items-center gap-1" id="google-oidc-tab" data-bs-toggle="tab" data-bs-target="#google-oidc" type="button" role="tab" onclick="switchSettingsTab('google-oidc', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3 d-flex align-items-center gap-1" id="google-oidc-tab" data-bs-toggle="tab" data-bs-target="#google-oidc" type="button" role="tab" onclick="switchSettingsTab('google-oidc', event)">
                     <i class="fab fa-google me-1 text-danger"></i>{{ __('Sign in with Google') }}
                     @if(($googleOidcSummary['effective_mode'] ?? '') === 'active')
                         <span class="badge bg-success rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">{{ __('AKTIF') }}</span>
@@ -88,8 +99,8 @@
                     @endif
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link fw-bold px-4 py-3" id="utils-tab" data-bs-toggle="tab" data-bs-target="#utils" type="button" role="tab" onclick="switchSettingsTab('utils', event)">
+            <li class="nav-item flex-shrink-0" role="presentation">
+                <button class="nav-link fw-bold px-3 px-md-4 py-2.5 py-md-3" id="utils-tab" data-bs-toggle="tab" data-bs-target="#utils" type="button" role="tab" onclick="switchSettingsTab('utils', event)">
                     <i class="fas fa-tools me-2"></i>{{ __('Utilitas') }}
                 </button>
             </li>
@@ -98,7 +109,7 @@
         <div class="tab-content" id="settingsTabContent">
             {{-- TAB: SISTEM & WAKTU --}}
             <div class="tab-pane fade show active" id="bot" role="tabpanel">
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <form action="{{ route('admin.settings.update') }}" method="POST" id="formTimerBot">
                             @csrf
@@ -189,7 +200,7 @@
                 </div>
 
                 {{-- Card: Akses Fitur Tool 2FA Generator --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <form action="{{ route('admin.settings.update') }}" method="POST">
                             @csrf
@@ -214,7 +225,7 @@
                             </div>
 
                             <div class="d-grid mt-4">
-                                <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold">
                                     <i class="fas fa-save me-2"></i>{{ __('Simpan Pengaturan Akses 2FA') }}
                                 </button>
                             </div>
@@ -225,7 +236,7 @@
 
             {{-- TAB: MODE MAINTENANCE --}}
             <div class="tab-pane fade" id="maintenance" role="tabpanel">
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-1"><i class="fas fa-tools text-warning me-2"></i>{{ __('Kontrol Mode Pemeliharaan (Maintenance Mode)') }}</h5>
                         <p class="text-muted small mb-4">{{ __('Saat mode maintenance aktif, seluruh pengguna non-admin (customer & seller) tidak dapat login atau mengakses website. Pengguna yang membuka web via Telegram atau browser akan langsung melihat halaman pemeliharaan tanpa menu/sidebar.') }}</p>
@@ -236,7 +247,7 @@
 
                         {{-- Visual Status Banner --}}
                         @if($isMaintenanceActive)
-                            <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center justify-content-between p-3">
+                            <div class="alert alert-danger border rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                                 <div class="d-flex align-items-center">
                                     <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 48px; height: 48px; font-size: 1.3rem;">
                                         <i class="fas fa-exclamation-triangle"></i>
@@ -249,7 +260,7 @@
                                 <span class="badge bg-danger px-3 py-2 rounded-pill fw-bold">{{ __('AKTIF') }}</span>
                             </div>
                         @else
-                            <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center justify-content-between p-3">
+                            <div class="alert alert-success border rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                                 <div class="d-flex align-items-center">
                                     <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 48px; height: 48px; font-size: 1.3rem;">
                                         <i class="fas fa-check-circle"></i>
@@ -293,7 +304,7 @@
                             </div>
 
                             <div class="d-grid mt-4">
-                                <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold">
                                     <i class="fas fa-save me-2"></i>{{ __('Simpan Pengaturan Maintenance') }}
                                 </button>
                             </div>
@@ -315,7 +326,7 @@
                         </a>
                     </div>
                 </div>
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <form action="{{ route('admin.settings.update') }}" method="POST">
                             @csrf
@@ -357,7 +368,7 @@
 
             {{-- TAB: PAYMENT & QRIS --}}
             <div class="tab-pane fade" id="payment" role="tabpanel">
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-1"><i class="fas fa-qrcode text-success me-2"></i>{{ __('Konfigurasi QRIS Dinamis') }}</h5>
                         <p class="text-muted small mb-4">{{ __('Sistem akan mengekstrak payload dari gambar QRIS yang diupload dan menggunakannya untuk generate QRIS dengan nominal dinamis pada saat checkout.') }}</p>
@@ -368,7 +379,7 @@
                         @endphp
 
                         @if($qrisPayload)
-                            <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4">
+                            <div class="alert alert-success border rounded-4 mb-4">
                                 <div class="d-flex align-items-center mb-3">
                                     <i class="fas fa-check-circle fs-3 me-3 text-success"></i>
                                     <div>
@@ -418,7 +429,7 @@
                                 <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-upload me-1"></i> {{ __('Upload & Ekstrak') }}</button>
                             </form>
                         @else
-                            <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4">
+                            <div class="alert alert-warning border rounded-4 mb-4">
                                 <div class="d-flex align-items-center">
                                     <i class="fas fa-exclamation-triangle fs-3 me-3 text-warning"></i>
                                     <div>
@@ -442,7 +453,7 @@
                 </div>
 
                 {{-- CARD: ANDROID LISTENER NOTIFIKASI MUTASI --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <form action="{{ route('admin.settings.update') }}" method="POST">
                             @csrf
@@ -487,7 +498,7 @@
                                 <div class="small text-muted">
                                     <i class="fas fa-shield-halved text-success me-1"></i> {{ __('Mendukung proteksi anti-replay (X-Timestamp) & idempotent duplicate check.') }}
                                 </div>
-                                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
                                     <i class="fas fa-save me-1"></i> {{ __('Simpan Kunci Listener') }}
                                 </button>
                             </div>
@@ -495,7 +506,7 @@
                     </div>
                 </div>
 
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <form action="{{ route('admin.settings.update') }}" method="POST">
                             @csrf
@@ -534,7 +545,7 @@
 
             {{-- TAB: UTILITAS --}}
             <div class="tab-pane fade" id="utils" role="tabpanel">
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-1 text-danger"><i class="fas fa-tools me-2"></i>{{ __('Utilitas & Pemeliharaan Sistem') }}</h5>
                         <p class="text-muted small mb-3">{{ __('Jalankan aksi pemeliharaan sistem secara manual jika cron job/scheduler di server hosting Anda tidak aktif.') }}</p>
@@ -562,7 +573,7 @@
 
             {{-- TAB: PENGATURAN VCC --}}
             <div class="tab-pane fade" id="vcc" role="tabpanel">
-                <div class="card border-0 shadow-sm rounded-4">
+                <div class="card border rounded-4">
                     <div class="card-body p-4">
                         <div class="d-flex align-items-center gap-3 mb-3">
                             <div class="rounded-circle bg-primary-subtle text-primary p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.25rem;">
@@ -619,7 +630,7 @@
                             </div>
 
                             <div class="d-flex justify-content-end">
-                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
                                     <i class="fas fa-save me-1"></i> {{ __('Simpan Pengaturan VCC') }}
                                 </button>
                             </div>
@@ -643,7 +654,7 @@
 
                 {{-- Status Banner --}}
                 @if($oidcMode === 'oidc')
-                    <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                    <div class="alert alert-success border rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                         <div class="d-flex align-items-center">
                             <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
                                 <i class="fab fa-telegram-plane"></i>
@@ -656,7 +667,7 @@
                         <span class="badge bg-success px-3 py-2 rounded-pill fw-bold">{{ __('OIDC AKTIF') }}</span>
                     </div>
                 @elseif($oidcMode === 'misconfigured')
-                    <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                    <div class="alert alert-danger border rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                         <div class="d-flex align-items-center">
                             <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
                                 <i class="fas fa-exclamation-triangle"></i>
@@ -669,7 +680,7 @@
                         <span class="badge bg-danger px-3 py-2 rounded-pill fw-bold">{{ __('PERLU KONFIGURASI') }}</span>
                     </div>
                 @else
-                    <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                    <div class="alert alert-warning border rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                         <div class="d-flex align-items-center">
                             <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
                                 <i class="fas fa-robot"></i>
@@ -684,7 +695,7 @@
                 @endif
 
                 {{-- Panduan Copy-Paste @BotFather --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h6 class="fw-bold mb-1"><i class="fas fa-key text-primary me-2"></i>{{ __('Nilai Wajib untuk @BotFather (Bot Settings → Login Widget)') }}</h6>
                         <p class="text-muted small mb-3">{{ __('Salin kedua nilai berikut persis ke pengaturan Login Widget di @BotFather. Pastikan Trusted Origin selalu menyertakan skema https:// agar tidak ditandai merah.') }}</p>
@@ -713,7 +724,7 @@
                 </div>
 
                 {{-- Form Konfigurasi Sign in with Telegram (OIDC) --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <div>
@@ -838,7 +849,7 @@
                                 <button type="button" id="btnTestTelegramOidc" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold" onclick="runTelegramOidcTest()">
                                     <i class="fas fa-stethoscope me-1"></i>{{ __('Tes Koneksi OIDC & JWKS') }}
                                 </button>
-                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
                                     <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan Sign in with Telegram') }}
                                 </button>
                             </div>
@@ -890,7 +901,7 @@
                 @endphp
 
                 @if($gMode === 'active')
-                    <div class="alert alert-success border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="alert alert-success border rounded-4 mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-3">
                             <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
                                 <i class="fab fa-google text-success fs-4"></i>
@@ -903,7 +914,7 @@
                         <span class="badge bg-success px-3 py-2 rounded-pill fw-bold">{{ __('AKTIF') }}</span>
                     </div>
                 @elseif($gMode === 'misconfigured')
-                    <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="alert alert-danger border rounded-4 mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-3">
                             <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
                                 <i class="fas fa-exclamation-triangle text-danger fs-5"></i>
@@ -916,7 +927,7 @@
                         <span class="badge bg-danger px-3 py-2 rounded-pill fw-bold">{{ __('PERLU KONFIGURASI') }}</span>
                     </div>
                 @else
-                    <div class="alert alert-info border-0 rounded-4 shadow-sm mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="alert alert-info border rounded-4 mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-3">
                             <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
                                 <i class="fab fa-google text-primary fs-5"></i>
@@ -931,7 +942,7 @@
                 @endif
 
                 {{-- Panduan Salin URI untuk Google Cloud Console --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h6 class="fw-bold mb-1"><i class="fas fa-cloud text-primary me-2"></i>{{ __('URL Wajib di Google Cloud Console (Credentials → OAuth 2.0 Web Client)') }}</h6>
                         <p class="small text-muted mb-3">{{ __('Salin persis kedua nilai berikut ke bagian Authorized JavaScript origins & Authorized redirect URIs pada OAuth Client Anda di console.cloud.google.com.') }}</p>
@@ -960,7 +971,7 @@
                 </div>
 
                 {{-- Form Konfigurasi Sign in with Google (OIDC) --}}
-                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+                <div class="card border mb-4" style="border-radius: 16px;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-1"><i class="fab fa-google text-danger me-2"></i>{{ __('Pengaturan Sign in with Google (OAuth 2.0 / OIDC)') }}</h5>
                         <p class="small text-muted mb-4">{{ __('Kredensial Client Secret dienkripsi otomatis dengan Laravel Crypt sebelum disimpan ke database.') }}</p>
@@ -1061,7 +1072,7 @@
                                 <button type="button" id="btnTestGoogleOidc" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold" onclick="runGoogleOidcTest()">
                                     <i class="fas fa-stethoscope me-1"></i>{{ __('Tes Koneksi OIDC & JWKS') }}
                                 </button>
-                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
                                     <i class="fas fa-save me-1"></i>{{ __('Simpan Pengaturan Sign in with Google') }}
                                 </button>
                             </div>

@@ -196,8 +196,7 @@
 
 <style>
 .shopee-seller-card:hover {
-    border-color: var(--bs-primary) !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+    border-color: var(--primary) !important;
 }
 </style>
 @endsection

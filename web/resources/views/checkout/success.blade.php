@@ -6,25 +6,25 @@
 @section('content')
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
-        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
-            <div class="card-header bg-white border-0 text-center pt-4 pb-0">
+        <div class="card border" style="border-radius: var(--radius-lg, 20px); border-color: var(--outline-variant) !important;">
+            <div class="card-header bg-transparent border-0 text-center pt-4 pb-0">
                 <div class="mb-3">
                     <div class="d-inline-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-circle" style="width: 80px; height: 80px;">
                         <i class="fas fa-clock fs-1"></i>
                     </div>
                 </div>
-                <h4 class="fw-bold">{{ __('Menunggu Pembayaran') }}</h4>
+                <h4 class="fw-bold text-body">{{ __('Menunggu Pembayaran') }}</h4>
                 <p class="text-muted mb-0">{{ __('Selesaikan pembayaran sebelum batas waktu berakhir.') }}</p>
             </div>
             
-            <div class="card-body p-4">
-                <div class="bg-light rounded-3 p-3 mb-4">
-                    <div class="d-flex justify-content-between mb-2">
+            <div class="card-body p-3 p-sm-4">
+                <div class="m3-tonal-item rounded-4 p-3 mb-4 border" style="border-color: var(--outline-variant) !important;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <span class="text-muted">{{ __('Order Ref') }}</span>
-                        <span class="fw-bold font-monospace">{{ $order->order_ref }}</span>
+                        <span class="fw-bold font-monospace text-body">{{ $order->order_ref }}</span>
                     </div>
                     @if($order->customer)
-                    <div class="d-flex justify-content-between mb-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <span class="text-muted">{{ __('Customer') }}</span>
                         <span class="fw-semibold text-body">
                             {{ $order->customer->full_name ?? $order->customer->username }}
@@ -34,7 +34,7 @@
                         </span>
                     </div>
                     @endif
-                    <div class="d-flex justify-content-between mb-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <span class="text-muted">{{ __('Batas Bayar') }}</span>
                         <span class="fw-bold text-danger" id="countdownTimer" data-expires="{{ $order->expires_at->toIso8601String() }}">
                             {{ $order->expires_at->format('d M Y, H:i') }} {{ \App\Support\SystemTimezone::abbr() }}
@@ -105,7 +105,7 @@
                     <a href="{{ route('orders.show', $order->id) }}" class="btn btn-primary rounded-pill py-2">
                         <i class="fas fa-search me-1"></i> {{ __('Cek Status Pembayaran') }}
                     </a>
-                    <a href="{{ route('catalog.index') }}" class="btn btn-light text-primary rounded-pill py-2">
+                    <a href="{{ route('catalog.index') }}" class="btn btn-tonal rounded-pill py-2 fw-semibold">
                         {{ __('Kembali ke Katalog') }}
                     </a>
                     @if($order->status === 'pending_payment')

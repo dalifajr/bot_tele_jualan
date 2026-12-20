@@ -18,7 +18,7 @@ class VpnXrayApiDriver implements VpnProviderInterface
     public function healthCheck(): array
     {
         $start = microtime(true);
-        $res = $this->request('GET', '/health');
+        $res = $this->request('GET', '/health', [], [], null, null, 8);
         $latency = round((microtime(true) - $start) * 1000, 1);
 
         if (!$res['success']) {
@@ -396,7 +396,7 @@ class VpnXrayApiDriver implements VpnProviderInterface
 
     public function createAccount(array $payload, ?string $idempotencyKey = null): array
     {
-        $res = $this->request('POST', '/accounts', $payload, [], $idempotencyKey);
+        $res = $this->request('POST', '/accounts', $payload, [], $idempotencyKey, 30);
         if ($res['success']) {
             $res['output'] = (string) ($res['data']['formatted_text'] ?? '');
         }
@@ -407,7 +407,7 @@ class VpnXrayApiDriver implements VpnProviderInterface
     {
         $proto = rawurlencode(strtolower($protocol));
         $user = rawurlencode($username);
-        return $this->request('POST', "/accounts/{$proto}/{$user}/update", $payload);
+        return $this->request('POST', "/accounts/{$proto}/{$user}/update", $payload, [], null, 20);
     }
 
     public function renewAccount(string $protocol, string $username, int $days, ?int $quotaGb = null, ?int $ipLimit = null, ?string $idempotencyKey = null): array
@@ -422,7 +422,7 @@ class VpnXrayApiDriver implements VpnProviderInterface
             $body['ip_limit'] = max(1, $ipLimit);
         }
 
-        return $this->request('POST', "/accounts/{$proto}/{$user}/renew", $body, [], $idempotencyKey);
+        return $this->request('POST', "/accounts/{$proto}/{$user}/renew", $body, [], $idempotencyKey, 20);
     }
 
     public function reduceAccount(string $protocol, string $username, int $days, ?int $quotaGb = null, ?int $ipLimit = null): array
@@ -437,7 +437,7 @@ class VpnXrayApiDriver implements VpnProviderInterface
             $body['ip_limit'] = max(1, $ipLimit);
         }
 
-        return $this->request('POST', "/accounts/{$proto}/{$user}/reduce", $body);
+        return $this->request('POST', "/accounts/{$proto}/{$user}/reduce", $body, [], null, 20);
     }
 
     public function suspendAccount(string $protocol, string $username, ?string $reason = null, bool $adminSuspended = true): array
@@ -447,21 +447,21 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $this->request('POST', "/accounts/{$proto}/{$user}/suspend", [
             'reason' => $reason ?: ($adminSuspended ? 'admin_suspend' : 'customer_suspend'),
             'admin_suspended' => $adminSuspended,
-        ]);
+        ], [], null, 20);
     }
 
     public function unsuspendAccount(string $protocol, string $username): array
     {
         $proto = rawurlencode(strtolower($protocol));
         $user = rawurlencode($username);
-        return $this->request('POST', "/accounts/{$proto}/{$user}/unsuspend");
+        return $this->request('POST', "/accounts/{$proto}/{$user}/unsuspend", [], [], null, 20);
     }
 
     public function deleteAccount(string $protocol, string $username): array
     {
         $proto = rawurlencode(strtolower($protocol));
         $user = rawurlencode($username);
-        return $this->request('DELETE', "/accounts/{$proto}/{$user}");
+        return $this->request('DELETE', "/accounts/{$proto}/{$user}", [], [], null, 20);
     }
 
     public function getTrafficStats(): array
@@ -566,7 +566,15 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $baseUrl;
     }
 
-    private function request(string $method, string $endpoint, array $body = [], array $query = [], ?string $idempotencyKey = null): array
+    private function request(
+        string $method,
+        string $endpoint,
+        array $body = [],
+        array $query = [],
+        ?string $idempotencyKey = null,
+        ?int $minTimeoutSeconds = null,
+        ?int $maxTimeoutSeconds = null
+    ): array
     {
         if (!$this->server->isConfigured()) {
             return [
@@ -591,6 +599,13 @@ class VpnXrayApiDriver implements VpnProviderInterface
 
         $headers = $this->buildSignedHeaders($methodUpper, $requestUri, $rawBody, $idempotencyKey);
         $timeout = max(3, min(60, (int) ($this->server->timeout_seconds ?: 15)));
+        if ($minTimeoutSeconds !== null) {
+            $timeout = max($timeout, $minTimeoutSeconds);
+        }
+        if ($maxTimeoutSeconds !== null) {
+            $timeout = min($timeout, $maxTimeoutSeconds);
+        }
+        $timeout = max(3, min(60, $timeout));
 
         $guzzleOptions = [
             'verify' => (bool) $this->server->verify_ssl,

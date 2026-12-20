@@ -254,14 +254,16 @@
                         <label class="form-label fw-semibold small">{{ __('Pilih Customer Website') }} <span class="text-danger">*</span></label>
                         <input type="hidden" name="customer_id" id="cpCustomerIdInput" value="">
 
-                        <div id="cpSelectedCustomerBox" class="d-none cp-sub-surface rounded-4 p-2 px-3 mb-2 d-flex align-items-center justify-content-between gap-2">
-                            <div class="min-w-0">
-                                <div class="fw-semibold small text-truncate" id="cpSelectedCustomerName">-</div>
-                                <div class="text-muted" style="font-size: 0.74rem;" id="cpSelectedCustomerMeta">-</div>
+                        <div id="cpSelectedCustomerBox" class="d-none cp-sub-surface rounded-4 p-2 px-3 mb-2">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small text-truncate" id="cpSelectedCustomerName">-</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;" id="cpSelectedCustomerMeta">-</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 flex-shrink-0" id="cpClearCustomerBtn">
+                                    <i class="fas fa-times"></i>
+                                </button>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" id="cpClearCustomerBtn">
-                                <i class="fas fa-times"></i>
-                            </button>
                         </div>
 
                         <div id="cpCustomerSearchWrap">

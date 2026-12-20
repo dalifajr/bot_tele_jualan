@@ -32,56 +32,56 @@
     <div class="row g-3">
         {{-- Card 1: Total Belanja --}}
         <div class="col-xl-3 col-md-6 col-6">
-            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'delivered']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('total belanja') }}" @endguest class="m3-dash-metric-card d-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-secondary small fw-medium">{{ __('Total belanja') }}</span>
-                    <i class="far fa-credit-card text-primary opacity-75"></i>
+            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'delivered']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('total belanja') }}" @endguest class="m3-dash-metric-card">
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-secondary small fw-medium text-truncate">{{ __('Total belanja') }}</span>
+                    <i class="far fa-credit-card text-primary opacity-75 flex-shrink-0"></i>
                 </div>
-                <div class="d-flex align-items-baseline justify-content-between mt-3">
-                    <div class="m3-dash-metric-val" style="font-size: 1.15rem;">Rp {{ number_format($totalSpent ?? 0, 0, ',', '.') }}</div>
-                    <i class="fas fa-arrow-right text-secondary small"></i>
+                <div class="d-flex align-items-baseline justify-content-between gap-2 mt-3">
+                    <div class="m3-dash-metric-val m3-tabular-nums min-w-0 text-truncate" style="font-size: clamp(0.95rem, 3.6vw, 1.2rem);">Rp {{ number_format($totalSpent ?? 0, 0, ',', '.') }}</div>
+                    <i class="fas fa-arrow-right text-secondary small flex-shrink-0"></i>
                 </div>
             </a>
         </div>
 
         {{-- Card 2: Total Pesanan --}}
         <div class="col-xl-3 col-md-6 col-6">
-            <a href="{{ Auth::check() ? route('orders.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('riwayat pesanan') }}" @endguest class="m3-dash-metric-card d-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-secondary small fw-medium">{{ __('Total pesanan') }}</span>
-                    <i class="fas fa-shopping-bag text-primary opacity-75"></i>
+            <a href="{{ Auth::check() ? route('orders.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('riwayat pesanan') }}" @endguest class="m3-dash-metric-card">
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-secondary small fw-medium text-truncate">{{ __('Total pesanan') }}</span>
+                    <i class="fas fa-shopping-bag text-primary opacity-75 flex-shrink-0"></i>
                 </div>
-                <div class="d-flex align-items-baseline justify-content-between mt-3">
-                    <div class="m3-dash-metric-val">{{ $totalOrders ?? 0 }}</div>
-                    <i class="fas fa-arrow-right text-secondary small"></i>
+                <div class="d-flex align-items-baseline justify-content-between gap-2 mt-3">
+                    <div class="m3-dash-metric-val m3-tabular-nums">{{ $totalOrders ?? 0 }}</div>
+                    <i class="fas fa-arrow-right text-secondary small flex-shrink-0"></i>
                 </div>
             </a>
         </div>
 
         {{-- Card 3: Selesai --}}
         <div class="col-xl-3 col-md-6 col-6">
-            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'delivered']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pesanan selesai') }}" @endguest class="m3-dash-metric-card d-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-secondary small fw-medium">{{ __('Selesai') }}</span>
-                    <i class="fas fa-check-circle text-success opacity-75"></i>
+            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'delivered']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pesanan selesai') }}" @endguest class="m3-dash-metric-card">
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-secondary small fw-medium text-truncate">{{ __('Selesai') }}</span>
+                    <i class="fas fa-check-circle text-success opacity-75 flex-shrink-0"></i>
                 </div>
-                <div class="d-flex align-items-baseline justify-content-between mt-3">
-                    <div class="m3-dash-metric-val">{{ $completedOrders ?? 0 }}</div>
-                    <i class="fas fa-arrow-right text-secondary small"></i>
+                <div class="d-flex align-items-baseline justify-content-between gap-2 mt-3">
+                    <div class="m3-dash-metric-val m3-tabular-nums">{{ $completedOrders ?? 0 }}</div>
+                    <i class="fas fa-arrow-right text-secondary small flex-shrink-0"></i>
                 </div>
             </a>
         </div>
 
         {{-- Card 4: Menunggu --}}
         <div class="col-xl-3 col-md-6 col-6">
-            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'pending_payment']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pesanan menunggu') }}" @endguest class="m3-dash-metric-card d-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-secondary small fw-medium">{{ __('Menunggu') }}</span>
-                    <i class="far fa-clock text-danger opacity-75"></i>
+            <a href="{{ Auth::check() ? route('orders.index', ['status' => 'pending_payment']) : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('pesanan menunggu') }}" @endguest class="m3-dash-metric-card">
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-secondary small fw-medium text-truncate">{{ __('Menunggu') }}</span>
+                    <i class="far fa-clock text-danger opacity-75 flex-shrink-0"></i>
                 </div>
-                <div class="d-flex align-items-baseline justify-content-between mt-3">
-                    <div class="m3-dash-metric-val">{{ $pendingOrders ?? 0 }}</div>
-                    <i class="fas fa-arrow-right text-secondary small"></i>
+                <div class="d-flex align-items-baseline justify-content-between gap-2 mt-3">
+                    <div class="m3-dash-metric-val m3-tabular-nums">{{ $pendingOrders ?? 0 }}</div>
+                    <i class="fas fa-arrow-right text-secondary small flex-shrink-0"></i>
                 </div>
             </a>
         </div>
@@ -206,13 +206,13 @@
                             [$label, $badgeClass] = $statusMap[$order->status] ?? [$order->status, 'bg-secondary-subtle text-secondary'];
                         @endphp
                         <a href="{{ route('orders.show', $order->id) }}" class="m3-order-row-card">
-                            <div class="d-flex flex-column pe-3">
-                                <span class="fw-bold text-body" style="font-size: 0.92rem; line-height: 1.3;">
+                            <div class="d-flex flex-column min-w-0 flex-grow-1 pe-2">
+                                <span class="fw-bold text-body text-truncate" style="font-size: 0.92rem; line-height: 1.3;">
                                     {{ Str::limit($order->product->name ?? '-', 45) }}
                                 </span>
-                                <div class="d-flex align-items-center gap-2 mt-1">
+                                <div class="d-flex flex-wrap align-items-center gap-1.5 mt-1">
                                     <span class="text-secondary font-monospace" style="font-size: 0.75rem;">{{ $order->reference }}</span>
-                                    <span class="text-secondary small">•</span>
+                                    <span class="text-secondary small">&bull;</span>
                                     <span class="text-secondary small" style="font-size: 0.75rem;">{{ $order->created_at->format('d M Y') }}</span>
                                 </div>
                             </div>
@@ -240,19 +240,19 @@
         </div>
     </div>
 
-    {{-- Row 4: Complaint Support Banner (Full Width Bottom - Figma M3 Style) --}}
+    {{-- Row 4: Complaint Support Banner (Full Width Bottom - Figma M3 Style, WCAG AA Light & Dark) --}}
     <div class="m3-complaint-banner">
-        <div class="d-flex align-items-center gap-3">
-            <div class="rounded-circle d-flex align-items-center justify-content-center bg-white text-primary flex-shrink-0" data-keep-white="true" style="width: 44px; height: 44px; font-size: 1.15rem;">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.15rem; background: var(--primary); color: var(--on-primary);">
                 <i class="fas fa-headset"></i>
             </div>
-            <div class="d-flex flex-column">
+            <div class="d-flex flex-column min-w-0">
                 <span class="fw-bold" style="font-size: 1rem;">{{ __('Ada kendala dengan pesanan Anda?') }}</span>
                 <span class="small opacity-85">{{ __('Buka Kelola Komplain untuk bantuan transaksi atau garansi produk.') }}</span>
             </div>
         </div>
-        <div>
-            <a href="{{ Auth::check() ? route('customer.complaints.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('kelola komplain') }}" @endguest class="btn btn-light rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" data-keep-white="true" style="color: var(--primary); font-size: 0.875rem;">
+        <div class="flex-shrink-0">
+            <a href="{{ Auth::check() ? route('customer.complaints.index') : route('login') }}" @guest data-guest-modal="true" data-feature-name="{{ __('kelola komplain') }}" @endguest class="btn btn-primary rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" style="font-size: 0.875rem;">
                 <i class="fas fa-headset"></i>
                 <span>{{ __('Kelola komplain') }}</span>
             </a>

@@ -72,6 +72,16 @@ class UiUxConsistencyTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\*\s*,\s*\*::before\s*,\s*\*::after\s*\{\s*font-family:/s', $css);
         $this->assertDoesNotMatchRegularExpression('/\.main-content\s*\{[^}]*\boverflow:\s*hidden\s*;/s', $css);
 
+        // Batch 7 Utility Bridges & Responsive Helpers
+        $this->assertStringContainsString('.min-w-0 { min-width: 0 !important; }', $css);
+        $this->assertStringContainsString('.w-sm-auto { width: auto !important; }', $css);
+        $this->assertStringContainsString('.w-md-auto { width: auto !important; }', $css);
+        $this->assertStringContainsString('.w-lg-auto { width: auto !important; }', $css);
+        $this->assertStringContainsString('.btn-xs {', $css);
+        $this->assertStringContainsString('.border-sm-0 { border: 0 !important; }', $css);
+        $this->assertStringContainsString('.border-sm-top-0 { border-top: 0 !important; }', $css);
+        $this->assertStringContainsString('.p-md-3\.5 { padding: 0.875rem !important; }', $css);
+
         // Extended swipe-to-dismiss coverage & global M3 helpers
         $this->assertStringContainsString('.m3-mobile-hub-handle', $js);
         $this->assertStringContainsString('.vcc-drawer-handle', $js);
@@ -230,5 +240,41 @@ class UiUxConsistencyTest extends TestCase
                 "Found native browser dialog call on rendered page: {$url}"
             );
         }
+    }
+
+    public function test_batch7_layout_darkmode_conflicts_and_responsive_tables(): void
+    {
+        $admin = $this->makeUser('batch7_admin', 'admin');
+        $seller = $this->makeUser('batch7_seller', 'seller');
+
+        // Dashboard complaint banner must not use data-keep-white + var(--primary) text
+        $dashHtml = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+        if (preg_match('/<div class="m3-complaint-banner">.*?<\/div>\s*<\/div>/s', $dashHtml, $m)) {
+            $this->assertStringNotContainsString('data-keep-white', $m[0]);
+        }
+
+        // Catalog skeleton grid matches 2/3/4 responsive product grid
+        $catalogHtml = $this->actingAs($admin)->get(route('catalog.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="catalogSkeletonGrid"', $catalogHtml);
+        $this->assertStringContainsString('dropdown-menu-md-end', $catalogHtml);
+        $this->assertDoesNotMatchRegularExpression('/id="catalogSkeletonGrid"[^>]*>.*?col-12 col-sm-6 col-lg-4/s', $catalogHtml);
+
+        // Custom Payment #cpSelectedCustomerBox must not mix d-none and d-flex on the same element
+        $cpHtml = $this->actingAs($admin)->withSession(['active_panel_mode' => 'admin'])->get(route('admin.custom-payments.index'))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/id="cpSelectedCustomerBox"[^>]*\bd-flex\b/', $cpHtml);
+
+        // Orders page must not mix d-none and d-flex on the same element
+        $ordersHtml = $this->actingAs($admin)->get(route('orders.index'))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/\bd-none\b[^"]*\bd-flex\b/', $ordersHtml);
+
+        // Seller profile must use M3 tonal container instead of hardcoded blue banner & shadows
+        $sellerHtml = $this->actingAs($admin)->get(route('sellers.show', $seller->id))->assertOk()->getContent();
+        $this->assertStringNotContainsString('#0d47a1', $sellerHtml);
+        $this->assertStringContainsString('background: var(--primary-container);', $sellerHtml);
+
+        // Gmail Checker wraps results table in table-responsive & avoids bg-white thead
+        $gmailHtml = $this->actingAs($admin)->withSession(['active_panel_mode' => 'admin'])->get(route('admin.tools.gmail-checker'))->assertOk()->getContent();
+        $this->assertStringContainsString('log-container table-responsive', $gmailHtml);
+        $this->assertStringNotContainsString('<thead class="sticky-top bg-white">', $gmailHtml);
     }
 }
