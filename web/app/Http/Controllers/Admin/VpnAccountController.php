@@ -265,13 +265,14 @@ class VpnAccountController extends Controller
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
             $totalFilteredNoise += (int) ($data['summary']['filtered_noise_count'] ?? 0);
 
-            if (array_key_exists('sniffing_enabled', $data) && !$data['sniffing_enabled']) {
+            if (!empty($data['bridge_error'])) {
                 $serverWarnings[] = [
-                    'type' => 'sniffing_disabled',
+                    'type' => 'bridge_error',
                     'server_id' => $server->id,
                     'server_name' => $server->name,
-                    'message' => __('Xray domain sniffing belum aktif di :name. Jalankan update PanelXray di VPS agar koneksi IP mentah juga terbaca nama situsnya.', [
+                    'message' => __('Parser aktivitas pada :name mengembalikan error: :err', [
                         'name' => $server->name,
+                        'err' => (string) $data['bridge_error'],
                     ]),
                 ];
             } elseif (array_key_exists('log_exists', $data) && !$data['log_exists']) {
@@ -280,6 +281,15 @@ class VpnAccountController extends Controller
                     'server_id' => $server->id,
                     'server_name' => $server->name,
                     'message' => __('File /var/log/xray/access.log belum ditemukan di server :name.', ['name' => $server->name]),
+                ];
+            } elseif (array_key_exists('sniffing_enabled', $data) && !$data['sniffing_enabled']) {
+                $serverWarnings[] = [
+                    'type' => 'sniffing_disabled',
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'message' => __('Xray domain sniffing belum aktif di :name. Jalankan update PanelXray di VPS agar koneksi IP mentah juga terbaca nama situsnya.', [
+                        'name' => $server->name,
+                    ]),
                 ];
             }
 
@@ -468,6 +478,7 @@ class VpnAccountController extends Controller
                 $appsList = array_values($filteredAppsMap);
                 usort($appsList, static fn ($a, $b) => ($b['hits'] <=> $a['hits']) ?: ($b['last_seen_ts'] <=> $a['last_seen_ts']));
 
+                $serverNowTs = (int) ($data['server_now_ts'] ?? time());
                 $lastSeenTs = (int) ($uRow['last_seen_ts'] ?? 0);
                 $usersOut[] = [
                     'username' => $uname,
@@ -485,7 +496,7 @@ class VpnAccountController extends Controller
                     'unique_destinations' => count($filteredDests),
                     'last_seen' => (string) ($uRow['last_seen'] ?? ''),
                     'last_seen_ts' => $lastSeenTs,
-                    'is_live' => $lastSeenTs > 0 && (time() - $lastSeenTs) <= 180,
+                    'is_live' => $lastSeenTs > 0 && ($serverNowTs - $lastSeenTs) <= 180,
                     'apps' => array_slice($appsList, 0, 8),
                     'extra_apps_count' => max(0, count($appsList) - 8),
                     'destinations' => array_slice($filteredDests, 0, 20),

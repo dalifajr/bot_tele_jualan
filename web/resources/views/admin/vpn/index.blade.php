@@ -5302,7 +5302,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return '<tr>'
                     + '<td class="ps-3">'
                         + '<div class="d-flex align-items-center gap-2">'
-                            + '<span class="m3-live-dot ' + (u.is_live ? '' : 'is-idle') + '" title="' + (u.is_live ? '{{ __("Aktif < 3 menit") }}' : '{{ __("Aktif dalam rentang") }}') + '"></span>'
+                            + '<span class="m3-live-dot ' + (u.is_live ? '' : 'is-idle') + '" title="' + (u.is_live ? @json(__('Aktif dalam 3 menit terakhir')) : @json(__('Aktif dalam rentang'))) + '"></span>'
                             + '<div>'
                                 + '<div class="fw-bold text-body">' + escHtml(u.username) + '</div>'
                                 + ownerLine
@@ -5492,7 +5492,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 // KPIs
                 if (els.kpiUsers) els.kpiUsers.textContent = String(sum.active_users_count ?? 0);
-                if (els.kpiUsersSub) els.kpiUsersSub.textContent = (sum.live_users_count ?? 0) + ' {{ __("user aktif < 3 menit") }}';
+                if (els.kpiUsersSub) els.kpiUsersSub.textContent = (sum.live_users_count ?? 0) + ' ' + @json(__('user aktif (< 3 menit)'));
                 if (els.kpiLiveDot) els.kpiLiveDot.classList.toggle('is-idle', (sum.live_users_count ?? 0) === 0);
                 if (els.kpiTopApp) els.kpiTopApp.textContent = sum.top_app_name || '-';
                 if (els.kpiTopAppIcon && sum.top_app_icon) els.kpiTopAppIcon.className = sum.top_app_icon + ' text-warning';
