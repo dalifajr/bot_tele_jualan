@@ -11,6 +11,8 @@ function initAll() {
     initSidebarOptimisticFeedback();
     initMobileNavFeedback();
     initMobileMenuTabSwipe();
+    initM3KpiCarousels();
+    initM3ScrollableTabStrips();
     initModalSheetSwipeDismiss();
     initFluidCollapsibleCards();
     initFluidTabTransitions();
@@ -926,7 +928,7 @@ function initMobileNavFeedback() {
     });
 }
 
-/* === MOBILE MENU SHEET HORIZONTAL SWIPE BETWEEN BELANJA <-> ADMIN/SELLER (< 992px) === */
+/* === MOBILE MENU SHEET HORIZONTAL SWIPE BETWEEN BELANJA <-> ADMIN/SELLER (< 992px, 60fps rAF) === */
 function initMobileMenuTabSwipe() {
     const viewport = document.getElementById('sidebarSwipeViewport');
     const track = document.getElementById('sidebarSwipeTrack');
@@ -940,9 +942,40 @@ function initMobileMenuTabSwipe() {
     let axis = null; // 'x' | 'y'
     let baseIndex = 0; // 0 = belanja, 1 = management
     let activeIndicator = null;
+    let rafId = null;
+    let pendingProgress = null;
+    let samples = [];
 
-    const getMobileIndicator = () => {
-        return sidebar.querySelector('.sheet-header-mobile .m3-segmented-indicator');
+    const belanjaPane = document.getElementById('sidebarMenuBelanja');
+    const managementPane = document.getElementById('sidebarMenuManagement');
+    const getMobileIndicator = () => sidebar.querySelector('.sheet-header-mobile .m3-segmented-indicator');
+    const getMobileTabs = () => ({
+        belanja: sidebar.querySelector('.sheet-header-mobile .tab-btn-belanja'),
+        mgmt: sidebar.querySelector('.sheet-header-mobile .tab-btn-management'),
+    });
+
+    const applyDragFrame = () => {
+        rafId = null;
+        if (pendingProgress === null) return;
+        const rawProgress = pendingProgress;
+        const clamped = Math.max(0, Math.min(1, rawProgress));
+        track.style.transform = `translate3d(${-rawProgress * 50}%, 0, 0)`;
+
+        if (activeIndicator) {
+            activeIndicator.style.transform = `translate3d(${clamped * 100}%, 0, 0)`;
+        }
+        if (belanjaPane) {
+            belanjaPane.style.opacity = String(0.65 + (1 - clamped) * 0.35);
+        }
+        if (managementPane) {
+            managementPane.style.opacity = String(0.65 + clamped * 0.35);
+        }
+        const tabs = getMobileTabs();
+        if (tabs.belanja && tabs.mgmt) {
+            const isMgmt = clamped >= 0.5;
+            tabs.belanja.classList.toggle('active', !isMgmt);
+            tabs.mgmt.classList.toggle('active', isMgmt);
+        }
     };
 
     viewport.addEventListener('touchstart', (e) => {
@@ -955,6 +988,7 @@ function initMobileMenuTabSwipe() {
         startY = e.touches[0].clientY;
         lastX = startX;
         startTime = performance.now();
+        samples = [{ x: startX, t: startTime }];
         axis = null;
         baseIndex = track.classList.contains('is-management') ? 1 : 0;
         activeIndicator = getMobileIndicator();
@@ -964,14 +998,22 @@ function initMobileMenuTabSwipe() {
         if (window.innerWidth >= 992 || e.touches.length !== 1 || !startTime) return;
         const currentX = e.touches[0].clientX;
         const currentY = e.touches[0].clientY;
+        const now = performance.now();
         const dx = currentX - startX;
         const dy = currentY - startY;
 
         if (axis === null) {
-            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-            if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.1) {
                 axis = 'x';
+                if (track.__m3SlideTimer) {
+                    clearTimeout(track.__m3SlideTimer);
+                    track.__m3SlideTimer = null;
+                }
+                track.classList.remove('is-animating');
                 track.classList.add('is-swiping');
+                if (belanjaPane) belanjaPane.classList.remove('d-none');
+                if (managementPane) managementPane.classList.remove('d-none');
                 if (activeIndicator) {
                     activeIndicator.style.transition = 'none';
                 }
@@ -985,20 +1027,25 @@ function initMobileMenuTabSwipe() {
         if (e.cancelable) e.preventDefault();
         lastX = currentX;
 
+        samples.push({ x: currentX, t: now });
+        const cutoff = now - 90;
+        while (samples.length > 2 && samples[0].t < cutoff) {
+            samples.shift();
+        }
+
         const width = Math.max(1, viewport.clientWidth);
         let rawProgress = baseIndex - (dx / width); // 0 = belanja, 1 = management
 
         // Rubber-band edge resistance beyond [0, 1]
         if (rawProgress < 0) {
-            rawProgress = rawProgress * 0.22;
+            rawProgress = rawProgress * 0.2;
         } else if (rawProgress > 1) {
-            rawProgress = 1 + (rawProgress - 1) * 0.22;
+            rawProgress = 1 + (rawProgress - 1) * 0.2;
         }
 
-        track.style.transform = `translate3d(${-rawProgress * 50}%, 0, 0)`;
-        if (activeIndicator) {
-            const clampedInd = Math.max(0, Math.min(1, rawProgress));
-            activeIndicator.style.transform = `translate3d(${clampedInd * 100}%, 0, 0)`;
+        pendingProgress = rawProgress;
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(applyDragFrame);
         }
     }, { passive: false });
 
@@ -1006,39 +1053,125 @@ function initMobileMenuTabSwipe() {
         if (!startTime) return;
         const wasHorizontal = axis === 'x';
         const dx = lastX - startX;
-        const elapsed = Math.max(1, performance.now() - startTime);
-        const velocity = dx / elapsed; // px/ms
         const width = Math.max(1, viewport.clientWidth);
 
+        let velocity = 0; // px/ms (instantaneous over last ~90ms)
+        if (samples.length >= 2) {
+            const first = samples[0];
+            const last = samples[samples.length - 1];
+            const dt = Math.max(1, last.t - first.t);
+            velocity = (last.x - first.x) / dt;
+        }
+
+        if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        pendingProgress = null;
         startTime = 0;
         axis = null;
+        samples = [];
 
         if (!wasHorizontal) return;
 
-        track.classList.remove('is-swiping');
-        track.style.transform = '';
-        if (activeIndicator) {
-            activeIndicator.style.transition = '';
-            activeIndicator.style.transform = '';
-            activeIndicator = null;
-        }
-
-        const threshold = width * 0.22;
+        const threshold = width * 0.2;
         let nextIndex = baseIndex;
-        if (baseIndex === 0 && (dx < -threshold || velocity < -0.35)) {
+        if (baseIndex === 0 && (dx < -threshold || velocity < -0.32)) {
             nextIndex = 1;
-        } else if (baseIndex === 1 && (dx > threshold || velocity > 0.35)) {
+        } else if (baseIndex === 1 && (dx > threshold || velocity > 0.32)) {
             nextIndex = 0;
         }
 
+        const speed = Math.abs(velocity);
+        const durationMs = speed > 0.85 ? 210 : (speed > 0.45 ? 260 : 320);
+
         const targetMode = nextIndex === 1 ? 'management' : 'belanja';
         if (typeof window.switchSidebarRoleTab === 'function') {
-            window.switchSidebarRoleTab(targetMode);
+            window.switchSidebarRoleTab(targetMode, { fromSwipe: true, durationMs });
+        } else {
+            track.classList.remove('is-swiping');
+            track.style.transform = '';
         }
+        activeIndicator = null;
     };
 
     viewport.addEventListener('touchend', finishTabSwipe, { passive: true });
     viewport.addEventListener('touchcancel', finishTabSwipe, { passive: true });
+}
+
+/* === REUSABLE M3 SWIPEABLE KPI CAROUSEL DOTS (< 992px) === */
+function initM3KpiCarousels() {
+    document.querySelectorAll('[data-m3-kpi-track]').forEach((track) => {
+        if (track.__m3KpiInit) return;
+        track.__m3KpiInit = true;
+
+        const targetId = track.getAttribute('data-m3-kpi-dots');
+        const dotsWrap = targetId ? document.getElementById(targetId) : track.parentElement?.querySelector('.m3-kpi-carousel-dots');
+        if (!dotsWrap) return;
+
+        const slides = Array.from(track.querySelectorAll('.m3-kpi-slide'));
+        const dots = Array.from(dotsWrap.querySelectorAll('.m3-kpi-dot'));
+        if (slides.length === 0 || dots.length === 0) return;
+
+        let scrollRaf = null;
+        const syncActiveDot = () => {
+            scrollRaf = null;
+            const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+            if (maxScroll <= 4) {
+                dots.forEach((d, i) => d.classList.toggle('active', i === 0));
+                return;
+            }
+            let activeIdx = 0;
+            let bestDist = Infinity;
+            const currentLeft = track.scrollLeft;
+            slides.forEach((slide, i) => {
+                const dist = Math.abs(slide.offsetLeft - track.offsetLeft - currentLeft);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    activeIdx = i;
+                }
+            });
+            if (currentLeft >= maxScroll - 8) {
+                activeIdx = slides.length - 1;
+            }
+            dots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
+        };
+
+        track.addEventListener('scroll', () => {
+            if (scrollRaf === null) {
+                scrollRaf = window.requestAnimationFrame(syncActiveDot);
+            }
+        }, { passive: true });
+
+        dots.forEach((dot, idx) => {
+            dot.addEventListener('click', () => {
+                const targetSlide = slides[idx];
+                if (!targetSlide) return;
+                track.scrollTo({
+                    left: Math.max(0, targetSlide.offsetLeft - track.offsetLeft),
+                    behavior: 'smooth',
+                });
+            });
+        });
+
+        window.addEventListener('resize', syncActiveDot, { passive: true });
+        syncActiveDot();
+    });
+}
+
+/* === AUTO-CENTER ACTIVE PILL IN HORIZONTAL SCROLLABLE .m3-tab-strip === */
+window.scrollActiveM3TabIntoView = function (root) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.m3-tab-strip').forEach((strip) => {
+        const active = strip.querySelector('.m3-tab-pill.active');
+        if (!active || strip.scrollWidth <= strip.clientWidth + 4) return;
+        const targetLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+        strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    });
+};
+
+function initM3ScrollableTabStrips() {
+    window.scrollActiveM3TabIntoView(document);
 }
 
 /* === MOBILE M3 UNIVERSAL BOTTOM SHEET DRAG (EXPAND UP & SWIPE-DOWN DISMISS, < 768px) === */

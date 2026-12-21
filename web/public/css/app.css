@@ -2250,6 +2250,146 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     color: var(--on-surface) !important;
 }
 
+/* M3 Complete Outline Button Variants (Restores borders overridden by .btn base rule) */
+.btn-outline-success {
+    border: 1px solid rgba(21, 128, 61, 0.55) !important;
+    color: #15803d !important;
+    background: transparent !important;
+}
+.btn-outline-success:hover,
+.btn-outline-success:focus-visible {
+    background: rgba(21, 128, 61, 0.1) !important;
+    border-color: #15803d !important;
+    color: #166534 !important;
+}
+[data-bs-theme="dark"] .btn-outline-success {
+    border-color: rgba(74, 222, 128, 0.52) !important;
+    color: #4ade80 !important;
+    background: rgba(74, 222, 128, 0.06) !important;
+}
+[data-bs-theme="dark"] .btn-outline-success:hover,
+[data-bs-theme="dark"] .btn-outline-success:focus-visible {
+    background: rgba(74, 222, 128, 0.16) !important;
+    border-color: #4ade80 !important;
+    color: #86efac !important;
+}
+
+.btn-outline-danger {
+    border: 1px solid rgba(220, 38, 38, 0.5) !important;
+    color: #dc2626 !important;
+    background: transparent !important;
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:focus-visible {
+    background: rgba(220, 38, 38, 0.08) !important;
+    border-color: #dc2626 !important;
+    color: #b91c1c !important;
+}
+[data-bs-theme="dark"] .btn-outline-danger {
+    border-color: rgba(248, 113, 113, 0.52) !important;
+    color: #f87171 !important;
+    background: rgba(248, 113, 113, 0.07) !important;
+}
+[data-bs-theme="dark"] .btn-outline-danger:hover,
+[data-bs-theme="dark"] .btn-outline-danger:focus-visible {
+    background: rgba(248, 113, 113, 0.18) !important;
+    border-color: #f87171 !important;
+    color: #fca5a5 !important;
+}
+
+.btn-outline-warning {
+    border: 1px solid rgba(180, 83, 9, 0.5) !important;
+    color: #b45309 !important;
+    background: transparent !important;
+}
+.btn-outline-warning:hover,
+.btn-outline-warning:focus-visible {
+    background: rgba(245, 158, 11, 0.12) !important;
+    border-color: #b45309 !important;
+    color: #92400e !important;
+}
+[data-bs-theme="dark"] .btn-outline-warning {
+    border-color: rgba(251, 191, 36, 0.5) !important;
+    color: #fbbf24 !important;
+    background: rgba(251, 191, 36, 0.06) !important;
+}
+[data-bs-theme="dark"] .btn-outline-warning:hover,
+[data-bs-theme="dark"] .btn-outline-warning:focus-visible {
+    background: rgba(251, 191, 36, 0.16) !important;
+    border-color: #fbbf24 !important;
+    color: #fde68a !important;
+}
+
+.btn-outline-info {
+    border: 1px solid rgba(3, 105, 161, 0.48) !important;
+    color: #0369a1 !important;
+    background: transparent !important;
+}
+.btn-outline-info:hover,
+.btn-outline-info:focus-visible {
+    background: rgba(14, 165, 233, 0.1) !important;
+    border-color: #0369a1 !important;
+    color: #075985 !important;
+}
+[data-bs-theme="dark"] .btn-outline-info {
+    border-color: rgba(56, 189, 248, 0.5) !important;
+    color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.06) !important;
+}
+[data-bs-theme="dark"] .btn-outline-info:hover,
+[data-bs-theme="dark"] .btn-outline-info:focus-visible {
+    background: rgba(56, 189, 248, 0.16) !important;
+    border-color: #38bdf8 !important;
+    color: #7dd3fc !important;
+}
+
+.btn-outline-dark {
+    border: 1px solid var(--outline) !important;
+    color: var(--on-surface) !important;
+    background: transparent !important;
+}
+.btn-outline-dark:hover,
+.btn-outline-dark:focus-visible {
+    background: var(--surface-container-high) !important;
+    border-color: var(--on-surface-variant) !important;
+    color: var(--on-surface) !important;
+}
+
+/* Uniform Mobile Action Grid inside Expanded Collapsible Cards */
+.m3-mobile-action-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.m3-mobile-action-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.m3-mobile-action-row > .btn,
+.m3-mobile-action-row > a.btn,
+.m3-mobile-action-row > form {
+    min-width: 0;
+}
+.m3-mobile-action-row.is-split > * {
+    flex: 1 1 0%;
+}
+.m3-mobile-action-row.is-split > form > .btn {
+    width: 100%;
+}
+.m3-action-icon-btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    flex: 0 0 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: var(--radius-pill, 999px) !important;
+}
+
 .btn-light {
     background-color: var(--surface-container-low) !important;
     border-color: var(--outline-variant) !important;
@@ -2492,14 +2632,14 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     to { transform: rotate(360deg); }
 }
 
-/* === SIDEBAR OVERLAY (mobile — Flat Material 3 Scrim) === */
+/* === SIDEBAR OVERLAY (mobile — M3 Frosted Scrim) === */
 .sidebar-overlay {
     display: none;
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(6px) saturate(112%);
+    -webkit-backdrop-filter: blur(6px) saturate(112%);
     z-index: 1045;
     opacity: 0;
     transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
@@ -2874,6 +3014,7 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     /* === MOBILE MENU SHEET HORIZONTAL SWIPE TRACK (Belanja <-> Admin/Seller) === */
     .m3-sidebar-swipe-viewport {
         overflow-x: hidden !important;
+        overflow-y: visible !important;
         width: 100%;
         touch-action: pan-y;
     }
@@ -2883,8 +3024,10 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
         align-items: flex-start !important;
         width: 200% !important;
         transform: translate3d(0%, 0, 0);
-        transition: transform 280ms var(--md-sys-motion-easing-emphasized-decelerate);
+        transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
         will-change: transform;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
     }
 
     .m3-sidebar-swipe-track[data-has-management="1"].is-management {
@@ -2901,15 +3044,23 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
         flex: 0 0 50% !important;
         min-width: 0 !important;
         box-sizing: border-box !important;
+        opacity: 1;
+        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .m3-sidebar-swipe-track[data-has-management="1"].is-swiping > .m3-sidebar-swipe-pane {
+        transition: none !important;
     }
 
     .m3-sidebar-swipe-track[data-has-management="1"]:not(.is-swiping):not(.is-animating) > .m3-sidebar-swipe-pane.d-none {
         max-height: 1px !important;
         overflow: hidden !important;
+        opacity: 0;
         pointer-events: none !important;
     }
 
-    html[data-motion="reduced"] .m3-sidebar-swipe-track[data-has-management="1"] {
+    html[data-motion="reduced"] .m3-sidebar-swipe-track[data-has-management="1"],
+    html[data-motion="reduced"] .m3-sidebar-swipe-track[data-has-management="1"] > .m3-sidebar-swipe-pane {
         transition: none !important;
     }
 
@@ -3487,12 +3638,19 @@ html:not([data-motion="reduced"]) .dropdown-item:active {
     border-color: transparent !important;
 }
 
-/* === MODALS (M3 FLAT SCRIM — ZERO HEAVY BLUR FOR 60FPS MOBILE) === */
+/* === MODALS (M3 FROSTED SCRIM — BALANCED 6PX BLUR FOR MOBILE 60FPS) === */
 .modal-backdrop {
     background-color: var(--overlay, rgba(15, 17, 23, 0.44)) !important;
+    backdrop-filter: blur(6px) saturate(112%) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
+    transition: opacity var(--md-sys-motion-duration-medium1) var(--md-sys-motion-easing-standard) !important;
+}
+
+html[data-motion="reduced"] .modal-backdrop,
+html[data-motion="reduced"] .sidebar-overlay,
+html[data-motion="reduced"] .swal2-container.swal2-backdrop-show {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    transition: opacity var(--md-sys-motion-duration-medium1) var(--md-sys-motion-easing-standard) !important;
 }
 
 .modal-backdrop.show {
@@ -5623,6 +5781,10 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 
 /* === M3 MODAL BASE RULES (SINGLE SOURCE — MUST PRECEDE MOBILE MEDIA QUERY) === */
 .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 16px 20px 10px 20px;
     background-color: transparent;
     border-bottom-color: var(--outline-variant);
@@ -5632,7 +5794,7 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     width: 36px !important;
     height: 36px !important;
     padding: 0 !important;
-    margin: 0 !important;
+    margin: 0 0 0 auto !important;
     border-radius: 9999px !important;
     background-color: var(--surface-container-high) !important;
     background-size: 0.72rem !important;
@@ -6406,17 +6568,27 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     border-color: var(--outline);
 }
 
-/* 2. Unified M3 Pill Tab Strip (Android 17 Segmented / Pill Track) */
+/* 2. Unified M3 Pill Tab Strip (Horizontal Scrollable Swipe Track on Mobile) */
 .m3-tab-strip {
-    display: inline-flex;
-    flex-wrap: wrap;
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 6px;
     padding: 5px;
     border-radius: var(--radius-xl, 28px);
     background-color: var(--surface-container);
     border: 1px solid var(--outline-variant);
+    width: fit-content;
     max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+}
+
+.m3-tab-strip::-webkit-scrollbar {
+    display: none;
 }
 
 .m3-tab-pill {
@@ -6432,9 +6604,72 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     border: 1px solid transparent;
     text-decoration: none !important;
     cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
     transition: background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
                 color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
                 transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+
+/* 2b. Reusable M3 Swipeable KPI Carousel (Grid on Desktop >= 992px, Carousel + Peek on Mobile/Tablet) */
+.m3-kpi-carousel-dots {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.m3-kpi-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: var(--outline-variant);
+    cursor: pointer;
+    transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+}
+
+.m3-kpi-dot.active {
+    width: 22px;
+    background: var(--primary);
+}
+
+@media (max-width: 991.98px) {
+    .m3-kpi-carousel-track {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 12px !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding: 2px 4px 6px !important;
+    }
+
+    .m3-kpi-carousel-track::-webkit-scrollbar {
+        display: none;
+    }
+
+    .m3-kpi-carousel-track > .m3-kpi-slide {
+        flex: 0 0 84% !important;
+        width: 84% !important;
+        max-width: 340px !important;
+        min-width: 256px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin-top: 0 !important;
+        scroll-snap-align: start;
+    }
+
+    .m3-kpi-carousel-dots {
+        display: flex;
+    }
 }
 
 .m3-tab-pill:hover:not(.active) {
@@ -6482,8 +6717,8 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 
 .swal2-container.swal2-backdrop-show {
     background: var(--overlay, rgba(15, 17, 23, 0.44)) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+    backdrop-filter: blur(6px) saturate(112%) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
 }
 
     /* 5. Explicit App-Level Motion Control (Decoupled from Android Battery Saver false-positives) */

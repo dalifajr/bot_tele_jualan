@@ -238,20 +238,20 @@
                                     </div>
                                 </div>
 
-                                <div class="d-flex flex-wrap gap-1.5">
+                                <div class="m3-mobile-action-row">
                                     <a href="{{ route('admin.escrow.show', $trx->transaction_code) }}" class="btn btn-sm btn-primary m3-compact-action-btn flex-grow-1 px-2.5">
                                         <i class="fas fa-eye"></i><span>{{ __('Kelola') }}</span>
                                     </a>
-                                    <a href="{{ route('admin.escrow.edit', $trx->transaction_code) }}" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5">
+                                    <a href="{{ route('admin.escrow.edit', $trx->transaction_code) }}" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5 flex-shrink-0">
                                         <i class="fas fa-edit"></i><span>{{ __('Edit') }}</span>
                                     </a>
-                                    <a href="{{ route('escrow.public.show', $trx->public_token) }}" target="_blank" class="btn btn-sm btn-outline-info m3-compact-action-btn px-2.5" title="{{ __('Buka Ruang Publik') }}">
+                                    <a href="{{ route('escrow.public.show', $trx->public_token) }}" target="_blank" class="btn btn-sm btn-outline-info m3-compact-action-btn m3-action-icon-btn" title="{{ __('Buka Ruang Publik') }}" aria-label="{{ __('Buka Ruang Publik') }}">
                                         <i class="fas fa-external-link-alt"></i>
                                     </a>
-                                    <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}', '{{ __('Hapus Transaksi Rekber') }}')">
+                                    <form action="{{ route('admin.escrow.destroy', $trx->transaction_code) }}" method="POST" class="m-0 flex-shrink-0" onsubmit="confirmAction(event, '{{ __('Apakah Anda yakin ingin menghapus transaksi rekber :code beserta seluruh obrolan dan bukti lampiran?', ['code' => $trx->transaction_code]) }}', '{{ __('Hapus Transaksi Rekber') }}')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus Permanen') }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn m3-action-icon-btn" title="{{ __('Hapus Permanen') }}" aria-label="{{ __('Hapus Permanen') }}">
                                             <i class="fas fa-trash-alt"></i>
                                         </button>
                                     </form>

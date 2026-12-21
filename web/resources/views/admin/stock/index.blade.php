@@ -410,23 +410,23 @@
                             </div>
                         @endif
 
-                        <div class="d-flex flex-wrap gap-1.5">
+                        <div class="m3-mobile-action-row">
                             <button type="button" class="btn btn-sm btn-tonal m3-compact-action-btn flex-grow-1 px-2.5"
                                     data-bs-toggle="modal" data-bs-target="#detailStockModal"
                                     data-stock-detail-index="{{ $loop->index }}" onclick="openStockDetailModal({{ $loop->index }})">
                                 <i class="fas fa-eye"></i><span>{{ __('Detail') }}</span>
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#moveStockModal{{ $unit->id }}" title="{{ __('Ubah Status') }}">
+                            <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn px-2.5 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#moveStockModal{{ $unit->id }}" title="{{ __('Ubah Status') }}">
                                 <i class="fas fa-exchange-alt"></i><span>{{ __('Status') }}</span>
                             </button>
                             @if(!$unit->is_sold)
-                            <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#editStockModal{{ $unit->id }}" title="{{ __('Edit') }}">
+                            <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn m3-action-icon-btn" data-bs-toggle="modal" data-bs-target="#editStockModal{{ $unit->id }}" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <form action="{{ route('admin.stock.destroy', $unit->id) }}" method="POST" class="m-0" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
+                            <form action="{{ route('admin.stock.destroy', $unit->id) }}" method="POST" class="m-0 flex-shrink-0" onsubmit="confirmAction(event, '{{ __('Stok ini belum terjual. Yakin ingin menghapusnya?') }}', '{{ __('Hapus Stok?') }}');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus') }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn m3-action-icon-btn" title="{{ __('Hapus') }}" aria-label="{{ __('Hapus') }}">
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                             </form>

@@ -2435,7 +2435,10 @@
         bsModal.show();
     };
 
-    window.switchSidebarRoleTab = function(mode) {
+    window.switchSidebarRoleTab = function(mode, options) {
+        const opts = options || {};
+        const fromSwipe = Boolean(opts.fromSwipe);
+        const durationMs = Math.max(180, Math.min(360, Number(opts.durationMs || 300)));
         const belanjaMenu = document.getElementById('sidebarMenuBelanja');
         const managementMenu = document.getElementById('sidebarMenuManagement');
         const swipeTrack = document.getElementById('sidebarSwipeTrack');
@@ -2445,53 +2448,151 @@
         const isBelanja = mode === 'belanja';
         const isMobileSwipe = window.innerWidth < 992 && swipeTrack && swipeTrack.dataset.hasManagement === '1';
 
-        switches.forEach(sw => {
-            sw.classList.toggle('is-management', !isBelanja);
-            const ind = sw.querySelector('.m3-segmented-indicator');
-            if (ind) {
-                ind.style.transition = '';
-                ind.style.transform = '';
-            }
-        });
-
-        if (swipeTrack) {
-            swipeTrack.classList.remove('is-swiping');
-            swipeTrack.style.transform = '';
-            swipeTrack.style.transition = '';
-            if (isMobileSwipe) {
-                if (swipeTrack.__m3SlideTimer) {
-                    clearTimeout(swipeTrack.__m3SlideTimer);
+        const applyPaneFinalState = () => {
+            if (isBelanja) {
+                if (belanjaMenu) {
+                    belanjaMenu.classList.remove('d-none');
+                    belanjaMenu.style.opacity = '';
                 }
-                swipeTrack.classList.add('is-animating');
-                swipeTrack.classList.toggle('is-management', !isBelanja);
-                swipeTrack.__m3SlideTimer = setTimeout(() => {
-                    swipeTrack.classList.remove('is-animating');
-                    swipeTrack.__m3SlideTimer = null;
-                }, 310);
+                if (managementMenu) {
+                    managementMenu.classList.add('d-none');
+                    managementMenu.style.opacity = '';
+                }
             } else {
-                swipeTrack.classList.toggle('is-management', !isBelanja);
-            }
-        }
-
-        const revealMenu = (el) => {
-            if (!el) return;
-            el.classList.remove('d-none', 'm3-tab-entering');
-            if (!isMobileSwipe) {
-                void el.offsetWidth;
-                el.classList.add('m3-tab-entering');
-                setTimeout(() => el.classList.remove('m3-tab-entering'), 360);
+                if (belanjaMenu) {
+                    belanjaMenu.classList.add('d-none');
+                    belanjaMenu.style.opacity = '';
+                }
+                if (managementMenu) {
+                    managementMenu.classList.remove('d-none');
+                    managementMenu.style.opacity = '';
+                }
             }
         };
 
+        const finalizeSwipeAnimation = () => {
+            if (!swipeTrack) return;
+            if (swipeTrack.__m3SlideTimer) {
+                clearTimeout(swipeTrack.__m3SlideTimer);
+                swipeTrack.__m3SlideTimer = null;
+            }
+            if (swipeTrack.__m3SlideEndHandler) {
+                swipeTrack.removeEventListener('transitionend', swipeTrack.__m3SlideEndHandler);
+                swipeTrack.__m3SlideEndHandler = null;
+            }
+            swipeTrack.classList.remove('is-animating', 'is-swiping');
+            swipeTrack.style.transition = '';
+            swipeTrack.style.transform = '';
+            switches.forEach(sw => {
+                const ind = sw.querySelector('.m3-segmented-indicator');
+                if (ind) {
+                    ind.style.transition = '';
+                    ind.style.transform = '';
+                }
+            });
+            applyPaneFinalState();
+        };
+
+        if (swipeTrack && isMobileSwipe) {
+            if (swipeTrack.__m3SlideTimer) {
+                clearTimeout(swipeTrack.__m3SlideTimer);
+                swipeTrack.__m3SlideTimer = null;
+            }
+            if (swipeTrack.__m3SlideEndHandler) {
+                swipeTrack.removeEventListener('transitionend', swipeTrack.__m3SlideEndHandler);
+                swipeTrack.__m3SlideEndHandler = null;
+            }
+
+            const targetTransform = isBelanja ? 'translate3d(0%, 0, 0)' : 'translate3d(-50%, 0, 0)';
+            const targetIndTransform = isBelanja ? 'translate3d(0%, 0, 0)' : 'translate3d(100%, 0, 0)';
+            const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+            if (belanjaMenu) belanjaMenu.classList.remove('d-none');
+            if (managementMenu) managementMenu.classList.remove('d-none');
+
+            swipeTrack.classList.add('is-animating');
+            swipeTrack.classList.toggle('is-management', !isBelanja);
+            switches.forEach(sw => sw.classList.toggle('is-management', !isBelanja));
+
+            if (fromSwipe) {
+                // Zero-snap continuation directly from finger release transform
+                swipeTrack.classList.remove('is-swiping');
+                swipeTrack.style.transition = `transform ${durationMs}ms ${easing}`;
+                switches.forEach(sw => {
+                    const ind = sw.querySelector('.m3-segmented-indicator');
+                    if (ind) {
+                        ind.style.transition = `transform ${durationMs}ms ${easing}`;
+                    }
+                });
+                window.requestAnimationFrame(() => {
+                    swipeTrack.style.transform = targetTransform;
+                    if (belanjaMenu) belanjaMenu.style.opacity = isBelanja ? '1' : '0.65';
+                    if (managementMenu) managementMenu.style.opacity = isBelanja ? '0.65' : '1';
+                    switches.forEach(sw => {
+                        const ind = sw.querySelector('.m3-segmented-indicator');
+                        if (ind) ind.style.transform = targetIndTransform;
+                    });
+                });
+            } else {
+                swipeTrack.classList.remove('is-swiping');
+                swipeTrack.style.transition = `transform ${durationMs}ms ${easing}`;
+                swipeTrack.style.transform = '';
+                switches.forEach(sw => {
+                    const ind = sw.querySelector('.m3-segmented-indicator');
+                    if (ind) {
+                        ind.style.transition = `transform ${durationMs}ms ${easing}`;
+                        ind.style.transform = '';
+                    }
+                });
+                if (belanjaMenu) belanjaMenu.style.opacity = isBelanja ? '1' : '0.65';
+                if (managementMenu) managementMenu.style.opacity = isBelanja ? '0.65' : '1';
+            }
+
+            const onEnd = (ev) => {
+                if (ev.target !== swipeTrack || ev.propertyName !== 'transform') return;
+                finalizeSwipeAnimation();
+            };
+            swipeTrack.__m3SlideEndHandler = onEnd;
+            swipeTrack.addEventListener('transitionend', onEnd);
+            swipeTrack.__m3SlideTimer = setTimeout(finalizeSwipeAnimation, durationMs + 70);
+        } else {
+            switches.forEach(sw => {
+                sw.classList.toggle('is-management', !isBelanja);
+                const ind = sw.querySelector('.m3-segmented-indicator');
+                if (ind) {
+                    ind.style.transition = '';
+                    ind.style.transform = '';
+                }
+            });
+            if (swipeTrack) {
+                swipeTrack.classList.remove('is-swiping', 'is-animating');
+                swipeTrack.style.transform = '';
+                swipeTrack.style.transition = '';
+                swipeTrack.classList.toggle('is-management', !isBelanja);
+            }
+
+            const revealMenu = (el) => {
+                if (!el) return;
+                el.classList.remove('d-none', 'm3-tab-entering');
+                el.style.opacity = '';
+                void el.offsetWidth;
+                el.classList.add('m3-tab-entering');
+                setTimeout(() => el.classList.remove('m3-tab-entering'), 360);
+            };
+            if (isBelanja) {
+                revealMenu(belanjaMenu);
+                if (managementMenu) managementMenu.classList.add('d-none');
+            } else {
+                if (belanjaMenu) belanjaMenu.classList.add('d-none');
+                revealMenu(managementMenu);
+            }
+        }
+
         if (isBelanja) {
-            revealMenu(belanjaMenu);
-            if (managementMenu) managementMenu.classList.add('d-none');
             tabBelanjaBtns.forEach(b => b.classList.add('active'));
             tabMgmtBtns.forEach(b => b.classList.remove('active'));
             try { localStorage.setItem('sidebarRoleTab', 'belanja'); } catch(e) {}
         } else {
-            if (belanjaMenu) belanjaMenu.classList.add('d-none');
-            revealMenu(managementMenu);
             tabBelanjaBtns.forEach(b => b.classList.remove('active'));
             tabMgmtBtns.forEach(b => b.classList.add('active'));
             try { localStorage.setItem('sidebarRoleTab', 'management'); } catch(e) {}

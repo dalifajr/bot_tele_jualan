@@ -172,6 +172,9 @@
             container.classList.remove('m3-deferred-fade-in');
             void container.offsetWidth;
             container.classList.add('m3-deferred-fade-in');
+            if (typeof window.scrollActiveM3TabIntoView === 'function') {
+                window.scrollActiveM3TabIntoView(container);
+            }
 
             if (d.active_tab) {
                 const tabIn = document.getElementById('financeActiveTabInput');

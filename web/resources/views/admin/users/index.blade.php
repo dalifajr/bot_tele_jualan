@@ -377,46 +377,52 @@
                             <span><i class="far fa-calendar me-1"></i>{{ $user->created_at->format('d M Y') }}</span>
                         </div>
 
-                        <div class="d-flex flex-wrap gap-1.5">
-                            <button type="button"
-                                    class="btn btn-sm btn-tonal m3-compact-action-btn flex-grow-1 px-2.5 btn-open-user-inject"
-                                    data-user-id="{{ $user->id }}"
-                                    data-user-label="{{ ($user->full_name ?: $user->username) . ($user->username ? ' (@' . $user->username . ')' : '') }}"
-                                    data-balance="Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}">
-                                <i class="fas fa-bolt"></i><span>{{ __('Saldo') }}</span>
-                            </button>
+                        <div class="m3-mobile-action-grid">
+                            <div class="m3-mobile-action-row is-split">
+                                <button type="button"
+                                        class="btn btn-sm btn-tonal m3-compact-action-btn px-2.5 btn-open-user-inject"
+                                        data-user-id="{{ $user->id }}"
+                                        data-user-label="{{ ($user->full_name ?: $user->username) . ($user->username ? ' (@' . $user->username . ')' : '') }}"
+                                        data-balance="Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}">
+                                    <i class="fas fa-bolt"></i><span>{{ __('Saldo') }}</span>
+                                </button>
+                                @if($user->id !== Auth::id())
+                                <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
+                                    <i class="fas fa-user-shield"></i><span>{{ __('Akses') }}</span>
+                                </button>
+                                @endif
+                            </div>
                             @if($user->id !== Auth::id())
-                            <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn flex-grow-1 px-2.5" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
-                                <i class="fas fa-user-shield"></i><span>{{ __('Akses') }}</span>
-                            </button>
-                            <form action="{{ route('admin.users.impersonate', $user->id) }}" method="POST" class="m-0 flex-grow-1">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-outline-info m3-compact-action-btn w-100 px-2.5">
-                                    <i class="fas fa-user-secret"></i><span>{{ __('Login Sebagai') }}</span>
-                                </button>
-                            </form>
-                            @if($user->is_suspended)
-                                <form action="{{ route('admin.users.unsuspend', $user->id) }}" method="POST" class="m-0">
+                            <div class="m3-mobile-action-row">
+                                <form action="{{ route('admin.users.impersonate', $user->id) }}" method="POST" class="m-0 flex-grow-1">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-success m3-compact-action-btn px-2.5">
-                                        <i class="fas fa-unlock"></i><span>{{ __('Aktifkan') }}</span>
+                                    <button type="submit" class="btn btn-sm btn-outline-info m3-compact-action-btn w-100 px-2.5">
+                                        <i class="fas fa-user-secret"></i><span class="text-truncate">{{ __('Login Sebagai') }}</span>
                                     </button>
                                 </form>
-                            @else
-                                <form action="{{ route('admin.users.suspend', $user->id) }}" method="POST" class="m-0">
+                                @if($user->is_suspended)
+                                    <form action="{{ route('admin.users.unsuspend', $user->id) }}" method="POST" class="m-0 flex-shrink-0">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-success m3-compact-action-btn px-2.5">
+                                            <i class="fas fa-unlock"></i><span>{{ __('Aktifkan') }}</span>
+                                        </button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('admin.users.suspend', $user->id) }}" method="POST" class="m-0 flex-shrink-0">
+                                        @csrf
+                                        <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" onclick="confirmSuspend(event)">
+                                            <i class="fas fa-ban"></i><span>{{ __('Suspend') }}</span>
+                                        </button>
+                                    </form>
+                                @endif
+                                <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="m-0 flex-shrink-0">
                                     @csrf
-                                    <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" onclick="confirmSuspend(event)">
-                                        <i class="fas fa-ban"></i><span>{{ __('Suspend') }}</span>
+                                    @method('DELETE')
+                                    <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn m3-action-icon-btn" title="{{ __('Hapus Pengguna') }}" aria-label="{{ __('Hapus Pengguna') }}" onclick="confirmAction(event, '{{ __('Yakin ingin menghapus permanen pengguna ini? Proses ini tidak dapat dibatalkan.') }}')">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
-                            @endif
-                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="m-0">
-                                @csrf
-                                @method('DELETE')
-                                <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus Pengguna') }}" onclick="confirmAction(event, '{{ __('Yakin ingin menghapus permanen pengguna ini? Proses ini tidak dapat dibatalkan.') }}')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
+                            </div>
                             @endif
                         </div>
                     </div>

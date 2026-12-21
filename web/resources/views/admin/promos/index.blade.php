@@ -277,10 +277,10 @@
                         <a href="{{ route('admin.promos.edit', $promo) }}" class="btn btn-sm btn-tonal m3-compact-action-btn flex-grow-1 px-2.5">
                             <i class="fas fa-pen"></i><span>{{ __('Edit') }}</span>
                         </a>
-                        <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="m-0 no-loader" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Promo') }}" onsubmit="confirmAction(event, '{{ __('Hapus kartu promo ini secara permanen?') }}');">
+                        <form action="{{ route('admin.promos.destroy', $promo) }}" method="POST" class="m-0 no-loader flex-shrink-0" data-m3-soft-form="true" data-m3-soft-title="{{ __('Hapus Promo') }}" onsubmit="confirmAction(event, '{{ __('Hapus kartu promo ini secara permanen?') }}');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus') }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger m3-compact-action-btn m3-action-icon-btn" title="{{ __('Hapus') }}" aria-label="{{ __('Hapus') }}">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </form>

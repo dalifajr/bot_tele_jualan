@@ -556,4 +556,71 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString("activeDialog.style.setProperty('transform'", $js);
         $this->assertStringContainsString("dialogToReset.classList.add('is-sheet-expanded')", $js);
     }
+
+    public function test_batch11_modal_close_blur_kpi_carousel_tab_strip_outline_buttons_and_smooth_swipe(): void
+    {
+        $admin = $this->makeUser('b11_admin', 'admin');
+        $seller = $this->makeUser('b11_seller', 'seller');
+
+        // 1. CSS guardrails: modal close right-align, 6px frosted blur, outline button borders, horizontal tab strip & KPI carousel
+        $css = file_get_contents(public_path('css/app.css'));
+        $this->assertNotFalse($css);
+        $this->assertStringContainsString('margin: 0 0 0 auto !important;', $css);
+        $this->assertStringContainsString('backdrop-filter: blur(6px) saturate(112%) !important;', $css);
+        $this->assertStringContainsString('.btn-outline-danger {', $css);
+        $this->assertStringContainsString('.btn-outline-warning {', $css);
+        $this->assertStringContainsString('.btn-outline-info {', $css);
+        $this->assertStringContainsString('.btn-outline-success {', $css);
+        $this->assertStringContainsString('.m3-mobile-action-grid {', $css);
+        $this->assertStringContainsString('.m3-kpi-carousel-track {', $css);
+        $this->assertStringContainsString('flex-wrap: nowrap;', $css);
+        $this->assertStringContainsString('overflow-x: auto;', $css);
+        $this->assertStringContainsString('cubic-bezier(0.22, 1, 0.36, 1)', $css);
+
+        // 2. JS guardrails: rAF swipe coalescing, velocity tracking, KPI carousel helper & tab strip auto-scroll
+        $js = file_get_contents(public_path('js/app.js'));
+        $this->assertNotFalse($js);
+        $this->assertStringContainsString('function initM3KpiCarousels()', $js);
+        $this->assertStringContainsString('window.scrollActiveM3TabIntoView', $js);
+        $this->assertStringContainsString('fromSwipe: true, durationMs', $js);
+        $this->assertStringContainsString('window.requestAnimationFrame(applyDragFrame)', $js);
+
+        // 3. Rendered views: Admin & Seller dashboards use swipeable KPI carousels + dot indicators
+        $adminDashHtml = $this->actingAs($admin)
+            ->withSession(['active_panel_mode' => 'admin'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-kpi-carousel-track', $adminDashHtml);
+        $this->assertStringContainsString('id="adminPrimaryKpiDots"', $adminDashHtml);
+        $this->assertStringContainsString('id="adminSecondaryKpiDots"', $adminDashHtml);
+
+        $sellerDashHtml = $this->actingAs($seller)
+            ->withSession(['active_panel_mode' => 'seller'])
+            ->get(route('seller.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-kpi-carousel-track', $sellerDashHtml);
+        $this->assertStringContainsString('id="sellerPrimaryKpiDots"', $sellerDashHtml);
+
+        // 4. Rendered views: Kelola Seller & Kelola Pelanggan use structured mobile action grid
+        $sellersHtml = $this->actingAs($admin)
+            ->get(route('admin.sellers.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-mobile-action-grid', $sellersHtml);
+        $this->assertStringContainsString('m3-action-icon-btn', $sellersHtml);
+
+        $usersHtml = $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-mobile-action-grid', $usersHtml);
+        $this->assertStringContainsString('m3-action-icon-btn', $usersHtml);
+
+        // 5. P&L hydrate returns scrollable tab strip
+        $this->actingAs($admin)
+            ->get(route('admin.finance.reports', ['tab' => 'pnl']))
+            ->assertOk();
+    }
 }

@@ -62,186 +62,204 @@
                 </p>
             </div>
 
-            <form action="{{ route('admin.dashboard') }}" method="GET" class="d-flex align-items-center gap-2 flex-wrap align-self-start ms-lg-auto pt-1 w-100 w-lg-auto">
-                <select name="product_id" class="form-select form-select-sm rounded-pill px-3 py-2 bg-body text-body fw-semibold border flex-grow-1 flex-lg-grow-0" style="width: auto; min-width: 155px; max-width: 240px;" onchange="this.form.submit()" aria-label="{{ __('Filter Produk') }}">
-                    <option value="">{{ __('Semua Produk') }}</option>
-                    @foreach($products as $p)
-                        <option value="{{ $p->id }}" {{ $productId == $p->id ? 'selected' : '' }}>
-                            {{ $p->is_suspended ? '[Suspend] ' : '' }}{{ Str::limit($p->name, 28) }}
-                        </option>
-                    @endforeach
-                </select>
-                <select name="period" class="form-select form-select-sm rounded-pill px-3 py-2 bg-body text-body fw-semibold border flex-grow-1 flex-lg-grow-0" style="width: auto; min-width: 150px;" onchange="this.form.submit()" aria-label="{{ __('Rentang Waktu') }}">
-                    <option value="24_hours" {{ $period == '24_hours' ? 'selected' : '' }}>{{ __('24 Jam Terakhir') }}</option>
-                    <option value="7_days" {{ $period == '7_days' ? 'selected' : '' }}>{{ __('7 Hari Terakhir') }}</option>
-                    <option value="30_days" {{ $period == '30_days' ? 'selected' : '' }}>{{ __('30 Hari Terakhir') }}</option>
-                    <option value="6_months" {{ $period == '6_months' ? 'selected' : '' }}>{{ __('6 Bulan Terakhir') }}</option>
-                    <option value="all_time" {{ $period == 'all_time' ? 'selected' : '' }}>{{ __('Sepanjang Waktu') }}</option>
-                </select>
+            <form action="{{ route('admin.dashboard') }}" method="GET" class="row g-2 align-items-center align-self-start ms-lg-auto pt-1 w-100 w-lg-auto m-0">
+                <div class="col-6 col-lg-auto px-0 pe-1 pe-lg-2">
+                    <select name="product_id" class="form-select form-select-sm rounded-pill px-3 py-2 bg-body text-body fw-semibold border w-100" style="min-width: 0; max-width: 240px;" onchange="this.form.submit()" aria-label="{{ __('Filter Produk') }}">
+                        <option value="">{{ __('Semua Produk') }}</option>
+                        @foreach($products as $p)
+                            <option value="{{ $p->id }}" {{ $productId == $p->id ? 'selected' : '' }}>
+                                {{ $p->is_suspended ? '[Suspend] ' : '' }}{{ Str::limit($p->name, 28) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-lg-auto px-0 ps-1 ps-lg-0">
+                    <select name="period" class="form-select form-select-sm rounded-pill px-3 py-2 bg-body text-body fw-semibold border w-100" style="min-width: 0;" onchange="this.form.submit()" aria-label="{{ __('Rentang Waktu') }}">
+                        <option value="24_hours" {{ $period == '24_hours' ? 'selected' : '' }}>{{ __('24 Jam Terakhir') }}</option>
+                        <option value="7_days" {{ $period == '7_days' ? 'selected' : '' }}>{{ __('7 Hari Terakhir') }}</option>
+                        <option value="30_days" {{ $period == '30_days' ? 'selected' : '' }}>{{ __('30 Hari Terakhir') }}</option>
+                        <option value="6_months" {{ $period == '6_months' ? 'selected' : '' }}>{{ __('6 Bulan Terakhir') }}</option>
+                        <option value="all_time" {{ $period == 'all_time' ? 'selected' : '' }}>{{ __('Sepanjang Waktu') }}</option>
+                    </select>
+                </div>
                 @if($hasActiveFilter)
-                <a href="{{ route('admin.dashboard') }}" class="btn btn-sm bg-body text-body border rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1" title="{{ __('Reset Filter') }}">
-                    <i class="fas fa-rotate-left small"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
+                <div class="col-12 col-lg-auto px-0 ps-lg-2">
+                    <a href="{{ route('admin.dashboard') }}" class="btn btn-sm bg-body text-body border rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center justify-content-center gap-1 w-100 w-lg-auto" title="{{ __('Reset Filter') }}">
+                        <i class="fas fa-rotate-left small"></i>
+                        <span>{{ __('Reset') }}</span>
+                    </a>
+                </div>
                 @endif
             </form>
         </div>
     </div>
 
-    <!-- Floating Primary Revenue KPI Cards (2x2 Grid on Mobile, 4x1 on Desktop) -->
-    <div class="container-fluid px-2 px-md-3 floating-stats-container">
-        <div class="row g-2 g-md-3">
+    <!-- Floating Primary Revenue KPI Cards (Swipeable Carousel on Mobile, 4x1 Grid on Desktop) -->
+    <div class="container-fluid px-0 px-md-3 floating-stats-container">
+        <div class="row g-2 g-md-3 m3-kpi-carousel-track" data-m3-kpi-track data-m3-kpi-dots="adminPrimaryKpiDots">
             <!-- 1. Total Revenue (Primary Tonal Highlight) -->
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 m3-kpi-slide">
                 <div class="card h-100 overflow-hidden lift-hover seller-stat-card-gradient seller-stat-card-wallet">
                     <div class="card-body p-3 p-md-4 position-relative d-flex flex-column justify-content-between">
                         <div>
-                            <span class="badge bg-body text-primary border px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Total Pendapatan') }}</span>
-                            <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums text-truncate">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
+                            <span class="badge bg-body text-primary border px-2.5 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Total Pendapatan') }}</span>
+                            <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between gap-1 pt-2" style="font-size: 0.74rem; border-top: 1px solid rgba(var(--primary-rgb), 0.2);">
-                            <span class="fw-bold text-truncate">
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2" style="font-size: 0.76rem; border-top: 1px solid rgba(var(--primary-rgb), 0.2);">
+                            <span class="fw-bold text-nowrap">
                                 <i class="fas {{ $revenueStats['icon'] }} me-1"></i>{{ $revenueStats['formatted_percent'] }}
                             </span>
-                            <a href="{{ route('admin.finance.reports') }}" class="btn btn-light btn-xs btn-sm-sm rounded-pill px-2.5 px-md-3 fw-bold flex-shrink-0" style="font-size: 0.72rem;">{{ __('Laporan') }}</a>
+                            <a href="{{ route('admin.finance.reports') }}" class="btn btn-light btn-xs btn-sm-sm rounded-pill px-3 fw-bold flex-shrink-0" style="font-size: 0.72rem;">{{ __('Laporan') }}</a>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- 2. Platform Commission (Amber Tonal Highlight) -->
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 m3-kpi-slide">
                 <div class="card h-100 overflow-hidden lift-hover seller-stat-card-gradient seller-stat-card-held">
                     <div class="card-body p-3 p-md-4 position-relative d-flex flex-column justify-content-between">
                         <div>
-                            <span class="badge bg-body text-warning-emphasis border px-2 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Komisi Platform') }}</span>
-                            <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums text-truncate">Rp {{ number_format($platformCommission, 0, ',', '.') }}</h3>
+                            <span class="badge bg-body text-warning-emphasis border px-2.5 px-md-3 py-1 mb-2 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-pill);">{{ __('Komisi Platform') }}</span>
+                            <h3 class="fw-bold mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($platformCommission, 0, ',', '.') }}</h3>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between gap-1 pt-2" style="font-size: 0.74rem; border-top: 1px solid rgba(180, 83, 9, 0.22);">
-                            <span class="fw-bold text-truncate">
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2" style="font-size: 0.76rem; border-top: 1px solid rgba(180, 83, 9, 0.22);">
+                            <span class="fw-bold text-nowrap">
                                 <i class="fas {{ $commissionStats['icon'] }} me-1"></i>{{ $commissionStats['formatted_percent'] }}
                             </span>
-                            <a href="{{ route('admin.withdrawals.index') }}" class="btn btn-light btn-xs btn-sm-sm rounded-pill px-2.5 px-md-3 fw-bold flex-shrink-0" style="font-size: 0.72rem;">{{ __('Payout') }}</a>
+                            <a href="{{ route('admin.withdrawals.index') }}" class="btn btn-light btn-xs btn-sm-sm rounded-pill px-3 fw-bold flex-shrink-0" style="font-size: 0.72rem;">{{ __('Payout') }}</a>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- 3. Admin Earnings -->
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 m3-kpi-slide">
                 <div class="card border h-100 lift-hover overflow-hidden">
                     <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                         <div>
-                            <div class="d-flex justify-content-between align-items-center gap-1 mb-1 mb-md-2">
-                                <span class="badge bg-danger-subtle text-danger px-2 px-md-3 py-1 small fw-bold text-uppercase text-truncate" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Pendapatan Admin') }}</span>
-                                <i class="fas fa-user-shield text-danger opacity-75 d-none d-sm-inline"></i>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <span class="badge bg-danger-subtle text-danger px-2.5 px-md-3 py-1 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Pendapatan Admin') }}</span>
+                                <i class="fas fa-user-shield text-danger opacity-75 flex-shrink-0"></i>
                             </div>
-                            <h3 class="fw-bold text-body mb-2 h4 h2-md m3-tabular-nums text-truncate">Rp {{ number_format($adminEarnings, 0, ',', '.') }}</h3>
+                            <h3 class="fw-bold text-body mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($adminEarnings, 0, ',', '.') }}</h3>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="font-size: 0.73rem;">
-                            <span class="{{ $adminEarningsStats['class'] }} fw-bold">
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top" style="font-size: 0.74rem;">
+                            <span class="{{ $adminEarningsStats['class'] }} fw-bold text-nowrap">
                                 <i class="fas {{ $adminEarningsStats['icon'] }} me-1"></i>{{ $adminEarningsStats['formatted_percent'] }}
                             </span>
-                            <span class="text-muted d-none d-sm-inline">{{ __('vs periode lalu') }}</span>
+                            <span class="text-muted">{{ __('vs periode lalu') }}</span>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- 4. Seller Earnings -->
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 m3-kpi-slide">
                 <div class="card border h-100 lift-hover overflow-hidden">
                     <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                         <div>
-                            <div class="d-flex justify-content-between align-items-center gap-1 mb-1 mb-md-2">
-                                <span class="badge bg-success-subtle text-success px-2 px-md-3 py-1 small fw-bold text-uppercase text-truncate" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Pendapatan Seller') }}</span>
-                                <a href="{{ route('admin.sellers.index') }}" class="btn btn-xs btn-tonal rounded-pill px-2.5 fw-semibold flex-shrink-0" style="font-size: 0.68rem;">{{ __('Detail') }}</a>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <span class="badge bg-success-subtle text-success px-2.5 px-md-3 py-1 small fw-bold text-uppercase" style="font-size: 0.68rem; border-radius: var(--radius-xs);">{{ __('Pendapatan Seller') }}</span>
+                                <i class="fas fa-store text-success opacity-75 flex-shrink-0"></i>
                             </div>
-                            <h3 class="fw-bold text-success mb-2 h4 h2-md m3-tabular-nums text-truncate">Rp {{ number_format($totalSellerEarnings, 0, ',', '.') }}</h3>
+                            <h3 class="fw-bold text-success mb-2 h4 h2-md m3-tabular-nums">Rp {{ number_format($totalSellerEarnings, 0, ',', '.') }}</h3>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="font-size: 0.73rem;">
-                            <span class="{{ $sellerEarningsStats['class'] }} fw-bold">
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top" style="font-size: 0.74rem;">
+                            <span class="{{ $sellerEarningsStats['class'] }} fw-bold text-nowrap">
                                 <i class="fas {{ $sellerEarningsStats['icon'] }} me-1"></i>{{ $sellerEarningsStats['formatted_percent'] }}
                             </span>
-                            <span class="text-muted d-none d-sm-inline">{{ __('vs periode lalu') }}</span>
+                            <a href="{{ route('admin.sellers.index') }}" class="btn btn-xs btn-tonal rounded-pill px-3 fw-semibold flex-shrink-0" style="font-size: 0.7rem;">{{ __('Detail') }}</a>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
+        <div class="m3-kpi-carousel-dots" id="adminPrimaryKpiDots" aria-label="{{ __('Indikator Kartu Pendapatan') }}">
+            @for($d = 0; $d < 4; $d++)
+                <button type="button" class="m3-kpi-dot {{ $d === 0 ? 'active' : '' }}" aria-label="{{ __('Kartu :n', ['n' => $d + 1]) }}"></button>
+            @endfor
         </div>
     </div>
 </div>
 
-<!-- Secondary Operational Strip (Balanced 3-Column Row on Desktop, 2+1 on Mobile) -->
-<div class="row g-2.5 g-md-3 mb-4">
-    <!-- 5. Total Orders -->
-    <div class="col-6 col-md-4">
-        <div class="card border rounded-4 h-100 lift-hover">
-            <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-2.5 gap-md-3">
-                <div class="m3-metric-icon bg-success-subtle text-success flex-shrink-0">
-                    <i class="fas fa-shopping-cart"></i>
-                </div>
-                <div class="min-w-0 flex-grow-1">
-                    <div class="d-flex align-items-center justify-content-between gap-1">
-                        <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total Order') }}</span>
-                        <a href="{{ route('admin.orders.index') }}" class="small fw-semibold text-primary text-decoration-none d-none d-sm-inline" style="font-size: 0.74rem;">{{ __('Kelola') }} &rarr;</a>
+<!-- Secondary Operational Strip (Swipeable Carousel on Mobile, 3-Column Row on Desktop) -->
+<div class="mb-4">
+    <div class="row g-2.5 g-md-3 m3-kpi-carousel-track" data-m3-kpi-track data-m3-kpi-dots="adminSecondaryKpiDots">
+        <!-- 5. Total Orders -->
+        <div class="col-6 col-md-4 m3-kpi-slide">
+            <div class="card border rounded-4 h-100 lift-hover">
+                <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-3">
+                    <div class="m3-metric-icon bg-success-subtle text-success flex-shrink-0">
+                        <i class="fas fa-shopping-cart"></i>
                     </div>
-                    <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalOrders, 0, ',', '.') }}</h4>
-                    <div class="mt-0.5" style="font-size: 0.72rem;">
-                        <span class="{{ $ordersStats['class'] }} fw-bold">
-                            <i class="fas {{ $ordersStats['icon'] }} me-1"></i>{{ $ordersStats['formatted_percent'] }}
-                        </span>
-                        <span class="text-muted d-none d-sm-inline">{{ __('vs periode lalu') }}</span>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total Order') }}</span>
+                            <a href="{{ route('admin.orders.index') }}" class="small fw-semibold text-primary text-decoration-none text-nowrap" style="font-size: 0.74rem;">{{ __('Kelola') }} &rarr;</a>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalOrders, 0, ',', '.') }}</h4>
+                        <div class="mt-0.5" style="font-size: 0.72rem;">
+                            <span class="{{ $ordersStats['class'] }} fw-bold">
+                                <i class="fas {{ $ordersStats['icon'] }} me-1"></i>{{ $ordersStats['formatted_percent'] }}
+                            </span>
+                            <span class="text-muted">{{ __('vs periode lalu') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Total Products -->
+        <div class="col-6 col-md-4 m3-kpi-slide">
+            <div class="card border rounded-4 h-100 lift-hover">
+                <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-3">
+                    <div class="m3-metric-icon bg-info-subtle text-info flex-shrink-0">
+                        <i class="fas fa-box"></i>
+                    </div>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total Produk') }}</span>
+                            <a href="{{ route('admin.products.index') }}" class="small fw-semibold text-primary text-decoration-none text-nowrap" style="font-size: 0.74rem;">{{ __('Katalog') }} &rarr;</a>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalProducts, 0, ',', '.') }}</h4>
+                        <div class="mt-0.5" style="font-size: 0.72rem;">
+                            <span class="{{ $productsStats['class'] }} fw-bold">
+                                <i class="fas {{ $productsStats['icon'] }} me-1"></i>{{ $productsStats['formatted_percent'] }}
+                            </span>
+                            <span class="text-muted">{{ __('vs periode lalu') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Total Users -->
+        <div class="col-12 col-md-4 m3-kpi-slide">
+            <div class="card border rounded-4 h-100 lift-hover">
+                <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-3">
+                    <div class="m3-metric-icon bg-warning-subtle text-warning-emphasis flex-shrink-0">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total User') }}</span>
+                            <a href="{{ route('admin.users.index') }}" class="small fw-semibold text-primary text-decoration-none text-nowrap" style="font-size: 0.74rem;">{{ __('Pengguna') }} &rarr;</a>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalUsers, 0, ',', '.') }}</h4>
+                        <div class="d-flex flex-wrap gap-1.5 mt-1" style="font-size: 0.72rem;">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill"><i class="fas fa-desktop me-1"></i>Web: {{ $webUsersCount }}</span>
+                            <span class="badge bg-success-subtle text-success rounded-pill"><i class="fab fa-telegram-plane me-1"></i>TG: {{ $tgUsersCount }}</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- 6. Total Products -->
-    <div class="col-6 col-md-4">
-        <div class="card border rounded-4 h-100 lift-hover">
-            <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-2.5 gap-md-3">
-                <div class="m3-metric-icon bg-info-subtle text-info flex-shrink-0">
-                    <i class="fas fa-box"></i>
-                </div>
-                <div class="min-w-0 flex-grow-1">
-                    <div class="d-flex align-items-center justify-content-between gap-1">
-                        <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total Produk') }}</span>
-                        <a href="{{ route('admin.products.index') }}" class="small fw-semibold text-primary text-decoration-none d-none d-sm-inline" style="font-size: 0.74rem;">{{ __('Katalog') }} &rarr;</a>
-                    </div>
-                    <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalProducts, 0, ',', '.') }}</h4>
-                    <div class="mt-0.5" style="font-size: 0.72rem;">
-                        <span class="{{ $productsStats['class'] }} fw-bold">
-                            <i class="fas {{ $productsStats['icon'] }} me-1"></i>{{ $productsStats['formatted_percent'] }}
-                        </span>
-                        <span class="text-muted d-none d-sm-inline">{{ __('vs periode lalu') }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 7. Total Users -->
-    <div class="col-12 col-md-4">
-        <div class="card border rounded-4 h-100 lift-hover">
-            <div class="card-body p-3 p-md-3.5 d-flex align-items-center gap-3">
-                <div class="m3-metric-icon bg-warning-subtle text-warning-emphasis flex-shrink-0">
-                    <i class="fas fa-users"></i>
-                </div>
-                <div class="min-w-0 flex-grow-1">
-                    <div class="d-flex align-items-center justify-content-between gap-1">
-                        <span class="text-muted fw-semibold text-uppercase text-truncate" style="letter-spacing: 0.03em; font-size: 0.68rem;">{{ __('Total User') }}</span>
-                        <a href="{{ route('admin.users.index') }}" class="small fw-semibold text-primary text-decoration-none" style="font-size: 0.74rem;">{{ __('Pengguna') }} &rarr;</a>
-                    </div>
-                    <h4 class="fw-bold mb-0 text-body fs-5 fs-md-4 m3-tabular-nums">{{ number_format($totalUsers, 0, ',', '.') }}</h4>
-                    <div class="d-flex flex-wrap gap-1.5 mt-1" style="font-size: 0.72rem;">
-                        <span class="badge bg-primary-subtle text-primary rounded-pill"><i class="fas fa-desktop me-1"></i>Web: {{ $webUsersCount }}</span>
-                        <span class="badge bg-success-subtle text-success rounded-pill"><i class="fab fa-telegram-plane me-1"></i>TG: {{ $tgUsersCount }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="m3-kpi-carousel-dots" id="adminSecondaryKpiDots" aria-label="{{ __('Indikator Kartu Operasional') }}">
+        @for($d = 0; $d < 3; $d++)
+            <button type="button" class="m3-kpi-dot {{ $d === 0 ? 'active' : '' }}" aria-label="{{ __('Kartu :n', ['n' => $d + 1]) }}"></button>
+        @endfor
     </div>
 </div>
 

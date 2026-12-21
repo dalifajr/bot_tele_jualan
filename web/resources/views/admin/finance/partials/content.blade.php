@@ -51,8 +51,8 @@
     </div>
 </div>
 
-{{-- M3 Pill Tab Strip --}}
-<div class="mb-4">
+{{-- M3 Horizontal Scrollable Pill Tab Strip --}}
+<div class="mb-4" style="max-width: 100%; overflow: hidden;">
     <div class="m3-tab-strip">
         @foreach([
             'pnl' => ['icon' => 'fa-scale-balanced', 'label' => __('Laba Rugi (P&L) & Tren')],
@@ -76,7 +76,7 @@
 <div class="row g-4">
     <div class="col-12 col-xl-6">
         <div class="card border-0 h-100" style="border-radius: 22px; background: var(--surface-container-low); border: 1px solid var(--outline-variant) !important;">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <h5 class="fw-bold mb-3"><i class="fas fa-table-list text-primary me-2"></i>{{ __('Laporan Laba Rugi Operasional (P&L)') }}</h5>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
@@ -86,27 +86,27 @@
                             </tr>
                             <tr>
                                 <td>{{ __('Penjualan Produk Toko Utama (Admin)') }}</td>
-                                <td class="text-end fw-semibold">{{ $fmtRp($pnl['admin_product_revenue']) }}</td>
+                                <td class="text-end fw-semibold text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['admin_product_revenue']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Pendapatan Komisi Platform dari Mitra Seller') }}</td>
-                                <td class="text-end fw-semibold text-success">{{ $fmtRp($pnl['platform_seller_commission']) }}</td>
+                                <td class="text-end fw-semibold text-success text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['platform_seller_commission']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Pendapatan Fee Rekber / Escrow Selesai') }} ({{ $cf['escrow_completed_count'] }})</td>
-                                <td class="text-end fw-semibold text-info">{{ $fmtRp($pnl['escrow_fee_revenue']) }}</td>
+                                <td class="text-end fw-semibold text-info text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['escrow_fee_revenue']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Pendapatan Tagihan Kustom (Custom Payment)') }} ({{ $pnl['custom_payment_count'] ?? 0 }})</td>
-                                <td class="text-end fw-semibold text-primary">{{ $fmtRp($pnl['custom_payment_revenue'] ?? 0) }}</td>
+                                <td class="text-end fw-semibold text-primary text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['custom_payment_revenue'] ?? 0) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Pendapatan Kode Unik Pembayaran') }}</td>
-                                <td class="text-end fw-semibold">{{ $fmtRp($pnl['unique_code_revenue']) }}</td>
+                                <td class="text-end fw-semibold text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['unique_code_revenue']) }}</td>
                             </tr>
                             <tr class="border-top">
                                 <td class="fw-bold">{{ __('Total Pendapatan Kotor Platform') }}</td>
-                                <td class="text-end fw-bold">{{ $fmtRp($pnl['gross_platform_income']) }}</td>
+                                <td class="text-end fw-bold text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['gross_platform_income']) }}</td>
                             </tr>
 
                             <tr class="table-active">
@@ -114,16 +114,16 @@
                             </tr>
                             <tr>
                                 <td>{{ __('Beban Refund / Kompensasi Garansi ke Dompet') }}</td>
-                                <td class="text-end fw-semibold text-danger">{{ $fmtRp(-$pnl['wallet_refund_total']) }}</td>
+                                <td class="text-end fw-semibold text-danger text-nowrap m3-tabular-nums">{{ $fmtRp(-$pnl['wallet_refund_total']) }}</td>
                             </tr>
                             <tr>
                                 <td class="text-secondary">{{ __('Memo: Total Diskon Kupon Terpakai (sudah memotong GMV)') }}</td>
-                                <td class="text-end text-secondary">{{ $fmtRp($pnl['coupon_discounts']) }}</td>
+                                <td class="text-end text-secondary text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['coupon_discounts']) }}</td>
                             </tr>
 
                             <tr class="border-top border-2" style="background: var(--primary-container); color: var(--on-primary-container);">
                                 <th class="py-2">{{ __('ESTIMASI LABA BERSIH PLATFORM (NET REVENUE)') }}</th>
-                                <th class="text-end py-2 fs-6">{{ $fmtRp($pnl['net_platform_revenue']) }}</th>
+                                <th class="text-end py-2 fs-6 text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['net_platform_revenue']) }}</th>
                             </tr>
 
                             <tr class="table-active">
@@ -131,27 +131,27 @@
                             </tr>
                             <tr>
                                 <td>{{ __('GMV Kotor Produk Mitra Seller') }}</td>
-                                <td class="text-end">{{ $fmtRp($pnl['seller_gross_sales']) }}</td>
+                                <td class="text-end text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['seller_gross_sales']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Hak Bersih Mitra Seller (Diteruskan ke Seller)') }}</td>
-                                <td class="text-end">{{ $fmtRp($pnl['seller_net_earnings']) }}</td>
+                                <td class="text-end text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['seller_net_earnings']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Volume Belanja via Reseller API (H2H)') }}</td>
-                                <td class="text-end fw-semibold text-primary">{{ $fmtRp($pnl['reseller_api_revenue']) }}</td>
+                                <td class="text-end fw-semibold text-primary text-nowrap m3-tabular-nums">{{ $fmtRp($pnl['reseller_api_revenue']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Total Top-Up Dompet Terkonfirmasi') }} ({{ $cf['topup_count'] }}x)</td>
-                                <td class="text-end">{{ $fmtRp($cf['topup_confirmed_total']) }}</td>
+                                <td class="text-end text-nowrap m3-tabular-nums">{{ $fmtRp($cf['topup_confirmed_total']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Injeksi Saldo Manual Admin / Potongan Manual') }}</td>
-                                <td class="text-end">+{{ $fmtRp($cf['wallet_manual_credits']) }} / -{{ $fmtRp($cf['wallet_manual_debits']) }}</td>
+                                <td class="text-end text-nowrap m3-tabular-nums">+{{ $fmtRp($cf['wallet_manual_credits']) }} / -{{ $fmtRp($cf['wallet_manual_debits']) }}</td>
                             </tr>
                             <tr>
                                 <td>{{ __('Total Payout Seller Dicairkan') }} ({{ $cf['payout_approved_count'] }}x)</td>
-                                <td class="text-end text-danger">{{ $fmtRp($cf['payout_approved_total']) }}</td>
+                                <td class="text-end text-danger text-nowrap m3-tabular-nums">{{ $fmtRp($cf['payout_approved_total']) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -162,7 +162,7 @@
 
     <div class="col-12 col-xl-6">
         <div class="card border-0 h-100" style="border-radius: 22px; background: var(--surface-container-low); border: 1px solid var(--outline-variant) !important;">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold mb-0"><i class="fas fa-chart-column text-primary me-2"></i>{{ __('Tren Harian GMV vs Pendapatan Platform') }}</h5>
                     <span class="badge rounded-pill bg-secondary-subtle text-body">{{ count($daily) }} {{ __('hari') }}</span>

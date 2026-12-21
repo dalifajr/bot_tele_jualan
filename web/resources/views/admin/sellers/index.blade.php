@@ -338,45 +338,51 @@
                             </div>
                         </div>
 
-                        <div class="d-flex flex-wrap gap-1.5">
-                            <a href="{{ route('sellers.show', $seller->id) }}" target="_blank" class="btn btn-sm btn-tonal m3-compact-action-btn flex-grow-1 px-2.5">
-                                <i class="fas fa-store"></i><span>{{ __('Profil Toko') }}</span>
-                            </a>
+                        <div class="m3-mobile-action-grid">
+                            <div class="m3-mobile-action-row is-split">
+                                <a href="{{ route('sellers.show', $seller->id) }}" target="_blank" class="btn btn-sm btn-tonal m3-compact-action-btn px-2.5">
+                                    <i class="fas fa-store"></i><span>{{ __('Profil Toko') }}</span>
+                                </a>
+                                @if($seller->id !== Auth::id())
+                                <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $seller->id }}">
+                                    <i class="fas fa-user-shield"></i><span>{{ __('Akses') }}</span>
+                                </button>
+                                @endif
+                            </div>
                             @if($seller->id !== Auth::id())
-                            <button type="button" class="btn btn-sm btn-outline-primary m3-compact-action-btn flex-grow-1 px-2.5" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $seller->id }}">
-                                <i class="fas fa-user-shield"></i><span>{{ __('Akses') }}</span>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" data-bs-toggle="modal" data-bs-target="#exportSellerPdfModal{{ $seller->id }}">
-                                <i class="fas fa-file-pdf"></i><span>PDF</span>
-                            </button>
-                            <form action="{{ route('admin.users.impersonate', $seller->id) }}" method="POST" class="m-0 flex-grow-1">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-outline-info m3-compact-action-btn w-100 px-2.5">
-                                    <i class="fas fa-user-secret"></i><span>{{ __('Masuk sebagai') }}</span>
-                                </button>
-                            </form>
-                            @if($seller->is_suspended)
-                                <form action="{{ route('admin.users.unsuspend', $seller->id) }}" method="POST" class="m-0">
+                            <div class="m3-mobile-action-row">
+                                <form action="{{ route('admin.users.impersonate', $seller->id) }}" method="POST" class="m-0 flex-grow-1">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-success m3-compact-action-btn px-2.5">
-                                        <i class="fas fa-unlock"></i><span>{{ __('Aktifkan') }}</span>
+                                    <button type="submit" class="btn btn-sm btn-outline-info m3-compact-action-btn w-100 px-2">
+                                        <i class="fas fa-user-secret"></i><span class="text-truncate">{{ __('Masuk') }}</span>
                                     </button>
                                 </form>
-                            @else
-                                <form action="{{ route('admin.users.suspend', $seller->id) }}" method="POST" class="m-0">
+                                <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#exportSellerPdfModal{{ $seller->id }}">
+                                    <i class="fas fa-file-pdf"></i><span>PDF</span>
+                                </button>
+                                @if($seller->is_suspended)
+                                    <form action="{{ route('admin.users.unsuspend', $seller->id) }}" method="POST" class="m-0 flex-shrink-0">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-success m3-compact-action-btn px-2.5">
+                                            <i class="fas fa-unlock"></i><span>{{ __('Aktifkan') }}</span>
+                                        </button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('admin.users.suspend', $seller->id) }}" method="POST" class="m-0 flex-shrink-0">
+                                        @csrf
+                                        <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" onclick="confirmSuspend(event)">
+                                            <i class="fas fa-ban"></i><span>{{ __('Suspend') }}</span>
+                                        </button>
+                                    </form>
+                                @endif
+                                <form action="{{ route('admin.users.destroy', $seller->id) }}" method="POST" class="m-0 flex-shrink-0">
                                     @csrf
-                                    <button type="button" class="btn btn-sm btn-outline-warning m3-compact-action-btn px-2.5" onclick="confirmSuspend(event)">
-                                        <i class="fas fa-ban"></i><span>{{ __('Suspend') }}</span>
+                                    @method('DELETE')
+                                    <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn m3-action-icon-btn" title="{{ __('Hapus Pengguna') }}" aria-label="{{ __('Hapus Pengguna') }}" onclick="confirmAction(event, '{{ __('Yakin ingin menghapus permanen seller ini? Data login & akses bot akan terhapus.') }}')">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
-                            @endif
-                            <form action="{{ route('admin.users.destroy', $seller->id) }}" method="POST" class="m-0">
-                                @csrf
-                                @method('DELETE')
-                                <button type="button" class="btn btn-sm btn-outline-danger m3-compact-action-btn px-2.5" title="{{ __('Hapus Pengguna') }}" onclick="confirmAction(event, '{{ __('Yakin ingin menghapus permanen seller ini? Data login & akses bot akan terhapus.') }}')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
+                            </div>
                             @endif
                         </div>
                     </div>
