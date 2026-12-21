@@ -480,6 +480,28 @@ class VpnXrayApiDriver implements VpnProviderInterface
         ]);
     }
 
+    public function getTrafficActivity(int $windowMinutes = 15, ?string $username = null, int $limit = 150, bool $includeNoise = false): array
+    {
+        $query = [
+            'window_minutes' => max(1, min(120, $windowMinutes)),
+            'limit' => max(10, min(300, $limit)),
+            'include_noise' => $includeNoise ? '1' : '0',
+        ];
+        if ($username !== null && trim($username) !== '') {
+            $query['username'] = trim($username);
+        }
+
+        $res = $this->request('GET', '/activity', [], $query, null, null, 8);
+        if (empty($res['success']) && (int) ($res['status'] ?? 0) === 404) {
+            $res['unsupported_version'] = true;
+            $res['message'] = __('PanelXray pada server :name belum mendukung endpoint Live Traffic Activity (HTTP 404). Jalankan update PanelXray di VPS.', [
+                'name' => $this->server->name,
+            ]);
+        }
+
+        return $res;
+    }
+
     public function getPureApiStatus(): array
     {
         return $this->request('GET', '/pure-api');

@@ -276,4 +276,14 @@ class LegacySshVpnDriver implements VpnProviderInterface
             'message' => __('Pantau log device memerlukan driver REST API vpnxray-main.'),
         ];
     }
+
+    public function getTrafficActivity(int $windowMinutes = 15, ?string $username = null, int $limit = 150, bool $includeNoise = false): array
+    {
+        return [
+            'success' => false,
+            'unsupported_version' => true,
+            'data' => [],
+            'message' => __('Pemantauan aktivitas situs & aplikasi live memerlukan driver REST API PanelXray.'),
+        ];
+    }
 }

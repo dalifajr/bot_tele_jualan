@@ -68,4 +68,9 @@ interface VpnProviderInterface
      * @return array{success: bool, data?: array, message: string}
      */
     public function getAccountDevices(string $protocol, string $username, int $windowMinutes = 60): array;
+
+    /**
+     * @return array{success: bool, status?: int, unsupported_version?: bool, data?: array, message: string}
+     */
+    public function getTrafficActivity(int $windowMinutes = 15, ?string $username = null, int $limit = 150, bool $includeNoise = false): array;
 }

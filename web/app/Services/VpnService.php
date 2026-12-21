@@ -1229,6 +1229,19 @@ class VpnService
     }
 
     /**
+     * Fetch live destination activity (opened websites & apps from Xray access.log) from a PanelXray VPS.
+     */
+    public function getTrafficActivity(
+        VpnServer $server,
+        int $windowMinutes = 15,
+        ?string $username = null,
+        int $limit = 150,
+        bool $includeNoise = false
+    ): array {
+        return $this->driverFor($server)->getTrafficActivity($windowMinutes, $username, $limit, $includeNoise);
+    }
+
+    /**
      * Sync live traffic (Upload/Download) for all accounts on a server using anti-reset high-water-mark accumulation.
      * Persists both lifetime totals on `vpn_accounts` and daily buckets on `vpn_traffic_logs`.
      */

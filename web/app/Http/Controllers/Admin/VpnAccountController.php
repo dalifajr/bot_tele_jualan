@@ -16,6 +16,7 @@ use App\Notifications\OrderCreatedNotification;
 use App\Services\TelegramService;
 use App\Services\VpnService;
 use App\Support\RespondsWithBackgroundTask;
+use App\Support\VpnTrafficClassifier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,11 @@ class VpnAccountController extends Controller
     public function index(Request $request, ?VpnService $vpnService = null)
     {
         $vpnService = $vpnService ?? app(VpnService::class);
-        $activeTab = $request->query('tab') === 'servers' ? 'servers' : 'accounts';
+        $requestedTab = strtolower((string) $request->query('tab', 'accounts'));
+        $activeTab = in_array($requestedTab, ['accounts', 'servers', 'activity'], true) ? $requestedTab : 'accounts';
+        $activityCategories = VpnTrafficClassifier::categoryOptions();
+        $activityInitialUser = trim((string) $request->query('activity_user', ''));
+        $activityInitialServer = $request->filled('activity_server') ? (int) $request->query('activity_server') : null;
 
         // Instant Blade Shell: do NOT block initial HTML render on external VPS REST/SSH sync.
         // Fresh traffic & remote statuses are hydrated asynchronously right after page paint via POST /admin/vpn-accounts/live-sync.
@@ -155,6 +160,9 @@ class VpnAccountController extends Controller
 
         return view('admin.vpn.index', compact(
             'activeTab',
+            'activityCategories',
+            'activityInitialUser',
+            'activityInitialServer',
             'accounts',
             'servers',
             'customers',
@@ -167,6 +175,440 @@ class VpnAccountController extends Controller
             'needsLiveSync',
             'lastSyncedAt'
         ));
+    }
+
+    /**
+     * Live Xray Traffic Activity Monitor (opened websites & apps per VPN user across active PanelXray servers).
+     * Strictly admin-only, cached 5s per server query unless force=1, never blocks initial page render.
+     */
+    public function activity(Request $request, VpnService $vpnService)
+    {
+        $validated = $request->validate([
+            'server_id' => ['nullable', 'integer', 'min:1'],
+            'window_minutes' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'username' => ['nullable', 'string', 'max:32'],
+            'category' => ['nullable', 'string', 'max:32'],
+            'app' => ['nullable', 'string', 'max:64'],
+            'search' => ['nullable', 'string', 'max:80'],
+            'include_noise' => ['nullable'],
+            'force' => ['nullable'],
+        ]);
+
+        $windowMinutes = (int) ($validated['window_minutes'] ?? 15);
+        $serverId = isset($validated['server_id']) ? (int) $validated['server_id'] : null;
+        $rawUsername = trim((string) ($validated['username'] ?? ''));
+        $usernameFilter = ($rawUsername !== '' && preg_match('/^[a-zA-Z0-9_-]{3,24}$/', $rawUsername))
+            ? $rawUsername
+            : null;
+        $categoryFilter = strtolower(trim((string) ($validated['category'] ?? 'all')));
+        if ($categoryFilter === '' || !array_key_exists($categoryFilter, VpnTrafficClassifier::CATEGORIES)) {
+            $categoryFilter = 'all';
+        }
+        $appFilter = strtolower(trim((string) ($validated['app'] ?? '')));
+        $searchFilter = strtolower(trim((string) ($validated['search'] ?? '')));
+        $includeNoise = $request->boolean('include_noise', false);
+        $force = $request->boolean('force', false);
+
+        $serverWarnings = [];
+        $serversQuery = VpnServer::query()->orderByDesc('is_default')->orderBy('name');
+        if ($serverId) {
+            $serversQuery->where('id', $serverId);
+        } else {
+            $serversQuery->where('is_active', true);
+        }
+        $allCandidateServers = $serversQuery->get();
+
+        $apiServers = $allCandidateServers->filter(fn (VpnServer $s) => $s->isApiDriver())->values();
+        if ($serverId && $allCandidateServers->isNotEmpty() && $apiServers->isEmpty()) {
+            $nonApi = $allCandidateServers->first();
+            $serverWarnings[] = [
+                'type' => 'unsupported_driver',
+                'server_id' => $nonApi->id,
+                'server_name' => $nonApi->name,
+                'message' => __('Server :name menggunakan driver Legacy SSH. Pemantauan situs & aplikasi live hanya tersedia pada driver REST API PanelXray.', [
+                    'name' => $nonApi->name,
+                ]),
+            ];
+        }
+
+        $rawServerPayloads = [];
+        $allUsernamesLower = [];
+        $serversOk = 0;
+        $totalFilteredNoise = 0;
+
+        foreach ($apiServers as $server) {
+            $cacheKey = sprintf(
+                'admin_vpn_activity_v1:%d:%d:%s:%d',
+                $server->id,
+                $windowMinutes,
+                $usernameFilter ? strtolower($usernameFilter) : '_all_',
+                $includeNoise ? 1 : 0
+            );
+
+            $res = $force
+                ? $vpnService->getTrafficActivity($server, $windowMinutes, $usernameFilter, 180, $includeNoise)
+                : \Illuminate\Support\Facades\Cache::remember($cacheKey, 5, function () use ($vpnService, $server, $windowMinutes, $usernameFilter, $includeNoise) {
+                    return $vpnService->getTrafficActivity($server, $windowMinutes, $usernameFilter, 180, $includeNoise);
+                });
+
+            if (empty($res['success'])) {
+                $serverWarnings[] = [
+                    'type' => !empty($res['unsupported_version']) ? 'unsupported_version' : 'unreachable',
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'message' => (string) ($res['message'] ?? __('Gagal mengambil aktivitas traffic dari server :name.', ['name' => $server->name])),
+                ];
+                continue;
+            }
+
+            $serversOk++;
+            $data = is_array($res['data'] ?? null) ? $res['data'] : [];
+            $totalFilteredNoise += (int) ($data['summary']['filtered_noise_count'] ?? 0);
+
+            if (array_key_exists('sniffing_enabled', $data) && !$data['sniffing_enabled']) {
+                $serverWarnings[] = [
+                    'type' => 'sniffing_disabled',
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'message' => __('Xray domain sniffing belum aktif di :name. Jalankan update PanelXray di VPS agar koneksi IP mentah juga terbaca nama situsnya.', [
+                        'name' => $server->name,
+                    ]),
+                ];
+            } elseif (array_key_exists('log_exists', $data) && !$data['log_exists']) {
+                $serverWarnings[] = [
+                    'type' => 'log_missing',
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'message' => __('File /var/log/xray/access.log belum ditemukan di server :name.', ['name' => $server->name]),
+                ];
+            }
+
+            foreach ((array) ($data['users'] ?? []) as $uRow) {
+                $un = strtolower(trim((string) ($uRow['username'] ?? '')));
+                if ($un !== '') {
+                    $allUsernamesLower[$un] = true;
+                }
+            }
+            foreach ((array) ($data['recent'] ?? []) as $rRow) {
+                $un = strtolower(trim((string) ($rRow['username'] ?? '')));
+                if ($un !== '') {
+                    $allUsernamesLower[$un] = true;
+                }
+            }
+
+            $rawServerPayloads[] = [
+                'server' => $server,
+                'data' => $data,
+            ];
+        }
+
+        // Enrich usernames with local vpn_accounts + website owner info in 1 query
+        $accountLookupByServer = [];
+        $accountLookupGlobal = [];
+        if (!empty($allUsernamesLower)) {
+            $localAccounts = VpnAccount::with('user:id,full_name,username,email')
+                ->whereIn(DB::raw('LOWER(username)'), array_keys($allUsernamesLower))
+                ->get(['id', 'user_id', 'vpn_server_id', 'protocol', 'username', 'status']);
+
+            foreach ($localAccounts as $acc) {
+                $uLower = strtolower((string) $acc->username);
+                $meta = [
+                    'account_id' => $acc->id,
+                    'protocol' => strtolower((string) $acc->protocol),
+                    'status' => strtolower((string) $acc->status),
+                    'owner_id' => $acc->user_id,
+                    'owner_name' => $acc->user?->full_name ?: ($acc->user?->username ?: null),
+                    'owner_username' => $acc->user?->username,
+                ];
+                $accountLookupByServer[$acc->vpn_server_id . ':' . $uLower] = $meta;
+                if (!isset($accountLookupGlobal[$uLower])) {
+                    $accountLookupGlobal[$uLower] = $meta;
+                }
+            }
+        }
+
+        $resolveAccountMeta = static function (int $srvId, string $username) use ($accountLookupByServer, $accountLookupGlobal): array {
+            $uLower = strtolower($username);
+            return $accountLookupByServer[$srvId . ':' . $uLower]
+                ?? $accountLookupGlobal[$uLower]
+                ?? [
+                    'account_id' => null,
+                    'protocol' => 'xray',
+                    'status' => 'external',
+                    'owner_id' => null,
+                    'owner_name' => null,
+                    'owner_username' => null,
+                ];
+        };
+
+        // Aggregate Top Apps (computed before appFilter so Admin can click between app filter chips)
+        $topAppsAgg = [];
+        $usersOut = [];
+        $recentOut = [];
+
+        foreach ($rawServerPayloads as $bundle) {
+            /** @var VpnServer $server */
+            $server = $bundle['server'];
+            $data = $bundle['data'];
+
+            foreach ((array) ($data['users'] ?? []) as $uRow) {
+                $uname = trim((string) ($uRow['username'] ?? ''));
+                if ($uname === '') {
+                    continue;
+                }
+                if ($rawUsername !== '' && stripos($uname, $rawUsername) === false) {
+                    continue;
+                }
+
+                $meta = $resolveAccountMeta($server->id, $uname);
+                $userMatchesIdentitySearch = $searchFilter !== '' && (
+                    str_contains(strtolower($uname), $searchFilter)
+                    || ($meta['owner_name'] && str_contains(strtolower($meta['owner_name']), $searchFilter))
+                    || ($meta['owner_username'] && str_contains(strtolower($meta['owner_username']), $searchFilter))
+                    || str_contains(strtolower($server->name), $searchFilter)
+                );
+
+                $userAppsPreAppFilter = [];
+                $filteredDests = [];
+                $filteredAppsMap = [];
+                $userFilteredHits = 0;
+                $userFilteredBlocked = 0;
+
+                foreach ((array) ($uRow['destinations'] ?? []) as $dRow) {
+                    $host = (string) ($dRow['host'] ?? '');
+                    if ($host === '') {
+                        continue;
+                    }
+                    $port = (int) ($dRow['port'] ?? 0);
+                    $route = (string) ($dRow['route'] ?? 'direct');
+                    $isNoise = !empty($dRow['is_noise']);
+                    $hits = max(1, (int) ($dRow['hits'] ?? 1));
+                    $cls = VpnTrafficClassifier::classify($host, $port, $route, $isNoise);
+
+                    // Category filter
+                    if ($categoryFilter !== 'all' && $cls['category_key'] !== $categoryFilter) {
+                        continue;
+                    }
+
+                    // Search filter (unless user identity itself matched)
+                    if ($searchFilter !== '' && !$userMatchesIdentitySearch) {
+                        $destMatchesSearch = str_contains(strtolower($host), $searchFilter)
+                            || str_contains(strtolower($cls['app_name']), $searchFilter)
+                            || str_contains(strtolower($cls['category_label']), $searchFilter);
+                        if (!$destMatchesSearch) {
+                            continue;
+                        }
+                    }
+
+                    // Record into topAppsAgg BEFORE applying appFilter
+                    $aKey = $cls['app_key'];
+                    if (!isset($topAppsAgg[$aKey])) {
+                        $topAppsAgg[$aKey] = [
+                            'app_key' => $aKey,
+                            'app_name' => $cls['app_name'],
+                            'category_key' => $cls['category_key'],
+                            'category_label' => $cls['category_label'],
+                            'icon' => $cls['icon'],
+                            'tone' => $cls['tone'],
+                            'hits' => 0,
+                            'users_set' => [],
+                        ];
+                    }
+                    $topAppsAgg[$aKey]['hits'] += $hits;
+                    $topAppsAgg[$aKey]['users_set'][$server->id . ':' . strtolower($uname)] = true;
+                    $userAppsPreAppFilter[$aKey] = true;
+
+                    // App chip filter
+                    if ($appFilter !== '' && strtolower($aKey) !== $appFilter) {
+                        continue;
+                    }
+
+                    $userFilteredHits += $hits;
+                    if ($cls['is_blocked']) {
+                        $userFilteredBlocked += $hits;
+                    }
+
+                    if (!isset($filteredAppsMap[$aKey])) {
+                        $filteredAppsMap[$aKey] = [
+                            'app_key' => $aKey,
+                            'app_name' => $cls['app_name'],
+                            'category_key' => $cls['category_key'],
+                            'icon' => $cls['icon'],
+                            'tone' => $cls['tone'],
+                            'hits' => 0,
+                            'last_seen_ts' => (int) ($dRow['last_seen_ts'] ?? 0),
+                        ];
+                    }
+                    $filteredAppsMap[$aKey]['hits'] += $hits;
+                    $filteredAppsMap[$aKey]['last_seen_ts'] = max($filteredAppsMap[$aKey]['last_seen_ts'], (int) ($dRow['last_seen_ts'] ?? 0));
+
+                    $filteredDests[] = [
+                        'host' => $host,
+                        'port' => $port,
+                        'network' => (string) ($dRow['network'] ?? 'tcp'),
+                        'route' => $route,
+                        'hits' => $hits,
+                        'last_seen' => (string) ($dRow['last_seen'] ?? ''),
+                        'last_seen_ts' => (int) ($dRow['last_seen_ts'] ?? 0),
+                        'app_key' => $cls['app_key'],
+                        'app_name' => $cls['app_name'],
+                        'category_key' => $cls['category_key'],
+                        'category_label' => $cls['category_label'],
+                        'icon' => $cls['icon'],
+                        'tone' => $cls['tone'],
+                        'is_ip' => $cls['is_ip'],
+                        'is_blocked' => $cls['is_blocked'],
+                    ];
+                }
+
+                if (empty($filteredDests)) {
+                    continue;
+                }
+
+                $appsList = array_values($filteredAppsMap);
+                usort($appsList, static fn ($a, $b) => ($b['hits'] <=> $a['hits']) ?: ($b['last_seen_ts'] <=> $a['last_seen_ts']));
+
+                $lastSeenTs = (int) ($uRow['last_seen_ts'] ?? 0);
+                $usersOut[] = [
+                    'username' => $uname,
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'account_id' => $meta['account_id'],
+                    'protocol' => $meta['protocol'],
+                    'account_status' => $meta['status'],
+                    'owner_id' => $meta['owner_id'],
+                    'owner_name' => $meta['owner_name'],
+                    'owner_username' => $meta['owner_username'],
+                    'client_ips' => array_values((array) ($uRow['client_ips'] ?? [])),
+                    'total_hits' => $userFilteredHits,
+                    'blocked_hits' => $userFilteredBlocked,
+                    'unique_destinations' => count($filteredDests),
+                    'last_seen' => (string) ($uRow['last_seen'] ?? ''),
+                    'last_seen_ts' => $lastSeenTs,
+                    'is_live' => $lastSeenTs > 0 && (time() - $lastSeenTs) <= 180,
+                    'apps' => array_slice($appsList, 0, 8),
+                    'extra_apps_count' => max(0, count($appsList) - 8),
+                    'destinations' => array_slice($filteredDests, 0, 20),
+                ];
+            }
+
+            foreach ((array) ($data['recent'] ?? []) as $rRow) {
+                $uname = trim((string) ($rRow['username'] ?? ''));
+                $host = (string) ($rRow['host'] ?? '');
+                if ($uname === '' || $host === '') {
+                    continue;
+                }
+                if ($rawUsername !== '' && stripos($uname, $rawUsername) === false) {
+                    continue;
+                }
+
+                $port = (int) ($rRow['port'] ?? 0);
+                $route = (string) ($rRow['route'] ?? 'direct');
+                $isNoise = !empty($rRow['is_noise']);
+                $cls = VpnTrafficClassifier::classify($host, $port, $route, $isNoise);
+
+                if ($categoryFilter !== 'all' && $cls['category_key'] !== $categoryFilter) {
+                    continue;
+                }
+                if ($appFilter !== '' && strtolower($cls['app_key']) !== $appFilter) {
+                    continue;
+                }
+
+                $meta = $resolveAccountMeta($server->id, $uname);
+                if ($searchFilter !== '') {
+                    $matches = str_contains(strtolower($uname), $searchFilter)
+                        || str_contains(strtolower($host), $searchFilter)
+                        || str_contains(strtolower($cls['app_name']), $searchFilter)
+                        || str_contains(strtolower($cls['category_label']), $searchFilter)
+                        || str_contains(strtolower($server->name), $searchFilter)
+                        || ($meta['owner_name'] && str_contains(strtolower($meta['owner_name']), $searchFilter));
+                    if (!$matches) {
+                        continue;
+                    }
+                }
+
+                $recentOut[] = [
+                    'time' => (string) ($rRow['time'] ?? ''),
+                    'timestamp' => (int) ($rRow['timestamp'] ?? 0),
+                    'username' => $uname,
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
+                    'account_id' => $meta['account_id'],
+                    'protocol' => $meta['protocol'],
+                    'owner_name' => $meta['owner_name'],
+                    'client_ip' => (string) ($rRow['client_ip'] ?? ''),
+                    'host' => $host,
+                    'port' => $port,
+                    'network' => strtoupper((string) ($rRow['network'] ?? 'TCP')),
+                    'route' => $route,
+                    'hits' => max(1, (int) ($rRow['hits'] ?? 1)),
+                    'app_key' => $cls['app_key'],
+                    'app_name' => $cls['app_name'],
+                    'category_key' => $cls['category_key'],
+                    'category_label' => $cls['category_label'],
+                    'icon' => $cls['icon'],
+                    'tone' => $cls['tone'],
+                    'is_ip' => $cls['is_ip'],
+                    'is_blocked' => $cls['is_blocked'],
+                ];
+            }
+        }
+
+        usort($usersOut, static fn ($a, $b) => ($b['last_seen_ts'] <=> $a['last_seen_ts']) ?: ($b['total_hits'] <=> $a['total_hits']));
+        usort($recentOut, static fn ($a, $b) => ($b['timestamp'] <=> $a['timestamp']));
+        $recentOut = array_slice($recentOut, 0, 150);
+
+        $topAppsOut = array_map(static function (array $item): array {
+            return [
+                'app_key' => $item['app_key'],
+                'app_name' => $item['app_name'],
+                'category_key' => $item['category_key'],
+                'category_label' => $item['category_label'],
+                'icon' => $item['icon'],
+                'tone' => $item['tone'],
+                'users_count' => count($item['users_set']),
+                'hits' => $item['hits'],
+            ];
+        }, array_values($topAppsAgg));
+        usort($topAppsOut, static fn ($a, $b) => ($b['users_count'] <=> $a['users_count']) ?: ($b['hits'] <=> $a['hits']));
+        $topAppsOut = array_slice($topAppsOut, 0, 12);
+
+        $totalConnections = array_sum(array_column($usersOut, 'total_hits'));
+        $blockedConnections = array_sum(array_column($usersOut, 'blocked_hits'));
+        $uniqueHosts = [];
+        foreach ($usersOut as $u) {
+            foreach ($u['destinations'] as $d) {
+                $uniqueHosts[$d['host']] = true;
+            }
+        }
+        $topApp = $topAppsOut[0] ?? null;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'generated_at' => now()->format('H:i:s'),
+                'window_minutes' => $windowMinutes,
+                'include_noise' => $includeNoise,
+                'summary' => [
+                    'active_users_count' => count($usersOut),
+                    'live_users_count' => count(array_filter($usersOut, static fn ($u) => !empty($u['is_live']))),
+                    'total_connections' => $totalConnections,
+                    'blocked_connections' => $blockedConnections,
+                    'unique_destinations' => count($uniqueHosts),
+                    'filtered_noise_count' => $totalFilteredNoise,
+                    'servers_queried' => $apiServers->count(),
+                    'servers_ok' => $serversOk,
+                    'top_app_name' => $topApp['app_name'] ?? '-',
+                    'top_app_icon' => $topApp['icon'] ?? 'fas fa-globe',
+                    'top_app_users' => $topApp['users_count'] ?? 0,
+                ],
+                'top_apps' => $topAppsOut,
+                'users' => $usersOut,
+                'recent' => $recentOut,
+                'server_warnings' => $serverWarnings,
+                'categories' => VpnTrafficClassifier::categoryOptions(),
+            ],
+        ]);
     }
 
     /**

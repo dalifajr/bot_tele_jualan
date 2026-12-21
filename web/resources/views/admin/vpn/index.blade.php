@@ -72,12 +72,203 @@
         display: block;
         margin-top: 2px;
     }
+
+    /* === Tab 3: Live Traffic Activity Monitor (Flat Material You / M3) === */
+    @media (max-width: 767.98px) {
+        #adminVpnMainTabs {
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            justify-content: flex-start !important;
+        }
+        #adminVpnMainTabs::-webkit-scrollbar { display: none; }
+        #adminVpnMainTabs .nav-item { flex: 0 0 auto; }
+        #adminVpnMainTabs .nav-link {
+            white-space: nowrap;
+            min-height: 44px;
+            padding-inline: 14px;
+            font-size: 0.84rem;
+        }
+    }
+    .m3-live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+        background: var(--bs-success);
+        box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.55);
+        animation: m3LivePulse 2s infinite;
+    }
+    .m3-live-dot.is-idle {
+        background: var(--bs-secondary);
+        animation: none;
+        opacity: 0.55;
+    }
+    @keyframes m3LivePulse {
+        0% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.5); }
+        70% { box-shadow: 0 0 0 6px rgba(25, 135, 84, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+    }
+    .m3-activity-cat-strip {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .m3-activity-cat-strip::-webkit-scrollbar { display: none; }
+    @media (min-width: 992px) {
+        .m3-activity-cat-strip { flex-wrap: wrap; overflow-x: visible; }
+    }
+    .m3-activity-cat-chip {
+        appearance: none;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        background: var(--surface-container-low, var(--bs-body-bg));
+        color: var(--on-surface-variant, var(--bs-secondary-color));
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .m3-activity-cat-chip:hover {
+        background: var(--surface-container, var(--bs-tertiary-bg));
+        color: var(--on-surface, var(--bs-body-color));
+    }
+    .m3-activity-cat-chip.is-active {
+        background: var(--bs-primary-bg-subtle);
+        color: var(--bs-primary-text-emphasis);
+        border-color: var(--bs-primary-border-subtle);
+    }
+    .m3-activity-app-grid {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .m3-activity-app-grid::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) {
+        .m3-activity-app-grid { flex-wrap: wrap; overflow-x: visible; }
+    }
+    .m3-activity-app-chip {
+        appearance: none;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 14px;
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        background: var(--surface-container-low, var(--bs-body-bg));
+        color: var(--on-surface, var(--bs-body-color));
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .m3-activity-app-chip:hover {
+        background: var(--surface-container, var(--bs-tertiary-bg));
+    }
+    .m3-activity-app-chip:active { transform: scale(0.98); }
+    .m3-activity-app-chip.is-active {
+        background: var(--bs-primary);
+        color: #fff;
+        border-color: var(--bs-primary);
+    }
+    .m3-activity-app-chip.is-active .m3-app-chip-meta {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+    }
+    .m3-app-chip-meta {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--surface-container-high, var(--bs-tertiary-bg));
+        color: var(--on-surface-variant, var(--bs-secondary-color));
+    }
+    .m3-activity-segmented {
+        display: inline-flex;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--surface-container, var(--bs-tertiary-bg));
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        gap: 4px;
+    }
+    .m3-activity-seg-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--on-surface-variant, var(--bs-secondary-color));
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .m3-activity-seg-btn.is-active {
+        background: var(--surface-container-lowest, var(--bs-body-bg));
+        color: var(--bs-primary);
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+    }
+    .m3-tone-purple {
+        background: rgba(111, 66, 193, 0.13) !important;
+        color: #6f42c1 !important;
+    }
+    [data-bs-theme="dark"] .m3-tone-purple {
+        background: rgba(169, 132, 245, 0.2) !important;
+        color: #d2b6ff !important;
+    }
+    .m3-tone-dark {
+        background: rgba(33, 37, 41, 0.1) !important;
+        color: var(--on-surface, var(--bs-body-color)) !important;
+    }
+    [data-bs-theme="dark"] .m3-tone-dark {
+        background: rgba(255, 255, 255, 0.14) !important;
+        color: #f1f5f9 !important;
+    }
+    .m3-activity-host {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+    .m3-activity-user-card,
+    .m3-activity-stream-card {
+        border: 1px solid var(--outline-variant, var(--bs-border-color));
+        border-radius: 16px;
+        background: var(--surface-container-lowest, var(--bs-body-bg));
+        padding: 12px 14px;
+    }
 </style>
 @endpush
 
 @section('content')
 @php
-    $isServerTab = ($activeTab ?? 'accounts') === 'servers';
+    $currentVpnTab = in_array(($activeTab ?? 'accounts'), ['accounts', 'servers', 'activity'], true) ? $activeTab : 'accounts';
+    $isAccountsTab = $currentVpnTab === 'accounts';
+    $isServerTab = $currentVpnTab === 'servers';
+    $isActivityTab = $currentVpnTab === 'activity';
+    $apiServersList = $servers->where('driver', \App\Models\VpnServer::DRIVER_VPNXRAY_API)->values();
 @endphp
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -102,7 +293,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         {{-- Contextual actions for Accounts Tab --}}
-        <div id="vpnHeaderActionsAccounts" class="d-flex flex-wrap gap-2 {{ $isServerTab ? 'd-none' : '' }}">
+        <div id="vpnHeaderActionsAccounts" class="d-flex flex-wrap gap-2 {{ $isAccountsTab ? '' : 'd-none' }}">
             @if($servers->where('driver', 'vpnxray_api')->isNotEmpty())
             <form action="{{ route('admin.vpn-accounts.sync-traffic') }}" method="POST" class="d-inline m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_sync_traffic" data-bg-title="{{ __('Sinkronisasi Traffic VPN') }}">
                 @csrf
@@ -128,15 +319,26 @@
                 <span>{{ __('Tambah Server') }}</span>
             </button>
         </div>
+        {{-- Contextual actions for Live Traffic Activity Tab --}}
+        <div id="vpnHeaderActionsActivity" class="d-flex flex-wrap gap-2 {{ $isActivityTab ? '' : 'd-none' }}">
+            <button type="button" id="btnActivityAutoRefresh" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold btn-sm d-inline-flex align-items-center gap-2" aria-pressed="false" title="{{ __('Otomatis perbarui data setiap 10 detik saat tab ini aktif') }}">
+                <span class="m3-live-dot is-idle" id="activityAutoDot" aria-hidden="true"></span>
+                <span id="activityAutoLabel">{{ __('Live 10d: Off') }}</span>
+            </button>
+            <button type="button" id="btnActivityRefreshNow" class="btn btn-primary rounded-pill px-3 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5">
+                <i class="fas fa-rotate" id="activityRefreshIcon"></i>
+                <span>{{ __('Refresh Live') }}</span>
+            </button>
+        </div>
     </div>
 </div>
 
-{{-- Unified 2-Tab Navigation Pill Bar (Flat Material You) --}}
+{{-- Unified 3-Tab Navigation Pill Bar (Flat Material You) --}}
 <div class="card mb-3">
     <div class="card-body p-2">
         <ul class="nav nav-pills nav-fill gap-2" id="adminVpnMainTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 {{ !$isServerTab ? 'active' : '' }}"
+                <button class="nav-link rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 {{ $isAccountsTab ? 'active' : '' }}"
                         id="tab-vpn-accounts-btn"
                         data-bs-toggle="pill"
                         data-bs-target="#pane-vpn-accounts"
@@ -144,10 +346,10 @@
                         type="button"
                         role="tab"
                         aria-controls="pane-vpn-accounts"
-                        aria-selected="{{ !$isServerTab ? 'true' : 'false' }}">
+                        aria-selected="{{ $isAccountsTab ? 'true' : 'false' }}">
                     <i class="fas fa-users-gear"></i>
                     <span>{{ __('Akun VPN') }}</span>
-                    <span class="badge rounded-pill {{ !$isServerTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $stats['total'] }}</span>
+                    <span class="badge rounded-pill {{ $isAccountsTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $stats['total'] }}</span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -165,6 +367,22 @@
                     <span class="badge rounded-pill {{ $isServerTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $serverStats['total'] }}</span>
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 {{ $isActivityTab ? 'active' : '' }}"
+                        id="tab-vpn-activity-btn"
+                        data-bs-toggle="pill"
+                        data-bs-target="#pane-vpn-activity"
+                        data-vpn-tab="activity"
+                        type="button"
+                        role="tab"
+                        aria-controls="pane-vpn-activity"
+                        aria-selected="{{ $isActivityTab ? 'true' : 'false' }}">
+                    <i class="fas fa-tower-broadcast"></i>
+                    <span class="d-none d-sm-inline">{{ __('Aktivitas Traffic') }}</span>
+                    <span class="d-inline d-sm-none">{{ __('Aktivitas') }}</span>
+                    <span class="badge rounded-pill {{ $isActivityTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}" id="tabVpnActivityBadge">{{ __('Live') }}</span>
+                </button>
+            </li>
         </ul>
     </div>
 </div>
@@ -173,7 +391,7 @@
     {{-- ===================================================================== --}}
     {{-- TAB 1: AKUN VPN                                                       --}}
     {{-- ===================================================================== --}}
-    <div class="tab-pane fade {{ !$isServerTab ? 'show active' : '' }}" id="pane-vpn-accounts" role="tabpanel" aria-labelledby="tab-vpn-accounts-btn">
+    <div class="tab-pane fade {{ $isAccountsTab ? 'show active' : '' }}" id="pane-vpn-accounts" role="tabpanel" aria-labelledby="tab-vpn-accounts-btn">
         {{-- KPI Summary --}}
         @php
             $trafficRangeLabel = match($trafficRange ?? 'all') {
@@ -480,6 +698,17 @@
                                                         <span>{{ __('Pantau Log Device') }}</span>
                                                     </button>
                                                 </li>
+                                                @if(strtolower((string) $acc->protocol) !== 'ssh')
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item py-2 d-flex align-items-center gap-2 btn-open-vpn-activity"
+                                                            data-username="{{ $acc->username }}"
+                                                            data-server-id="{{ $acc->vpn_server_id }}">
+                                                        <i class="fas fa-globe text-info fa-fw"></i>
+                                                        <span>{{ __('Pantau Situs / App') }}</span>
+                                                    </button>
+                                                </li>
+                                                @endif
                                                 @if($acc->user)
                                                 <li>
                                                     <form action="{{ route('admin.vpn-accounts.notify-expiring', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="admin_vpn_notify" data-bg-title="{{ __('Kirim Pengingat :user', ['user' => $acc->username]) }}" data-bg-reload="false">
@@ -662,6 +891,7 @@
                                         data-username="{{ $acc->username }}"
                                         data-protocol="{{ strtoupper($acc->protocol) }}"
                                         data-server="{{ $acc->vpnServer?->name ?: __('Legacy/Default') }}"
+                                        data-server-id="{{ $acc->vpn_server_id }}"
                                         data-status="{{ $acc->status }}"
                                         data-status-label="{{ $statusLabel }}"
                                         data-config-url="{{ route('admin.vpn-accounts.config', $acc->id) }}"
@@ -1137,6 +1367,239 @@
         @endif
         </div>
     </div>
+
+    {{-- ===================================================================== --}}
+    {{-- TAB 3: AKTIVITAS TRAFFIC LIVE (SITUS & APLIKASI USER XRAY)            --}}
+    {{-- ===================================================================== --}}
+    <div class="tab-pane fade {{ $isActivityTab ? 'show active' : '' }}" id="pane-vpn-activity" role="tabpanel" aria-labelledby="tab-vpn-activity-btn">
+        {{-- KPI Summary Strip (Desktop 4-Col Grid / Mobile M3 Swipeable Carousel) --}}
+        <div class="m3-kpi-carousel mb-3" data-m3-carousel="vpn-activity-kpi">
+            <div class="row g-2 g-md-3 m3-kpi-carousel-track">
+                <div class="col-6 col-xl-3 m3-kpi-carousel-slide">
+                    <div class="card h-100">
+                        <div class="card-body py-3 px-3">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-muted small fw-semibold">{{ __('User Xray Aktif') }}</span>
+                                <span class="m3-live-dot" id="actKpiLiveDot" aria-hidden="true"></span>
+                            </div>
+                            <div class="fs-4 fw-bold text-body m3-tabular-nums" id="actKpiUsers">-</div>
+                            <div class="small text-muted mt-1" id="actKpiUsersSub">{{ __('Memuat data live...') }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3 m3-kpi-carousel-slide">
+                    <div class="card h-100">
+                        <div class="card-body py-3 px-3">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-muted small fw-semibold">{{ __('Aplikasi Terpopuler') }}</span>
+                                <i class="fas fa-fire text-warning" id="actKpiTopAppIcon"></i>
+                            </div>
+                            <div class="fs-5 fw-bold text-body text-truncate" id="actKpiTopApp">-</div>
+                            <div class="small text-muted mt-1" id="actKpiTopAppSub">{{ __('Dalam rentang terpilih') }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3 m3-kpi-carousel-slide">
+                    <div class="card h-100">
+                        <div class="card-body py-3 px-3">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-muted small fw-semibold">{{ __('Total Koneksi') }}</span>
+                                <i class="fas fa-arrows-left-right text-primary"></i>
+                            </div>
+                            <div class="fs-4 fw-bold text-body m3-tabular-nums" id="actKpiConnections">-</div>
+                            <div class="small text-muted mt-1" id="actKpiConnectionsSub">{{ __('Domain & tujuan unik') }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3 m3-kpi-carousel-slide">
+                    <div class="card h-100">
+                        <div class="card-body py-3 px-3">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-muted small fw-semibold">{{ __('Koneksi Diblokir') }}</span>
+                                <i class="fas fa-shield-halved text-danger"></i>
+                            </div>
+                            <div class="fs-4 fw-bold text-danger m3-tabular-nums" id="actKpiBlocked">-</div>
+                            <div class="small text-muted mt-1" id="actKpiBlockedSub">{{ __('Iklan / Torrent / Private IP') }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="m3-kpi-carousel-dots d-md-none" aria-hidden="true"></div>
+        </div>
+
+        {{-- Server Warnings & Protocol Disclosure --}}
+        <div id="vpnActivityWarnings" class="d-flex flex-column gap-2 mb-3 d-none"></div>
+
+        <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 rounded-4 small">
+            <div class="d-flex align-items-center gap-2 text-body-secondary">
+                <i class="fas fa-circle-info text-primary flex-shrink-0"></i>
+                <span>{{ __('Menampilkan situs & aplikasi dari Xray Access Log (VLESS, VMess, Trojan, Shadowsocks). Koneksi SSH Tunnel terenkripsi langsung ke daemon SSH sehingga hanya IP login yang tercatat di Pantau Log Device.') }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 text-muted text-nowrap ms-auto">
+                <span id="actNoiseMeta" class="d-none"></span>
+                <span><i class="far fa-clock me-1"></i><span id="actLastUpdated">-</span></span>
+            </div>
+        </div>
+
+        {{-- Filter & Control Card --}}
+        <div class="card mb-3">
+            <div class="card-body p-3">
+                <div class="row g-2 align-items-center">
+                    <div class="col-6 col-lg-3">
+                        <select id="actFilterServer" class="form-select form-select-sm rounded-pill">
+                            <option value="">{{ __('Semua Server PanelXray') }} ({{ $apiServersList->count() }})</option>
+                            @foreach($apiServersList as $srv)
+                                <option value="{{ $srv->id }}" @selected(($activityInitialServer ?? null) === $srv->id)>{{ $srv->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <select id="actFilterWindow" class="form-select form-select-sm rounded-pill">
+                            <option value="5">{{ __('5 Menit Terakhir') }}</option>
+                            <option value="15" selected>{{ __('15 Menit Terakhir') }}</option>
+                            <option value="30">{{ __('30 Menit Terakhir') }}</option>
+                            <option value="60">{{ __('1 Jam Terakhir') }}</option>
+                            <option value="120">{{ __('2 Jam Terakhir') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-transparent border-end-0 rounded-start-pill"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="actFilterSearch" class="form-control border-start-0 rounded-end-pill" placeholder="{{ __('Cari username, pemilik, situs, atau aplikasi...') }}">
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-3 d-flex align-items-center justify-content-lg-end gap-2">
+                        <div class="form-check form-switch m-0 d-inline-flex align-items-center gap-2">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="actFilterHideNoise" checked>
+                            <label class="form-check-label small fw-semibold text-body-secondary" for="actFilterHideNoise">{{ __('Sembunyikan DNS/Sistem') }}</label>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Active Username Filter Pill (when jumping from Tab 1 or clicking a user) --}}
+                <div id="actActiveUserFilterBar" class="d-none mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted">{{ __('Filter akun spesifik:') }}</span>
+                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis px-3 py-2 d-inline-flex align-items-center gap-2">
+                        <i class="fas fa-user"></i>
+                        <span id="actActiveUserLabel"></span>
+                        <button type="button" id="btnClearActUserFilter" class="btn-close" style="font-size: 0.62rem;" aria-label="{{ __('Hapus filter user') }}"></button>
+                    </span>
+                </div>
+
+                {{-- Category Filter Chips (Horizontal scroll on Mobile, Wrap on Desktop) --}}
+                <div class="m3-activity-cat-strip mt-3" id="actCategoryStrip" role="group" aria-label="{{ __('Filter kategori aplikasi') }}">
+                    <button type="button" class="m3-activity-cat-chip is-active" data-cat="all">
+                        <i class="fas fa-layer-group"></i>
+                        <span>{{ __('Semua') }}</span>
+                    </button>
+                    @foreach(($activityCategories ?? []) as $cat)
+                        <button type="button" class="m3-activity-cat-chip" data-cat="{{ $cat['key'] }}">
+                            <i class="{{ $cat['icon'] }}"></i>
+                            <span>{{ $cat['label'] }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 1: Top Aplikasi & Situs Sedang Diakses (Interactive Filter Chips) --}}
+        <div class="card mb-3 d-none" id="actTopAppsCard">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-chart-pie text-primary"></i>
+                        <h6 class="fw-bold mb-0">{{ __('Top Aplikasi & Situs Sedang Diakses') }}</h6>
+                    </div>
+                    <button type="button" id="btnClearActAppFilter" class="btn btn-link btn-sm text-decoration-none p-0 d-none">
+                        <i class="fas fa-times-circle me-1"></i>{{ __('Reset Filter Aplikasi') }}
+                    </button>
+                </div>
+                <div class="m3-activity-app-grid" id="actTopAppsList"></div>
+            </div>
+        </div>
+
+        {{-- Section 2: Main Data Card with Segmented View Switch --}}
+        <div class="card">
+            <div class="card-header bg-transparent py-3 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="m3-activity-segmented" role="tablist" aria-label="{{ __('Mode tampilan aktivitas') }}">
+                    <button type="button" class="m3-activity-seg-btn is-active" id="actSegBtnUsers" data-view="users" role="tab" aria-selected="true">
+                        <i class="fas fa-users"></i>
+                        <span>{{ __('Per User Aktif') }}</span>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary" id="actCountUsers">0</span>
+                    </button>
+                    <button type="button" class="m3-activity-seg-btn" id="actSegBtnStream" data-view="stream" role="tab" aria-selected="false">
+                        <i class="fas fa-wave-square"></i>
+                        <span>{{ __('Live Stream') }}</span>
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis" id="actCountStream">0</span>
+                    </button>
+                </div>
+                <span class="small text-muted" id="actViewHint">{{ __('Klik baris atau aplikasi untuk melihat detail koneksi user') }}</span>
+            </div>
+
+            <div class="card-body p-0">
+                {{-- Loading Skeleton --}}
+                <div id="actLoadingState" class="p-4 text-center">
+                    <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                    <div class="small text-muted">{{ __('Menarik data aktivitas Xray dari server PanelXray...') }}</div>
+                </div>
+
+                {{-- Empty State --}}
+                <div id="actEmptyState" class="p-5 text-center d-none">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3" style="width: 56px; height: 56px;">
+                        <i class="fas fa-tower-broadcast fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1" id="actEmptyTitle">{{ __('Belum Ada Aktivitas Traffic Xray') }}</h6>
+                    <p class="small text-muted mb-3 mx-auto" style="max-width: 440px;" id="actEmptyDesc">{{ __('Belum ada koneksi Xray tercatat dalam rentang waktu ini, atau tidak ada data yang cocok dengan filter aktif.') }}</p>
+                    <button type="button" id="btnActResetAllFilters" class="btn btn-outline-primary btn-sm rounded-pill px-3 d-none">
+                        <i class="fas fa-rotate-left me-1"></i>{{ __('Reset Semua Filter') }}
+                    </button>
+                </div>
+
+                {{-- Mode 1: Per User Aktif ("Siapa Buka Apa") --}}
+                <div id="actViewUsers" class="d-none">
+                    {{-- Desktop Table --}}
+                    <div class="table-responsive d-none d-lg-block">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">{{ __('User VPN & Pemilik') }}</th>
+                                    <th>{{ __('Server & Protokol') }}</th>
+                                    <th>{{ __('Aplikasi & Situs Sedang Dibuka') }}</th>
+                                    <th class="text-end">{{ __('Koneksi & Terakhir Aktif') }}</th>
+                                    <th class="text-end pe-3">{{ __('Aksi') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="actUsersTableBody"></tbody>
+                        </table>
+                    </div>
+                    {{-- Mobile M3 Collapsible Cards --}}
+                    <div class="d-lg-none p-3 d-flex flex-column gap-2" id="actUsersMobileList"></div>
+                </div>
+
+                {{-- Mode 2: Live Stream Koneksi Terbaru --}}
+                <div id="actViewStream" class="d-none">
+                    {{-- Desktop Table --}}
+                    <div class="table-responsive d-none d-lg-block">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">{{ __('Waktu') }}</th>
+                                    <th>{{ __('User VPN') }}</th>
+                                    <th>{{ __('Server') }}</th>
+                                    <th>{{ __('Aplikasi & Kategori') }}</th>
+                                    <th>{{ __('Domain / Tujuan') }}</th>
+                                    <th class="text-end pe-3">{{ __('Rute') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="actStreamTableBody"></tbody>
+                        </table>
+                    </div>
+                    {{-- Mobile Compact Feed Cards --}}
+                    <div class="d-lg-none p-3 d-flex flex-column gap-2" id="actStreamMobileList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @push('modals')
@@ -1178,6 +1641,17 @@
                         <span class="m3-sheet-action-text">
                             <span class="m3-sheet-action-title">{{ __('Pantau Log Device') }}</span>
                             <span class="m3-sheet-action-sub">{{ __('Lihat IP aktif, riwayat koneksi & status strike limit') }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+
+                    <button type="button" class="m3-sheet-action-tile" id="sheetBtnActivity">
+                        <span class="m3-sheet-action-icon bg-info-subtle text-info">
+                            <i class="fas fa-globe"></i>
+                        </span>
+                        <span class="m3-sheet-action-text">
+                            <span class="m3-sheet-action-title">{{ __('Pantau Situs / App') }}</span>
+                            <span class="m3-sheet-action-sub">{{ __('Lihat situs & aplikasi live yang sedang dibuka user Xray') }}</span>
                         </span>
                         <i class="fas fa-chevron-right text-muted small"></i>
                     </button>
@@ -2503,16 +2977,20 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // =========================================================================
-    // 1. UNIFIED TAB SYNC (Header Buttons + URL Query Param)
+    // 1. UNIFIED TAB SYNC (Header Buttons + URL Query Param + Lazy Activity Tab)
     // =========================================================================
     const hdrAcc = document.getElementById('vpnHeaderActionsAccounts');
     const hdrSrv = document.getElementById('vpnHeaderActionsServers');
+    const hdrAct = document.getElementById('vpnHeaderActionsActivity');
+    let onActivityTabActivated = null;
+    let onActivityTabDeactivated = null;
+
     document.querySelectorAll('#adminVpnMainTabs [data-vpn-tab]').forEach(function (tabBtn) {
         tabBtn.addEventListener('shown.bs.tab', function () {
             const tab = this.dataset.vpnTab;
-            const isSrv = tab === 'servers';
-            if (hdrAcc) hdrAcc.classList.toggle('d-none', isSrv);
-            if (hdrSrv) hdrSrv.classList.toggle('d-none', !isSrv);
+            if (hdrAcc) hdrAcc.classList.toggle('d-none', tab !== 'accounts');
+            if (hdrSrv) hdrSrv.classList.toggle('d-none', tab !== 'servers');
+            if (hdrAct) hdrAct.classList.toggle('d-none', tab !== 'activity');
 
             // Update badge contrast on pills
             document.querySelectorAll('#adminVpnMainTabs [data-vpn-tab]').forEach(function (b) {
@@ -2526,6 +3004,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 const url = new URL(window.location.href);
                 url.searchParams.set('tab', tab);
                 window.history.replaceState(null, '', url.toString());
+            }
+
+            if (tab === 'activity') {
+                if (typeof onActivityTabActivated === 'function') onActivityTabActivated();
+            } else {
+                if (typeof onActivityTabDeactivated === 'function') onActivityTabDeactivated();
             }
         });
     });
@@ -2958,6 +3442,7 @@ document.addEventListener('DOMContentLoaded', function () {
             username: btn.dataset.username || '',
             protocol: btn.dataset.protocol || '',
             server: btn.dataset.server || '',
+            serverId: btn.dataset.serverId || '',
             status: btn.dataset.status || '',
             statusLabel: btn.dataset.statusLabel || '',
             configUrl: btn.dataset.configUrl || '',
@@ -2982,8 +3467,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const isFailed = activeSheetData.status === 'failed' || activeSheetData.status === 'provisioning';
         const isSuspended = activeSheetData.status === 'suspended';
+        const isSshProto = (activeSheetData.protocol || '').toLowerCase() === 'ssh';
 
         document.getElementById('sheetBtnDevices')?.classList.toggle('d-none', isFailed || !activeSheetData.devicesUrl);
+        document.getElementById('sheetBtnActivity')?.classList.toggle('d-none', isFailed || isSshProto || !activeSheetData.username);
         const fNotify = document.getElementById('sheetFormNotify');
         if (fNotify) {
             fNotify.classList.toggle('d-none', isFailed || !activeSheetData.notifyUrl);
@@ -4622,6 +5109,604 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Start deferred live sync immediately after first paint
         window.requestAnimationFrame(() => runLiveSync(false));
+    })();
+
+    // =========================================================================
+    // LIVE TRAFFIC ACTIVITY MONITOR (TAB 3 — LAZY AJAX + AUTO-REFRESH + FILTERS)
+    // =========================================================================
+    (function initVpnTrafficActivityMonitor() {
+        const endpointUrl = @json(route('admin.vpn-accounts.activity'));
+        const tabBtn = document.getElementById('tab-vpn-activity-btn');
+        if (!tabBtn) return;
+
+        const state = {
+            serverId: @json($activityInitialServer ? (string) $activityInitialServer : ''),
+            windowMinutes: 15,
+            username: @json($activityInitialUser ?? ''),
+            category: 'all',
+            app: '',
+            search: '',
+            includeNoise: false,
+            view: 'users',
+            autoRefresh: false,
+            hasLoadedOnce: false,
+            loading: false,
+            timerId: null,
+            abortCtrl: null,
+        };
+
+        const els = {
+            btnAuto: document.getElementById('btnActivityAutoRefresh'),
+            autoDot: document.getElementById('activityAutoDot'),
+            autoLabel: document.getElementById('activityAutoLabel'),
+            btnRefresh: document.getElementById('btnActivityRefreshNow'),
+            refreshIcon: document.getElementById('activityRefreshIcon'),
+            tabBadge: document.getElementById('tabVpnActivityBadge'),
+            kpiUsers: document.getElementById('actKpiUsers'),
+            kpiUsersSub: document.getElementById('actKpiUsersSub'),
+            kpiLiveDot: document.getElementById('actKpiLiveDot'),
+            kpiTopApp: document.getElementById('actKpiTopApp'),
+            kpiTopAppIcon: document.getElementById('actKpiTopAppIcon'),
+            kpiTopAppSub: document.getElementById('actKpiTopAppSub'),
+            kpiConn: document.getElementById('actKpiConnections'),
+            kpiConnSub: document.getElementById('actKpiConnectionsSub'),
+            kpiBlocked: document.getElementById('actKpiBlocked'),
+            kpiBlockedSub: document.getElementById('actKpiBlockedSub'),
+            warnings: document.getElementById('vpnActivityWarnings'),
+            noiseMeta: document.getElementById('actNoiseMeta'),
+            lastUpdated: document.getElementById('actLastUpdated'),
+            filterServer: document.getElementById('actFilterServer'),
+            filterWindow: document.getElementById('actFilterWindow'),
+            filterSearch: document.getElementById('actFilterSearch'),
+            filterHideNoise: document.getElementById('actFilterHideNoise'),
+            activeUserBar: document.getElementById('actActiveUserFilterBar'),
+            activeUserLabel: document.getElementById('actActiveUserLabel'),
+            btnClearUser: document.getElementById('btnClearActUserFilter'),
+            catStrip: document.getElementById('actCategoryStrip'),
+            topAppsCard: document.getElementById('actTopAppsCard'),
+            topAppsList: document.getElementById('actTopAppsList'),
+            btnClearApp: document.getElementById('btnClearActAppFilter'),
+            segBtnUsers: document.getElementById('actSegBtnUsers'),
+            segBtnStream: document.getElementById('actSegBtnStream'),
+            countUsers: document.getElementById('actCountUsers'),
+            countStream: document.getElementById('actCountStream'),
+            loadingState: document.getElementById('actLoadingState'),
+            emptyState: document.getElementById('actEmptyState'),
+            emptyTitle: document.getElementById('actEmptyTitle'),
+            emptyDesc: document.getElementById('actEmptyDesc'),
+            btnResetAll: document.getElementById('btnActResetAllFilters'),
+            viewUsers: document.getElementById('actViewUsers'),
+            usersTableBody: document.getElementById('actUsersTableBody'),
+            usersMobileList: document.getElementById('actUsersMobileList'),
+            viewStream: document.getElementById('actViewStream'),
+            streamTableBody: document.getElementById('actStreamTableBody'),
+            streamMobileList: document.getElementById('actStreamMobileList'),
+        };
+
+        function toneBadgeClass(tone) {
+            switch (tone) {
+                case 'danger': return 'bg-danger-subtle text-danger-emphasis';
+                case 'success': return 'bg-success-subtle text-success-emphasis';
+                case 'warning': return 'bg-warning-subtle text-warning-emphasis';
+                case 'info': return 'bg-info-subtle text-info-emphasis';
+                case 'primary': return 'bg-primary-subtle text-primary-emphasis';
+                case 'purple': return 'm3-tone-purple';
+                case 'dark': return 'm3-tone-dark';
+                default: return 'bg-secondary-subtle text-secondary-emphasis';
+            }
+        }
+
+        function formatRelativeTime(ts, fallbackStr) {
+            if (!ts) return fallbackStr || '-';
+            const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+            if (diff < 10) return '{{ __("Baru saja") }}';
+            if (diff < 60) return diff + ' {{ __("dtk lalu") }}';
+            const mins = Math.floor(diff / 60);
+            if (mins < 60) return mins + ' {{ __("mnt lalu") }}';
+            const hrs = Math.floor(mins / 60);
+            return hrs + ' {{ __("jam lalu") }}';
+        }
+
+        function syncUserFilterBar() {
+            if (!els.activeUserBar || !els.activeUserLabel) return;
+            if (state.username) {
+                els.activeUserLabel.textContent = state.username;
+                els.activeUserBar.classList.remove('d-none');
+            } else {
+                els.activeUserBar.classList.add('d-none');
+            }
+        }
+
+        function updateViewSwitch() {
+            const isUsers = state.view === 'users';
+            els.segBtnUsers?.classList.toggle('is-active', isUsers);
+            els.segBtnUsers?.setAttribute('aria-selected', isUsers ? 'true' : 'false');
+            els.segBtnStream?.classList.toggle('is-active', !isUsers);
+            els.segBtnStream?.setAttribute('aria-selected', !isUsers ? 'true' : 'false');
+
+            const isEmpty = !els.emptyState.classList.contains('d-none');
+            if (!isEmpty && !state.loading) {
+                els.viewUsers.classList.toggle('d-none', !isUsers);
+                els.viewStream.classList.toggle('d-none', isUsers);
+            }
+        }
+
+        function hasAnyActiveFilter() {
+            return Boolean(state.serverId || state.username || state.category !== 'all' || state.app || state.search);
+        }
+
+        function renderWarnings(warnings) {
+            if (!els.warnings) return;
+            if (!Array.isArray(warnings) || warnings.length === 0) {
+                els.warnings.innerHTML = '';
+                els.warnings.classList.add('d-none');
+                return;
+            }
+            els.warnings.innerHTML = warnings.map(function (w) {
+                const isInfo = w.type === 'sniffing_disabled';
+                const cls = isInfo ? 'alert-warning' : 'alert-danger';
+                const icon = isInfo ? 'fa-wand-magic-sparkles' : 'fa-triangle-exclamation';
+                return '<div class="alert ' + cls + ' d-flex align-items-start gap-2 py-2 px-3 mb-0 rounded-4 small">'
+                    + '<i class="fas ' + icon + ' mt-1 flex-shrink-0"></i>'
+                    + '<div><span class="fw-bold">' + escHtml(w.server_name || 'Server') + ':</span> ' + escHtml(w.message || '') + '</div>'
+                    + '</div>';
+            }).join('');
+            els.warnings.classList.remove('d-none');
+        }
+
+        function renderTopApps(topApps) {
+            if (!els.topAppsCard || !els.topAppsList) return;
+            if (!Array.isArray(topApps) || topApps.length === 0) {
+                els.topAppsCard.classList.add('d-none');
+                els.topAppsList.innerHTML = '';
+                return;
+            }
+            els.topAppsCard.classList.remove('d-none');
+            els.btnClearApp?.classList.toggle('d-none', !state.app);
+            els.topAppsList.innerHTML = topApps.map(function (app) {
+                const active = state.app && state.app.toLowerCase() === String(app.app_key).toLowerCase();
+                return '<button type="button" class="m3-activity-app-chip' + (active ? ' is-active' : '') + '" data-app-key="' + escHtml(app.app_key) + '">'
+                    + '<i class="' + escHtml(app.icon || 'fas fa-globe') + '"></i>'
+                    + '<span>' + escHtml(app.app_name) + '</span>'
+                    + '<span class="m3-app-chip-meta">' + Number(app.users_count || 0) + ' {{ __("user") }} · ' + Number(app.hits || 0) + '</span>'
+                    + '</button>';
+            }).join('');
+        }
+
+        function renderUsers(users) {
+            if (!els.usersTableBody || !els.usersMobileList) return;
+            els.usersTableBody.innerHTML = users.map(function (u) {
+                const appBadges = (u.apps || []).slice(0, 5).map(function (a) {
+                    return '<button type="button" class="badge rounded-pill border-0 ' + toneBadgeClass(a.tone) + ' px-2 py-1 d-inline-flex align-items-center gap-1 btn-act-filter-app" data-app-key="' + escHtml(a.app_key) + '" title="' + escHtml(a.app_name) + ' (' + a.hits + ' hits)">'
+                        + '<i class="' + escHtml(a.icon || 'fas fa-globe') + '"></i>'
+                        + '<span>' + escHtml(a.app_name) + '</span>'
+                        + '<span class="opacity-75">(' + Number(a.hits || 0) + ')</span>'
+                        + '</button>';
+                }).join(' ');
+                const extraApps = u.extra_apps_count > 0
+                    ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">+' + Number(u.extra_apps_count) + '</span>'
+                    : '';
+
+                const topHostsPreview = (u.destinations || []).slice(0, 3).map(function (d) {
+                    return escHtml(d.host) + (d.port ? ':' + Number(d.port) : '');
+                }).join(' • ');
+
+                const ownerLine = u.owner_name
+                    ? '<div class="small text-muted text-truncate" style="max-width: 190px;"><i class="far fa-user me-1"></i>' + escHtml(u.owner_name) + '</div>'
+                    : '<div class="small text-muted fst-italic">{{ __("Akun VPS / Unlinked") }}</div>';
+
+                const blockedPill = u.blocked_hits > 0
+                    ? '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis ms-1"><i class="fas fa-ban me-1"></i>' + Number(u.blocked_hits) + '</span>'
+                    : '';
+
+                return '<tr>'
+                    + '<td class="ps-3">'
+                        + '<div class="d-flex align-items-center gap-2">'
+                            + '<span class="m3-live-dot ' + (u.is_live ? '' : 'is-idle') + '" title="' + (u.is_live ? '{{ __("Aktif < 3 menit") }}' : '{{ __("Aktif dalam rentang") }}') + '"></span>'
+                            + '<div>'
+                                + '<div class="fw-bold text-body">' + escHtml(u.username) + '</div>'
+                                + ownerLine
+                            + '</div>'
+                        + '</div>'
+                    + '</td>'
+                    + '<td>'
+                        + '<div class="small fw-semibold text-body">' + escHtml(u.server_name) + '</div>'
+                        + '<span class="badge rounded-pill bg-primary-subtle text-primary text-uppercase" style="font-size:0.68rem;">' + escHtml(u.protocol || 'xray') + '</span>'
+                        + (u.client_ips && u.client_ips.length ? ' <span class="small text-muted font-monospace">' + escHtml(u.client_ips[0]) + (u.client_ips.length > 1 ? ' +' + (u.client_ips.length - 1) : '') + '</span>' : '')
+                    + '</td>'
+                    + '<td style="max-width: 380px;">'
+                        + '<div class="d-flex flex-wrap gap-1 mb-1">' + appBadges + extraApps + '</div>'
+                        + '<div class="m3-activity-host text-muted text-truncate" style="max-width: 360px;" title="' + topHostsPreview + '">' + topHostsPreview + '</div>'
+                    + '</td>'
+                    + '<td class="text-end text-nowrap">'
+                        + '<div class="fw-semibold m3-tabular-nums">' + Number(u.total_hits || 0) + ' {{ __("hits") }}' + blockedPill + '</div>'
+                        + '<div class="small text-muted">' + escHtml(formatRelativeTime(u.last_seen_ts, u.last_seen)) + '</div>'
+                    + '</td>'
+                    + '<td class="text-end pe-3 text-nowrap">'
+                        + '<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 btn-act-inspect-user" data-username="' + escHtml(u.username) + '" data-server-id="' + escHtml(u.server_id) + '">'
+                            + '<i class="fas fa-wave-square me-1"></i>{{ __("Stream") }}'
+                        + '</button>'
+                    + '</td>'
+                + '</tr>';
+            }).join('');
+
+            els.usersMobileList.innerHTML = users.map(function (u, idx) {
+                const collapseId = 'actMobileUserDest_' + idx;
+                const appBadges = (u.apps || []).slice(0, 4).map(function (a) {
+                    return '<span class="badge rounded-pill ' + toneBadgeClass(a.tone) + ' px-2 py-1 d-inline-flex align-items-center gap-1">'
+                        + '<i class="' + escHtml(a.icon || 'fas fa-globe') + '"></i>'
+                        + '<span>' + escHtml(a.app_name) + '</span>'
+                        + '</span>';
+                }).join(' ');
+                const extraApps = u.extra_apps_count > 0
+                    ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">+' + Number(u.extra_apps_count) + '</span>'
+                    : '';
+
+                const destRows = (u.destinations || []).slice(0, 8).map(function (d) {
+                    return '<div class="d-flex align-items-center justify-content-between gap-2 py-1 border-bottom border-light-subtle">'
+                        + '<div class="min-w-0">'
+                            + '<div class="small fw-semibold">' + escHtml(d.app_name) + '</div>'
+                            + '<div class="m3-activity-host text-muted">' + escHtml(d.host) + (d.port ? ':' + Number(d.port) : '') + '</div>'
+                        + '</div>'
+                        + '<div class="text-end text-nowrap flex-shrink-0">'
+                            + '<span class="badge rounded-pill ' + (d.is_blocked ? 'bg-danger-subtle text-danger-emphasis' : 'bg-success-subtle text-success-emphasis') + '">' + Number(d.hits || 1) + 'x</span>'
+                        + '</div>'
+                    + '</div>';
+                }).join('');
+
+                return '<div class="m3-activity-user-card">'
+                    + '<div class="d-flex align-items-start justify-content-between gap-2">'
+                        + '<div class="min-w-0">'
+                            + '<div class="d-flex align-items-center gap-2">'
+                                + '<span class="m3-live-dot ' + (u.is_live ? '' : 'is-idle') + '"></span>'
+                                + '<span class="fw-bold text-body text-truncate">' + escHtml(u.username) + '</span>'
+                                + '<span class="badge rounded-pill bg-primary-subtle text-primary text-uppercase" style="font-size:0.65rem;">' + escHtml(u.protocol || 'xray') + '</span>'
+                            + '</div>'
+                            + '<div class="small text-muted mt-1">'
+                                + escHtml(u.server_name) + (u.owner_name ? ' • ' + escHtml(u.owner_name) : '')
+                            + '</div>'
+                        + '</div>'
+                        + '<div class="text-end text-nowrap flex-shrink-0">'
+                            + '<div class="small fw-bold m3-tabular-nums">' + Number(u.total_hits || 0) + ' hits</div>'
+                            + '<div class="text-muted" style="font-size:0.72rem;">' + escHtml(formatRelativeTime(u.last_seen_ts, u.last_seen)) + '</div>'
+                        + '</div>'
+                    + '</div>'
+                    + '<div class="d-flex flex-wrap gap-1 mt-2">' + appBadges + extraApps + '</div>'
+                    + '<div class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">'
+                        + '<button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '">'
+                            + '<i class="fas fa-chevron-down me-1"></i>' + Number(u.unique_destinations || 0) + ' {{ __("situs") }}'
+                        + '</button>'
+                        + '<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 btn-act-inspect-user" data-username="' + escHtml(u.username) + '" data-server-id="' + escHtml(u.server_id) + '">'
+                            + '<i class="fas fa-wave-square me-1"></i>{{ __("Lihat Stream") }}'
+                        + '</button>'
+                    + '</div>'
+                    + '<div class="collapse mt-2" id="' + collapseId + '">' + destRows + '</div>'
+                + '</div>';
+            }).join('');
+        }
+
+        function renderStream(recent) {
+            if (!els.streamTableBody || !els.streamMobileList) return;
+            els.streamTableBody.innerHTML = recent.map(function (r) {
+                const routeBadge = r.is_blocked
+                    ? '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis"><i class="fas fa-ban me-1"></i>{{ __("Diblokir") }}</span>'
+                    : '<span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="fas fa-check me-1"></i>Direct</span>';
+                const hitsTag = r.hits > 1 ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">×' + Number(r.hits) + '</span>' : '';
+
+                return '<tr>'
+                    + '<td class="ps-3 text-nowrap">'
+                        + '<div class="small fw-semibold m3-tabular-nums">' + escHtml((r.time || '').split(' ')[1] || r.time || '-') + '</div>'
+                        + '<div class="text-muted" style="font-size:0.72rem;">' + escHtml(formatRelativeTime(r.timestamp, r.time)) + '</div>'
+                    + '</td>'
+                    + '<td>'
+                        + '<button type="button" class="btn btn-link p-0 text-decoration-none fw-bold text-body btn-act-inspect-user" data-username="' + escHtml(r.username) + '" data-server-id="' + escHtml(r.server_id) + '">' + escHtml(r.username) + '</button>'
+                        + (r.owner_name ? '<div class="small text-muted text-truncate" style="max-width:150px;">' + escHtml(r.owner_name) + '</div>' : '')
+                    + '</td>'
+                    + '<td class="small text-body-secondary text-nowrap">' + escHtml(r.server_name) + '</td>'
+                    + '<td>'
+                        + '<span class="badge rounded-pill ' + toneBadgeClass(r.tone) + ' px-2 py-1 d-inline-flex align-items-center gap-1">'
+                            + '<i class="' + escHtml(r.icon || 'fas fa-globe') + '"></i>'
+                            + '<span>' + escHtml(r.app_name) + '</span>'
+                        + '</span>'
+                        + '<div class="text-muted" style="font-size:0.7rem;">' + escHtml(r.category_label) + '</div>'
+                    + '</td>'
+                    + '<td style="max-width: 340px;">'
+                        + '<div class="m3-activity-host text-body">' + escHtml(r.host) + (r.port ? '<span class="text-muted">:' + Number(r.port) + '</span>' : '') + hitsTag + '</div>'
+                        + '<span class="badge rounded-pill bg-light text-secondary border" style="font-size:0.64rem;">' + escHtml(r.network || 'TCP') + '</span>'
+                    + '</td>'
+                    + '<td class="text-end pe-3 text-nowrap">' + routeBadge + '</td>'
+                + '</tr>';
+            }).join('');
+
+            els.streamMobileList.innerHTML = recent.map(function (r) {
+                const routeBadge = r.is_blocked
+                    ? '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ __("Diblokir") }}</span>'
+                    : '<span class="badge rounded-pill bg-success-subtle text-success-emphasis">Direct</span>';
+                const hitsTag = r.hits > 1 ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">×' + Number(r.hits) + '</span>' : '';
+
+                return '<div class="m3-activity-stream-card">'
+                    + '<div class="d-flex align-items-center justify-content-between gap-2 mb-1">'
+                        + '<div class="d-flex align-items-center gap-1.5 min-w-0">'
+                            + '<span class="badge rounded-pill ' + toneBadgeClass(r.tone) + ' px-2 py-1 d-inline-flex align-items-center gap-1">'
+                                + '<i class="' + escHtml(r.icon || 'fas fa-globe') + '"></i>'
+                                + '<span>' + escHtml(r.app_name) + '</span>'
+                            + '</span>'
+                            + '<span class="fw-bold small text-truncate">' + escHtml(r.username) + '</span>'
+                        + '</div>'
+                        + '<span class="text-muted text-nowrap" style="font-size:0.72rem;">' + escHtml(formatRelativeTime(r.timestamp, r.time)) + '</span>'
+                    + '</div>'
+                    + '<div class="m3-activity-host text-body mb-1">' + escHtml(r.host) + (r.port ? '<span class="text-muted">:' + Number(r.port) + '</span>' : '') + hitsTag + '</div>'
+                    + '<div class="d-flex align-items-center justify-content-between gap-2">'
+                        + '<span class="small text-muted text-truncate">' + escHtml(r.server_name) + ' · ' + escHtml(r.network || 'TCP') + '</span>'
+                        + routeBadge
+                    + '</div>'
+                + '</div>';
+            }).join('');
+        }
+
+        async function fetchActivity(force = false) {
+            if (state.abortCtrl) {
+                try { state.abortCtrl.abort(); } catch (e) {}
+            }
+            state.abortCtrl = new AbortController();
+            state.loading = true;
+
+            if (!state.hasLoadedOnce) {
+                els.loadingState?.classList.remove('d-none');
+                els.emptyState?.classList.add('d-none');
+                els.viewUsers?.classList.add('d-none');
+                els.viewStream?.classList.add('d-none');
+            }
+            els.refreshIcon?.classList.add('fa-spin');
+
+            const params = new URLSearchParams();
+            params.set('window_minutes', String(state.windowMinutes));
+            if (state.serverId) params.set('server_id', state.serverId);
+            if (state.username) params.set('username', state.username);
+            if (state.category && state.category !== 'all') params.set('category', state.category);
+            if (state.app) params.set('app', state.app);
+            if (state.search) params.set('search', state.search);
+            if (state.includeNoise) params.set('include_noise', '1');
+            if (force) params.set('force', '1');
+
+            try {
+                const res = await fetch(endpointUrl + '?' + params.toString(), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    signal: state.abortCtrl.signal,
+                });
+                const json = await res.json();
+                if (!res.ok || !json || !json.success) {
+                    throw new Error((json && json.message) || '{{ __("Gagal memuat aktivitas traffic VPN.") }}');
+                }
+
+                const data = json.data || {};
+                const sum = data.summary || {};
+                const users = Array.isArray(data.users) ? data.users : [];
+                const recent = Array.isArray(data.recent) ? data.recent : [];
+                const topApps = Array.isArray(data.top_apps) ? data.top_apps : [];
+
+                state.hasLoadedOnce = true;
+                state.loading = false;
+                els.loadingState?.classList.add('d-none');
+
+                // KPIs
+                if (els.kpiUsers) els.kpiUsers.textContent = String(sum.active_users_count ?? 0);
+                if (els.kpiUsersSub) els.kpiUsersSub.textContent = (sum.live_users_count ?? 0) + ' {{ __("user aktif < 3 menit") }}';
+                if (els.kpiLiveDot) els.kpiLiveDot.classList.toggle('is-idle', (sum.live_users_count ?? 0) === 0);
+                if (els.kpiTopApp) els.kpiTopApp.textContent = sum.top_app_name || '-';
+                if (els.kpiTopAppIcon && sum.top_app_icon) els.kpiTopAppIcon.className = sum.top_app_icon + ' text-warning';
+                if (els.kpiTopAppSub) els.kpiTopAppSub.textContent = (sum.top_app_users ?? 0) > 0
+                    ? (sum.top_app_users + ' {{ __("user mengakses") }}')
+                    : '{{ __("Belum ada trafik dominan") }}';
+                if (els.kpiConn) els.kpiConn.textContent = Number(sum.total_connections ?? 0).toLocaleString('id-ID');
+                if (els.kpiConnSub) els.kpiConnSub.textContent = (sum.unique_destinations ?? 0) + ' {{ __("domain unik") }} • ' + (sum.servers_ok ?? 0) + '/' + (sum.servers_queried ?? 0) + ' {{ __("server") }}';
+                if (els.kpiBlocked) els.kpiBlocked.textContent = Number(sum.blocked_connections ?? 0).toLocaleString('id-ID');
+                if (els.tabBadge) els.tabBadge.textContent = String(sum.active_users_count ?? 0);
+                if (els.lastUpdated) els.lastUpdated.textContent = data.generated_at || '-';
+
+                if (els.noiseMeta) {
+                    const filteredNoise = Number(sum.filtered_noise_count ?? 0);
+                    if (!state.includeNoise && filteredNoise > 0) {
+                        els.noiseMeta.textContent = filteredNoise.toLocaleString('id-ID') + ' {{ __("DNS/sistem disembunyikan") }} •';
+                        els.noiseMeta.classList.remove('d-none');
+                    } else {
+                        els.noiseMeta.classList.add('d-none');
+                    }
+                }
+
+                renderWarnings(data.server_warnings || []);
+                renderTopApps(topApps);
+
+                if (els.countUsers) els.countUsers.textContent = String(users.length);
+                if (els.countStream) els.countStream.textContent = String(recent.length);
+
+                if (users.length === 0 && recent.length === 0) {
+                    els.emptyState?.classList.remove('d-none');
+                    els.viewUsers?.classList.add('d-none');
+                    els.viewStream?.classList.add('d-none');
+                    els.btnResetAll?.classList.toggle('d-none', !hasAnyActiveFilter());
+                } else {
+                    els.emptyState?.classList.add('d-none');
+                    renderUsers(users);
+                    renderStream(recent);
+                    updateViewSwitch();
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                state.loading = false;
+                els.loadingState?.classList.add('d-none');
+                renderWarnings([{
+                    type: 'unreachable',
+                    server_name: 'Monitor',
+                    message: (err && err.message) ? err.message : '{{ __("Terjadi kesalahan saat menarik data aktivitas traffic.") }}',
+                }]);
+            } finally {
+                els.refreshIcon?.classList.remove('fa-spin');
+            }
+        }
+
+        function stopAutoTimer() {
+            if (state.timerId) {
+                clearInterval(state.timerId);
+                state.timerId = null;
+            }
+        }
+
+        function syncAutoTimer() {
+            stopAutoTimer();
+            const isTabActive = tabBtn.classList.contains('active');
+            if (state.autoRefresh && isTabActive && !document.hidden) {
+                state.timerId = setInterval(() => fetchActivity(false), 10000);
+            }
+            if (els.btnAuto) {
+                els.btnAuto.setAttribute('aria-pressed', state.autoRefresh ? 'true' : 'false');
+                els.btnAuto.classList.toggle('btn-success', state.autoRefresh);
+                els.btnAuto.classList.toggle('btn-outline-secondary', !state.autoRefresh);
+            }
+            if (els.autoDot) els.autoDot.classList.toggle('is-idle', !state.autoRefresh);
+            if (els.autoLabel) els.autoLabel.textContent = state.autoRefresh ? '{{ __("Live 10d: ON") }}' : '{{ __("Live 10d: Off") }}';
+        }
+
+        function openActivityForAccount(username, serverId) {
+            state.username = (username || '').trim();
+            state.serverId = serverId ? String(serverId) : '';
+            state.app = '';
+            state.category = 'all';
+            state.view = 'stream';
+            if (els.filterServer) els.filterServer.value = state.serverId;
+            els.catStrip?.querySelectorAll('[data-cat]').forEach((c) => c.classList.toggle('is-active', c.dataset.cat === 'all'));
+            syncUserFilterBar();
+            updateViewSwitch();
+            bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            fetchActivity(true);
+        }
+
+        // Bind tab activation hooks
+        onActivityTabActivated = function () {
+            syncUserFilterBar();
+            if (!state.hasLoadedOnce) {
+                fetchActivity(false);
+            }
+            syncAutoTimer();
+        };
+        onActivityTabDeactivated = function () {
+            stopAutoTimer();
+        };
+
+        document.addEventListener('visibilitychange', syncAutoTimer);
+
+        // Header buttons
+        els.btnRefresh?.addEventListener('click', () => fetchActivity(true));
+        els.btnAuto?.addEventListener('click', function () {
+            state.autoRefresh = !state.autoRefresh;
+            syncAutoTimer();
+            if (state.autoRefresh) fetchActivity(true);
+        });
+
+        // Filters
+        els.filterServer?.addEventListener('change', function () {
+            state.serverId = this.value;
+            fetchActivity(false);
+        });
+        els.filterWindow?.addEventListener('change', function () {
+            state.windowMinutes = parseInt(this.value || '15', 10);
+            fetchActivity(false);
+        });
+        let searchTimer = null;
+        els.filterSearch?.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            const val = this.value.trim();
+            searchTimer = setTimeout(() => {
+                state.search = val;
+                fetchActivity(false);
+            }, 350);
+        });
+        els.filterHideNoise?.addEventListener('change', function () {
+            state.includeNoise = !this.checked;
+            fetchActivity(true);
+        });
+        els.btnClearUser?.addEventListener('click', function () {
+            state.username = '';
+            syncUserFilterBar();
+            fetchActivity(false);
+        });
+        els.btnClearApp?.addEventListener('click', function () {
+            state.app = '';
+            fetchActivity(false);
+        });
+        els.btnResetAll?.addEventListener('click', function () {
+            state.serverId = '';
+            state.username = '';
+            state.category = 'all';
+            state.app = '';
+            state.search = '';
+            if (els.filterServer) els.filterServer.value = '';
+            if (els.filterSearch) els.filterSearch.value = '';
+            els.catStrip?.querySelectorAll('[data-cat]').forEach((c) => c.classList.toggle('is-active', c.dataset.cat === 'all'));
+            syncUserFilterBar();
+            fetchActivity(true);
+        });
+
+        // Category strip clicks
+        els.catStrip?.addEventListener('click', function (e) {
+            const chip = e.target.closest('[data-cat]');
+            if (!chip) return;
+            state.category = chip.dataset.cat || 'all';
+            state.app = '';
+            els.catStrip.querySelectorAll('[data-cat]').forEach((c) => c.classList.toggle('is-active', c === chip));
+            fetchActivity(false);
+        });
+
+        // Top App chips & inline user app badges
+        document.getElementById('pane-vpn-activity')?.addEventListener('click', function (e) {
+            const appBtn = e.target.closest('[data-app-key]');
+            if (appBtn) {
+                const key = appBtn.dataset.appKey || '';
+                state.app = (state.app === key) ? '' : key;
+                fetchActivity(false);
+                return;
+            }
+            const inspectBtn = e.target.closest('.btn-act-inspect-user');
+            if (inspectBtn) {
+                state.username = inspectBtn.dataset.username || '';
+                if (inspectBtn.dataset.serverId && els.filterServer) {
+                    state.serverId = String(inspectBtn.dataset.serverId);
+                    els.filterServer.value = state.serverId;
+                }
+                state.view = 'stream';
+                syncUserFilterBar();
+                updateViewSwitch();
+                fetchActivity(false);
+            }
+        });
+
+        // Segmented view switcher
+        [els.segBtnUsers, els.segBtnStream].forEach(function (btn) {
+            btn?.addEventListener('click', function () {
+                state.view = this.dataset.view || 'users';
+                updateViewSwitch();
+            });
+        });
+
+        // Shortcut buttons from Tab 1 (Desktop dropdown + Mobile bottom sheet)
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-open-vpn-activity');
+            if (!btn) return;
+            openActivityForAccount(btn.dataset.username || '', btn.dataset.serverId || '');
+        });
+        document.getElementById('sheetBtnActivity')?.addEventListener('click', function () {
+            if (!activeSheetData || !activeSheetData.username) return;
+            bootstrap.Modal.getOrCreateInstance(sheetModalEl).hide();
+            openActivityForAccount(activeSheetData.username, activeSheetData.serverId);
+        });
+
+        // If URL opened directly on ?tab=activity, fetch lazily on first frame
+        syncUserFilterBar();
+        if (tabBtn.classList.contains('active')) {
+            window.requestAnimationFrame(() => fetchActivity(false));
+        }
     })();
 });
 </script>

@@ -544,6 +544,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
 
         Route::prefix('vpn-accounts')->name('vpn-accounts.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\VpnAccountController::class, 'index'])->name('index');
+            Route::get('/activity', [\App\Http\Controllers\Admin\VpnAccountController::class, 'activity'])->name('activity')->middleware('throttle:30,1');
             Route::get('/check-username', [\App\Http\Controllers\Admin\VpnAccountController::class, 'checkUsername'])->name('check-username')->middleware('throttle:60,1');
             Route::get('/{id}/config', [\App\Http\Controllers\Admin\VpnAccountController::class, 'fetchConfig'])->whereNumber('id')->name('config');
             Route::get('/{id}/devices', [\App\Http\Controllers\Admin\VpnAccountController::class, 'devices'])->whereNumber('id')->name('devices');
