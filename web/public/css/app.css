@@ -2632,17 +2632,21 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     to { transform: rotate(360deg); }
 }
 
-/* === SIDEBAR OVERLAY (mobile — M3 Frosted Scrim) === */
+/* === SIDEBAR OVERLAY (mobile — Flat Material 3 Dark Dim Scrim, Zero Blur) === */
 .sidebar-overlay {
     display: none;
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(6px) saturate(112%);
-    -webkit-backdrop-filter: blur(6px) saturate(112%);
+    background: rgba(15, 17, 23, 0.48);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     z-index: 1045;
     opacity: 0;
-    transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
+    transition: opacity 190ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-bs-theme="dark"] .sidebar-overlay {
+    background: rgba(0, 0, 0, 0.64);
 }
 
 .sidebar-overlay.show {
@@ -2935,35 +2939,54 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
         width: auto !important;
     }
 
-    /* Compact single-row mobile bottom sheet footer (Help Pill + Language Switcher) */
+    /* Compact single-row mobile bottom sheet footer (Help Pill + Logout + Language Switcher) */
     .sidebar .m3-sidebar-footer {
         flex-direction: row !important;
         align-items: center !important;
         justify-content: space-between !important;
-        padding: 10px 12px 4px !important;
+        padding: 10px 12px 6px !important;
         gap: 8px !important;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+    }
+
+    .sidebar .m3-sidebar-footer-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .sidebar .m3-help-card {
-        flex-direction: row !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 6px 12px !important;
-        border-radius: 9999px !important;
-        background: var(--surface-container-lowest) !important;
-    }
-
-    .sidebar .m3-help-sub {
         display: none !important;
     }
 
-    .sidebar .m3-help-title {
-        font-size: 0.75rem !important;
+    .sidebar .m3-help-mobile-pill {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        padding: 6px 12px !important;
+        min-height: 34px;
+        border-radius: 9999px !important;
+        background: var(--surface-container-lowest) !important;
+        border: 1px solid var(--outline-variant) !important;
+        color: var(--on-surface) !important;
+        font-size: 0.76rem !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
-    .sidebar .m3-help-link {
+    .sidebar .m3-help-mobile-pill:hover,
+    .sidebar .m3-help-mobile-pill:active {
+        background: var(--surface-container-high) !important;
+        color: var(--on-surface) !important;
+    }
+
+    .sidebar .m3-mobile-logout-btn {
+        min-height: 34px !important;
+        padding: 5px 11px !important;
         font-size: 0.75rem !important;
         white-space: nowrap;
     }
@@ -2971,6 +2994,7 @@ html:not([data-motion="reduced"]) .m3-scroll-pills .btn:active {
     .sidebar .m3-lang-row {
         padding: 0 !important;
         gap: 6px !important;
+        flex-shrink: 0;
     }
 
     .sidebar .m3-lang-footer {
@@ -3638,19 +3662,24 @@ html:not([data-motion="reduced"]) .dropdown-item:active {
     border-color: transparent !important;
 }
 
-/* === MODALS (M3 FROSTED SCRIM — BALANCED 6PX BLUR FOR MOBILE 60FPS) === */
+/* === MODALS (M3 FLAT DARK DIM SCRIM — ZERO BLUR, ZERO FLICKER, 60FPS) === */
 .modal-backdrop {
-    background-color: var(--overlay, rgba(15, 17, 23, 0.44)) !important;
-    backdrop-filter: blur(6px) saturate(112%) !important;
-    -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
-    transition: opacity var(--md-sys-motion-duration-medium1) var(--md-sys-motion-easing-standard) !important;
-}
-
-html[data-motion="reduced"] .modal-backdrop,
-html[data-motion="reduced"] .sidebar-overlay,
-html[data-motion="reduced"] .swal2-container.swal2-backdrop-show {
+    background-color: rgba(15, 17, 23, 0.48) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+[data-bs-theme="dark"] .modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.64) !important;
+}
+
+.modal-backdrop.fade {
+    opacity: 0;
+}
+
+.modal-backdrop.fade.show {
+    opacity: 1 !important;
 }
 
 .modal-backdrop.show {
@@ -6716,9 +6745,13 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
 }
 
 .swal2-container.swal2-backdrop-show {
-    background: var(--overlay, rgba(15, 17, 23, 0.44)) !important;
-    backdrop-filter: blur(6px) saturate(112%) !important;
-    -webkit-backdrop-filter: blur(6px) saturate(112%) !important;
+    background: rgba(15, 17, 23, 0.48) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+[data-bs-theme="dark"] .swal2-container.swal2-backdrop-show {
+    background: rgba(0, 0, 0, 0.64) !important;
 }
 
     /* 5. Explicit App-Level Motion Control (Decoupled from Android Battery Saver false-positives) */
@@ -7457,6 +7490,179 @@ body.swal2-shown:not(.swal2-toast-shown) .swal2-container:not(.swal2-toast-conta
     opacity: 0;
     transform: translateX(10px) scale(0.98);
     pointer-events: none;
+}
+
+/* Mobile Swipe-to-Dismiss Physics on Notification & Cart Hub Cards */
+.m3-notif-card.is-swiping-dismiss,
+.m3-cart-card.is-swiping-dismiss {
+    transition: none !important;
+    will-change: transform, opacity;
+    user-select: none;
+    -webkit-user-select: none;
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--outline-variant));
+}
+
+.m3-notif-card.is-swipe-exiting,
+.m3-cart-card.is-swipe-exiting {
+    transition: transform 190ms cubic-bezier(0.3, 0, 0.8, 0.15), opacity 170ms ease !important;
+    pointer-events: none !important;
+}
+
+.m3-notif-card.is-collapsing-out,
+.m3-cart-card.is-collapsing-out {
+    transition: max-height 170ms cubic-bezier(0.2, 0, 0, 1), margin 170ms ease, padding 170ms ease, opacity 140ms ease, border-width 140ms ease !important;
+    max-height: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
+
+@media (max-width: 767.98px) {
+    #m3MobileNotifHubModal .m3-notif-card {
+        touch-action: pan-y;
+    }
+
+    #m3MobileCartHubModal .m3-cart-card {
+        touch-action: pan-y;
+    }
+}
+
+/* =================================================================================
+ * Unified M3 Shopping Cart Hub (Matches Notification Hub on Desktop & Smartphone)
+ * ================================================================================= */
+.m3-cart-popover {
+    width: 396px !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: var(--radius-xl, 24px) !important;
+    border: 1px solid var(--outline-variant) !important;
+    background: var(--surface-container-low) !important;
+    box-shadow: var(--elevate3, 0 10px 28px rgba(0, 0, 0, 0.14)) !important;
+    overflow: hidden;
+}
+
+.m3-cart-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-container-lowest);
+    border: 1px solid var(--outline-variant);
+    color: var(--on-surface);
+    position: relative;
+    transition: background-color 150ms var(--md-sys-motion-easing-standard),
+                border-color 150ms var(--md-sys-motion-easing-standard),
+                opacity 180ms ease,
+                transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m3-cart-card:hover {
+    background: var(--surface-container);
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--outline-variant));
+}
+
+.m3-cart-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.m3-cart-card-title {
+    font-weight: 700;
+    font-size: 0.84rem;
+    line-height: 1.3;
+    color: var(--on-surface);
+    text-decoration: none;
+    display: block;
+}
+
+.m3-cart-card-title:hover {
+    color: var(--primary);
+}
+
+.m3-cart-card-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--outline-variant);
+}
+
+.m3-cart-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-pill, 999px);
+    background: var(--surface-container);
+    border: 1px solid var(--outline-variant);
+}
+
+.m3-cart-stepper-btn {
+    width: 28px;
+    height: 28px;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--on-surface) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.m3-cart-stepper-btn:hover:not(:disabled) {
+    background: var(--surface-container-high) !important;
+}
+
+.m3-cart-stepper-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+}
+
+.m3-cart-stepper-qty {
+    min-width: 24px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--on-surface);
+}
+
+.m3-cart-remove-btn {
+    width: 30px;
+    height: 30px;
+    min-height: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--on-surface-variant) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.m3-cart-remove-btn:hover {
+    background: rgba(220, 38, 38, 0.1) !important;
+    color: #dc2626 !important;
+}
+
+[data-bs-theme="dark"] .m3-cart-remove-btn:hover {
+    background: rgba(248, 113, 113, 0.16) !important;
+    color: #f87171 !important;
 }
 
 .m3-notif-card-link {

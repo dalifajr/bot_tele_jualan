@@ -562,11 +562,11 @@ class UiUxConsistencyTest extends TestCase
         $admin = $this->makeUser('b11_admin', 'admin');
         $seller = $this->makeUser('b11_seller', 'seller');
 
-        // 1. CSS guardrails: modal close right-align, 6px frosted blur, outline button borders, horizontal tab strip & KPI carousel
+        // 1. CSS guardrails: modal close right-align, flat dim scrim, outline button borders, horizontal tab strip & KPI carousel
         $css = file_get_contents(public_path('css/app.css'));
         $this->assertNotFalse($css);
         $this->assertStringContainsString('margin: 0 0 0 auto !important;', $css);
-        $this->assertStringContainsString('backdrop-filter: blur(6px) saturate(112%) !important;', $css);
+        $this->assertStringContainsString('background-color: rgba(15, 17, 23, 0.48) !important;', $css);
         $this->assertStringContainsString('.btn-outline-danger {', $css);
         $this->assertStringContainsString('.btn-outline-warning {', $css);
         $this->assertStringContainsString('.btn-outline-info {', $css);
@@ -622,5 +622,46 @@ class UiUxConsistencyTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.finance.reports', ['tab' => 'pnl']))
             ->assertOk();
+    }
+
+    public function test_batch12_dim_scrim_notif_swipe_scroll_dismiss_footer_and_cart_hub(): void
+    {
+        $admin = $this->makeUser('b12_admin', 'admin');
+
+        // 1. CSS guardrails: zero backdrop blur on modals/overlays, dim scrim, swipe-dismiss & Cart Hub styles
+        $css = file_get_contents(public_path('css/app.css'));
+        $this->assertNotFalse($css);
+        $this->assertStringNotContainsString('backdrop-filter: blur(6px)', $css);
+        $this->assertStringContainsString('background-color: rgba(15, 17, 23, 0.48) !important;', $css);
+        $this->assertStringContainsString('.m3-notif-card.is-swiping-dismiss', $css);
+        $this->assertStringContainsString('.m3-cart-popover {', $css);
+        $this->assertStringContainsString('.m3-cart-card {', $css);
+        $this->assertStringContainsString('.sidebar .m3-help-mobile-pill {', $css);
+
+        // 2. JS guardrails: swipe-dismiss notifications/cart, continuous scroll-to-dismiss handoff, and M3CartHub
+        $js = file_get_contents(public_path('js/app.js'));
+        $this->assertNotFalse($js);
+        $this->assertStringContainsString('function initMobileNotifSwipeDismiss()', $js);
+        $this->assertStringContainsString('function initM3CartHub()', $js);
+        $this->assertStringContainsString('Continuous Scroll-to-Dismiss Handoff', $js);
+        $this->assertStringContainsString('Continuous overscroll hand-off', $js);
+
+        // 3. Rendered layout: Desktop Cart Popover + Mobile Cart Bottom Sheet + Mobile Footer Help & Logout side-by-side
+        $html = $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('m3-cart-popover', $html);
+        $this->assertStringContainsString('id="m3MobileCartHubModal"', $html);
+        $this->assertStringContainsString('id="m3MobileCartHubBtn"', $html);
+        $this->assertStringContainsString('m3-sidebar-footer-actions', $html);
+        $this->assertStringContainsString('m3-help-mobile-pill', $html);
+        $this->assertStringContainsString('m3-mobile-logout-btn', $html);
+
+        // Mobile help pill must NOT contain "Chat Telegram" text
+        $this->assertMatchesRegularExpression('/<a[^>]*class="m3-help-mobile-pill"[^>]*>.*?Butuh bantuan\?.*?<\/a>/s', $html);
+        preg_match('/<a[^>]*class="m3-help-mobile-pill"[^>]*>.*?<\/a>/s', $html, $pillMatch);
+        $this->assertNotEmpty($pillMatch);
+        $this->assertStringNotContainsString('Chat Telegram', $pillMatch[0]);
     }
 }

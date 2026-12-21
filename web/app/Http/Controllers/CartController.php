@@ -37,6 +37,92 @@ class CartController extends Controller
     }
 
     /**
+     * JSON summary for the M3 Shopping Cart Hub (Desktop Popover & Mobile Bottom Sheet).
+     */
+    public function summary(Request $request)
+    {
+        $cartItems = CartItem::with('product.creator')
+            ->where('user_id', Auth::id())
+            ->orderByDesc('id')
+            ->get();
+
+        $productIds = $cartItems
+            ->filter(fn ($item) => $item->product && !$item->product->is_vcc)
+            ->pluck('product_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        $stockByProduct = [];
+        if (!empty($productIds)) {
+            $stockByProduct = StockUnit::whereIn('product_id', $productIds)
+                ->where('is_sold', false)
+                ->whereNull('sold_order_id')
+                ->where(function ($query) {
+                    $query->where('stock_status', 'ready')
+                          ->orWhereNull('stock_status');
+                })
+                ->selectRaw('product_id, COUNT(*) as available_count')
+                ->groupBy('product_id')
+                ->pluck('available_count', 'product_id')
+                ->map(fn ($c) => (int) $c)
+                ->all();
+        }
+
+        $items = [];
+        $subtotal = 0;
+        $totalQty = 0;
+
+        foreach ($cartItems as $item) {
+            if (!$item->product) {
+                continue;
+            }
+            $unitPrice = (int) $item->product->price;
+            $qty = max(1, (int) $item->quantity);
+            $itemSubtotal = $unitPrice * $qty;
+            $subtotal += $itemSubtotal;
+            $totalQty += $qty;
+
+            $groupedVcc = [];
+            if (is_array($item->vcc_services) && count($item->vcc_services) > 0) {
+                foreach (array_count_values($item->vcc_services) as $srvName => $srvQty) {
+                    $groupedVcc[] = ['name' => (string) $srvName, 'qty' => (int) $srvQty];
+                }
+            }
+
+            $items[] = [
+                'id' => (int) $item->id,
+                'product_id' => (int) $item->product->id,
+                'product_name' => (string) $item->product->name,
+                'product_url' => route('catalog.show', $item->product->id),
+                'seller_name' => $item->product->creator?->display_name,
+                'unit_price' => $unitPrice,
+                'unit_price_fmt' => 'Rp ' . number_format($unitPrice, 0, ',', '.'),
+                'quantity' => $qty,
+                'item_subtotal' => $itemSubtotal,
+                'item_subtotal_fmt' => 'Rp ' . number_format($itemSubtotal, 0, ',', '.'),
+                'max_stock' => $item->product->is_vcc ? $qty : max($qty, (int) ($stockByProduct[$item->product_id] ?? 0)),
+                'is_vcc' => (bool) $item->product->is_vcc,
+                'vcc_services' => $groupedVcc,
+                'update_url' => route('cart.update', $item->id),
+                'remove_url' => route('cart.remove', $item->id),
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'items' => $items,
+            'item_count' => count($items),
+            'total_qty' => $totalQty,
+            'subtotal' => $subtotal,
+            'subtotal_fmt' => 'Rp ' . number_format($subtotal, 0, ',', '.'),
+            'checkout_url' => route('cart.checkout'),
+            'cart_page_url' => route('cart.index'),
+            'catalog_url' => route('catalog.index'),
+        ]);
+    }
+
+    /**
      * Add a product to the cart.
      */
     public function add(Request $request, Product $product)
@@ -220,10 +306,24 @@ class CartController extends Controller
     /**
      * Remove item from cart.
      */
-    public function remove($id)
+    public function remove(Request $request, $id)
     {
         $cartItem = CartItem::where('user_id', Auth::id())->findOrFail($id);
         $cartItem->delete();
+
+        if ($request->expectsJson()) {
+            $userCart = CartItem::where('user_id', Auth::id())->with('product')->get();
+            $totalQty = (int) $userCart->sum('quantity');
+            $subtotal = (int) $userCart->sum(fn ($i) => $i->product ? ((int) $i->product->price * (int) $i->quantity) : 0);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Produk dihapus dari keranjang.'),
+                'cart_total_qty' => $totalQty,
+                'cart_subtotal' => $subtotal,
+                'cart_subtotal_fmt' => 'Rp ' . number_format($subtotal, 0, ',', '.'),
+            ]);
+        }
 
         return redirect()->route('cart.index')->with('success', __('Produk dihapus dari keranjang.'));
     }

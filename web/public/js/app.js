@@ -11,6 +11,8 @@ function initAll() {
     initSidebarOptimisticFeedback();
     initMobileNavFeedback();
     initMobileMenuTabSwipe();
+    initMobileNotifSwipeDismiss();
+    initM3CartHub();
     initM3KpiCarousels();
     initM3ScrollableTabStrips();
     initModalSheetSwipeDismiss();
@@ -626,17 +628,17 @@ function initSidebar() {
     let startHeight = 0;
     let isHorizontalGesture = false;
 
-    const onDragStart = (clientY, clientX, target) => {
+    const onDragStart = (clientY, clientX, target, fromScrollHandoff = false) => {
         if (window.innerWidth >= 992) return;
         if (!sidebar.classList.contains('show') || sheetState === 'closed') return;
 
         // Jangan drag jika menekan tombol close, segmented switch, atau link di header
-        if (target && (target.closest('#sidebarCloseBtn') || target.closest('a') || target.closest('button') || target.closest('.m3-segmented-switch'))) {
+        if (!fromScrollHandoff && target && (target.closest('#sidebarCloseBtn') || target.closest('a') || target.closest('button') || target.closest('.m3-segmented-switch'))) {
             return;
         }
 
         isDragging = true;
-        dragOriginIsHandle = !!(target && handleArea && target.closest('#sheetHandleArea'));
+        dragOriginIsHandle = !fromScrollHandoff && !!(target && handleArea && target.closest('#sheetHandleArea'));
         isHorizontalGesture = false;
         startY = clientY;
         startX = clientX;
@@ -769,22 +771,91 @@ function initSidebar() {
         }
     };
 
-    // Attach Touch Listeners
+    // Attach Touch Listeners on handle & header
     const targetAreas = [handleArea, headerMobile].filter(Boolean);
     targetAreas.forEach(area => {
         area.addEventListener('touchstart', (e) => {
             if (e.touches.length === 1) {
-                onDragStart(e.touches[0].clientY, e.touches[0].clientX, e.target);
+                onDragStart(e.touches[0].clientY, e.touches[0].clientX, e.target, false);
             }
         }, { passive: true });
 
         // Mouse drag support (Simulator/DevTools/PC)
         area.addEventListener('mousedown', (e) => {
             if (e.button === 0) {
-                onDragStart(e.clientY, e.clientX, e.target);
+                onDragStart(e.clientY, e.clientX, e.target, false);
             }
         });
     });
+
+    // Continuous Scroll-to-Dismiss Handoff when #sidebar body hits scrollTop <= 0 during downward swipe
+    let bodyScrollTrackActive = false;
+    let bodyTouchStartX = 0;
+    let bodyTouchStartY = 0;
+    let bodyScrollAnchorY = 0;
+    let bodyTouchAxis = null;
+
+    sidebar.addEventListener('touchstart', (e) => {
+        if (window.innerWidth >= 992 || e.touches.length !== 1) return;
+        if (!sidebar.classList.contains('show') || sheetState === 'closed') return;
+        const target = e.target;
+        if (target && (target.closest('#sheetHandleArea') || target.closest('.sheet-header-mobile'))) return;
+        if (target && target.closest('input, textarea, select')) return;
+
+        bodyScrollTrackActive = true;
+        bodyTouchStartX = e.touches[0].clientX;
+        bodyTouchStartY = e.touches[0].clientY;
+        bodyScrollAnchorY = bodyTouchStartY;
+        bodyTouchAxis = null;
+    }, { passive: true });
+
+    sidebar.addEventListener('touchmove', (e) => {
+        if (!bodyScrollTrackActive || isDragging || window.innerWidth >= 992 || e.touches.length !== 1) return;
+        if (window.__m3SwipeLock === 'tab-swipe') {
+            bodyScrollTrackActive = false;
+            return;
+        }
+        const cx = e.touches[0].clientX;
+        const cy = e.touches[0].clientY;
+        const dx = cx - bodyTouchStartX;
+        const dy = cy - bodyTouchStartY;
+
+        if (bodyTouchAxis === null) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+                bodyTouchAxis = 'x';
+                bodyScrollTrackActive = false;
+                return;
+            }
+            bodyTouchAxis = 'y';
+        }
+
+        if (bodyTouchAxis !== 'y') return;
+
+        if (sidebar.scrollTop > 0) {
+            // Still scrolling content upward -> keep updating anchor until hitting top edge (0)
+            bodyScrollAnchorY = cy;
+            return;
+        }
+
+        // Content is at top edge (scrollTop <= 0) and user keeps pulling downward -> hand off to sheet dismiss!
+        if (cy > bodyScrollAnchorY + 4) {
+            bodyScrollTrackActive = false;
+            onDragStart(cy, cx, null, true);
+            onDragMove(cy, cx, e);
+        } else {
+            bodyScrollAnchorY = cy;
+        }
+    }, { passive: false });
+
+    sidebar.addEventListener('touchend', () => {
+        bodyScrollTrackActive = false;
+        bodyTouchAxis = null;
+    }, { passive: true });
+    sidebar.addEventListener('touchcancel', () => {
+        bodyScrollTrackActive = false;
+        bodyTouchAxis = null;
+    }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
         if (isDragging && e.touches.length === 1) {
@@ -1006,6 +1077,7 @@ function initMobileMenuTabSwipe() {
             if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
             if (Math.abs(dx) > Math.abs(dy) * 1.1) {
                 axis = 'x';
+                window.__m3SwipeLock = 'tab-swipe';
                 if (track.__m3SlideTimer) {
                     clearTimeout(track.__m3SlideTimer);
                     track.__m3SlideTimer = null;
@@ -1071,6 +1143,9 @@ function initMobileMenuTabSwipe() {
         startTime = 0;
         axis = null;
         samples = [];
+        if (window.__m3SwipeLock === 'tab-swipe') {
+            window.__m3SwipeLock = null;
+        }
 
         if (!wasHorizontal) return;
 
@@ -1174,12 +1249,498 @@ function initM3ScrollableTabStrips() {
     window.scrollActiveM3TabIntoView(document);
 }
 
+/* === MOBILE SWIPE LEFT/RIGHT TO DISMISS NOTIFICATION & CART HUB CARDS (< 768px) === */
+function initMobileNotifSwipeDismiss() {
+    let activeCard = null;
+    let activeType = null; // 'notif' | 'task' | 'cart'
+    let activeItemId = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let axis = null;
+    let rafId = null;
+    let pendingDx = 0;
+    let samples = [];
+
+    const resolveSwipeableCard = (target) => {
+        if (!target || typeof target.closest !== 'function') return null;
+        if (target.closest('button, input, select, textarea, .m3-cart-stepper')) return null;
+
+        // 1. Mobile Notification Hub cards (unread notifications & completed background tasks)
+        const notifHub = target.closest('#m3MobileNotifHubModal');
+        if (notifHub) {
+            const notifCard = target.closest('.m3-notif-card[data-notif-item][data-notif-id]');
+            if (notifCard && notifCard.classList.contains('is-unread')) {
+                return { card: notifCard, type: 'notif', id: notifCard.getAttribute('data-notif-id') };
+            }
+            const taskCard = target.closest('.m3-notif-card');
+            if (taskCard) {
+                const dismissBtn = taskCard.querySelector('[data-m3-task-dismiss]');
+                if (dismissBtn) {
+                    return { card: taskCard, type: 'task', id: dismissBtn.getAttribute('data-m3-task-dismiss') };
+                }
+            }
+        }
+
+        // 2. Mobile Shopping Cart Hub cards (swipe left/right to remove item)
+        const cartHub = target.closest('#m3MobileCartHubModal');
+        if (cartHub) {
+            const cartCard = target.closest('.m3-cart-card[data-cart-hub-item-id]');
+            if (cartCard) {
+                return { card: cartCard, type: 'cart', id: cartCard.getAttribute('data-cart-hub-item-id') };
+            }
+        }
+
+        return null;
+    };
+
+    const applyCardFrame = () => {
+        rafId = null;
+        if (!activeCard) return;
+        const w = Math.max(220, activeCard.offsetWidth || 300);
+        const ratio = Math.min(1, Math.abs(pendingDx) / (w * 0.65));
+        activeCard.style.transform = `translate3d(${pendingDx}px, 0, 0)`;
+        activeCard.style.opacity = String(Math.max(0.32, 1 - ratio * 0.68));
+    };
+
+    document.addEventListener('touchstart', (e) => {
+        if (window.innerWidth >= 768 || e.touches.length !== 1) return;
+        const match = resolveSwipeableCard(e.target);
+        if (!match) return;
+
+        activeCard = match.card;
+        activeType = match.type;
+        activeItemId = match.id;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        lastX = startX;
+        pendingDx = 0;
+        axis = null;
+        samples = [{ x: startX, t: performance.now() }];
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+        if (!activeCard || e.touches.length !== 1) return;
+        const cx = e.touches[0].clientX;
+        const cy = e.touches[0].clientY;
+        const dx = cx - startX;
+        const dy = cy - startY;
+
+        if (axis === null) {
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+                axis = 'x';
+                window.__m3SwipeLock = 'card-swipe';
+                activeCard.classList.add('is-swiping-dismiss');
+            } else {
+                axis = 'y';
+                activeCard = null;
+                return;
+            }
+        }
+
+        if (axis !== 'x') return;
+        if (e.cancelable) e.preventDefault();
+        lastX = cx;
+        pendingDx = dx;
+
+        const now = performance.now();
+        samples.push({ x: cx, t: now });
+        const cutoff = now - 90;
+        while (samples.length > 2 && samples[0].t < cutoff) {
+            samples.shift();
+        }
+
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(applyCardFrame);
+        }
+    }, { passive: false });
+
+    const finishCardSwipe = () => {
+        if (!activeCard) return;
+        const card = activeCard;
+        const type = activeType;
+        const itemId = activeItemId;
+        const wasHorizontal = axis === 'x';
+        const dx = lastX - startX;
+
+        let velocity = 0;
+        if (samples.length >= 2) {
+            const first = samples[0];
+            const last = samples[samples.length - 1];
+            velocity = (last.x - first.x) / Math.max(1, last.t - first.t);
+        }
+
+        if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        activeCard = null;
+        activeType = null;
+        activeItemId = null;
+        axis = null;
+        samples = [];
+        if (window.__m3SwipeLock === 'card-swipe') {
+            window.__m3SwipeLock = null;
+        }
+
+        if (!wasHorizontal) {
+            card.classList.remove('is-swiping-dismiss');
+            card.style.transform = '';
+            card.style.opacity = '';
+            return;
+        }
+
+        const w = Math.max(220, card.offsetWidth || 300);
+        const shouldDismiss = Math.abs(dx) > w * 0.32 || Math.abs(velocity) > 0.42;
+
+        if (!shouldDismiss) {
+            card.classList.remove('is-swiping-dismiss');
+            card.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
+            card.style.transform = 'translate3d(0, 0, 0)';
+            card.style.opacity = '';
+            setTimeout(() => {
+                card.style.transition = '';
+                card.style.transform = '';
+            }, 240);
+            return;
+        }
+
+        // Suppress accidental click on link inside swiped card
+        const suppressClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+        };
+        card.addEventListener('click', suppressClick, { capture: true, once: true });
+
+        const dir = dx >= 0 ? 1 : -1;
+        card.style.maxHeight = card.offsetHeight + 'px';
+        card.classList.remove('is-swiping-dismiss');
+        card.classList.add('is-swipe-exiting');
+        card.style.transform = `translate3d(${dir * 115}%, 0, 0)`;
+        card.style.opacity = '0';
+
+        setTimeout(() => {
+            card.classList.add('is-collapsing-out');
+            setTimeout(() => {
+                if (type === 'notif' && typeof window.markSingleNotificationInPlace === 'function') {
+                    window.markSingleNotificationInPlace(null, itemId);
+                } else if (type === 'task' && window.M3TaskHub && typeof window.M3TaskHub.dismissTask === 'function') {
+                    window.M3TaskHub.dismissTask(itemId);
+                } else if (type === 'cart' && window.M3CartHub && typeof window.M3CartHub.removeItem === 'function') {
+                    window.M3CartHub.removeItem(itemId, { immediate: true });
+                } else {
+                    card.remove();
+                }
+            }, 150);
+        }, 160);
+    };
+
+    document.addEventListener('touchend', finishCardSwipe, { passive: true });
+    document.addEventListener('touchcancel', finishCardSwipe, { passive: true });
+}
+
+/* === UNIFIED M3 SHOPPING CART HUB (DESKTOP POPOVER + MOBILE BOTTOM SHEET) === */
+function initM3CartHub() {
+    const cfg = window.M3CartHubConfig;
+    if (!cfg || !cfg.summaryUrl) return;
+
+    const state = {
+        loaded: false,
+        dirty: true,
+        loading: false,
+        items: [],
+        totalQty: 0,
+        subtotal: 0,
+        subtotalFmt: 'Rp 0',
+    };
+    const qtyTimers = {};
+
+    const esc = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const formatRp = (num) => 'Rp ' + Math.max(0, Number(num) || 0).toLocaleString('id-ID');
+
+    const renderFeeds = () => {
+        const feeds = document.querySelectorAll('[data-m3-cart-feed]');
+        const subtotalEls = document.querySelectorAll('[data-m3-cart-subtotal]');
+        const checkoutBtns = document.querySelectorAll('[data-m3-cart-checkout-btn]');
+
+        subtotalEls.forEach((el) => { el.textContent = state.subtotalFmt; });
+        checkoutBtns.forEach((btn) => { btn.classList.toggle('d-none', state.items.length === 0); });
+
+        feeds.forEach((feed) => {
+            const isMobile = feed.getAttribute('data-m3-cart-feed') === 'mobile';
+            if (state.loading && !state.loaded) {
+                feed.innerHTML = `
+                    <div class="text-center py-4 text-muted small">
+                        <span class="m3-inline-spinner mb-2" aria-hidden="true"></span>
+                        <div>Memuat keranjang belanja...</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (state.items.length === 0) {
+                feed.innerHTML = `
+                    <div class="m3-notif-empty">
+                        <div class="m3-notif-icon is-primary mb-2">
+                            <i class="fas fa-shopping-basket"></i>
+                        </div>
+                        <div class="m3-notif-empty-title fw-semibold" style="font-size: 0.88rem; color: var(--on-surface);">Keranjang masih kosong</div>
+                        <small style="font-size: 0.76rem; color: var(--on-surface-variant);">Tambahkan produk digital dari katalog untuk checkout cepat.</small>
+                        <div class="mt-3">
+                            <a href="${esc(cfg.catalogUrl)}" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+                                <i class="fas fa-store me-1"></i>Jelajahi Katalog
+                            </a>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const headerHtml = `
+                <div class="m3-notif-group-header">
+                    <div class="m3-notif-group-title">
+                        <i class="fas fa-box-open text-primary"></i>
+                        <span>Daftar Item (${state.items.length})</span>
+                    </div>
+                    ${isMobile ? '<span class="text-muted" style="font-size: 0.68rem;">Geser untuk hapus</span>' : ''}
+                </div>
+            `;
+
+            const cardsHtml = state.items.map((item) => {
+                const vccBadges = Array.isArray(item.vcc_services) && item.vcc_services.length > 0
+                    ? `<div class="d-flex flex-wrap gap-1 mt-1">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.64rem;"><i class="fas fa-credit-card me-1"></i>VCC</span>
+                        ${item.vcc_services.map((s) => `<span class="badge bg-secondary-subtle text-body rounded-pill" style="font-size: 0.64rem;">${esc(s.name)}${s.qty > 1 ? ' (' + esc(s.qty) + ')' : ''}</span>`).join('')}
+                    </div>`
+                    : '';
+
+                const qtyControl = item.is_vcc
+                    ? `<span class="badge bg-secondary-subtle text-body rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">${esc(item.quantity)} Layanan</span>`
+                    : `<div class="m3-cart-stepper">
+                        <button type="button" class="m3-cart-stepper-btn" data-cart-hub-step="dec" data-id="${esc(item.id)}" ${item.quantity <= 1 ? 'disabled' : ''} aria-label="Kurangi jumlah">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <span class="m3-cart-stepper-qty m3-tabular-nums" data-cart-hub-qty="${esc(item.id)}">${esc(item.quantity)}</span>
+                        <button type="button" class="m3-cart-stepper-btn" data-cart-hub-step="inc" data-id="${esc(item.id)}" ${item.quantity >= item.max_stock ? 'disabled' : ''} aria-label="Tambah jumlah">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>`;
+
+                return `
+                    <div class="m3-cart-card" data-cart-hub-item-id="${esc(item.id)}">
+                        <div class="m3-notif-icon is-primary">
+                            <i class="fas fa-box-open"></i>
+                        </div>
+                        <div class="m3-cart-card-body">
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <a href="${esc(item.product_url)}" class="m3-cart-card-title text-truncate">${esc(item.product_name)}</a>
+                                    <div class="d-flex flex-wrap align-items-center gap-1.5 mt-0.5" style="font-size: 0.72rem;">
+                                        <span class="text-primary fw-semibold m3-tabular-nums">${esc(item.unit_price_fmt)}</span>
+                                        ${item.seller_name ? `<span class="text-muted text-truncate">&bull; ${esc(item.seller_name)}</span>` : ''}
+                                    </div>
+                                    ${vccBadges}
+                                </div>
+                                <button type="button" class="m3-cart-remove-btn" data-cart-hub-remove="${esc(item.id)}" title="Hapus dari keranjang" aria-label="Hapus">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <div class="m3-cart-card-controls">
+                                ${qtyControl}
+                                <div class="fw-bold text-body m3-tabular-nums" style="font-size: 0.84rem;" data-cart-hub-item-sub="${esc(item.id)}">${esc(item.item_subtotal_fmt)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            feed.innerHTML = `${headerHtml}<div class="m3-notif-list-stack">${cardsHtml}</div>`;
+        });
+    };
+
+    const recalcLocalTotals = () => {
+        let totalQty = 0;
+        let subtotal = 0;
+        state.items.forEach((it) => {
+            it.item_subtotal = it.unit_price * it.quantity;
+            it.item_subtotal_fmt = formatRp(it.item_subtotal);
+            totalQty += it.quantity;
+            subtotal += it.item_subtotal;
+        });
+        state.totalQty = totalQty;
+        state.subtotal = subtotal;
+        state.subtotalFmt = formatRp(subtotal);
+
+        // Update navbar badges without triggering dirty loop
+        document.querySelectorAll('[data-cart-badge-count], #cart-badge-count').forEach((badge) => {
+            const isLabel = badge.hasAttribute('data-cart-badge-label');
+            badge.textContent = isLabel ? `${totalQty} Unit` : (totalQty > 99 ? '99+' : String(totalQty));
+            badge.hidden = totalQty <= 0;
+            badge.classList.toggle('d-none', totalQty <= 0);
+            badge.style.display = totalQty > 0 ? '' : 'none';
+        });
+    };
+
+    const fetchSummary = async (force = false) => {
+        if (state.loading) return;
+        if (!force && state.loaded && !state.dirty) {
+            renderFeeds();
+            return;
+        }
+        state.loading = true;
+        if (!state.loaded) renderFeeds();
+
+        try {
+            const res = await fetch(cfg.summaryUrl, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const json = await res.json();
+            if (res.ok && json && json.success) {
+                state.items = Array.isArray(json.items) ? json.items : [];
+                state.totalQty = Number(json.total_qty || 0);
+                state.subtotal = Number(json.subtotal || 0);
+                state.subtotalFmt = String(json.subtotal_fmt || formatRp(state.subtotal));
+                state.loaded = true;
+                state.dirty = false;
+                recalcLocalTotals();
+            }
+        } catch (err) {
+            // Keep graceful state
+        } finally {
+            state.loading = false;
+            renderFeeds();
+        }
+    };
+
+    const updateQty = (itemId, delta) => {
+        const item = state.items.find((i) => String(i.id) === String(itemId));
+        if (!item || item.is_vcc) return;
+        const nextQty = Math.max(1, Math.min(item.max_stock || 999, item.quantity + delta));
+        if (nextQty === item.quantity) return;
+
+        item.quantity = nextQty;
+        recalcLocalTotals();
+        renderFeeds();
+
+        clearTimeout(qtyTimers[item.id]);
+        qtyTimers[item.id] = setTimeout(async () => {
+            try {
+                const res = await fetch(item.update_url, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': cfg.csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ quantity: item.quantity }),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    if (json && json.available_stock !== undefined) {
+                        item.max_stock = Math.max(1, Number(json.available_stock));
+                        item.quantity = Math.min(item.quantity, item.max_stock);
+                    }
+                    recalcLocalTotals();
+                    renderFeeds();
+                }
+            } catch (_) {}
+        }, 320);
+    };
+
+    const removeItem = async (itemId, opts = {}) => {
+        const idx = state.items.findIndex((i) => String(i.id) === String(itemId));
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+
+        if (!opts.immediate) {
+            document.querySelectorAll(`.m3-cart-card[data-cart-hub-item-id="${CSS.escape(String(itemId))}"]`).forEach((el) => {
+                el.classList.add('is-collapsing-out');
+            });
+            setTimeout(() => {
+                recalcLocalTotals();
+                renderFeeds();
+            }, 170);
+        } else {
+            recalcLocalTotals();
+            renderFeeds();
+        }
+
+        // Also remove matching card on /cart page if currently open
+        document.querySelectorAll(`[data-cart-item-id="${CSS.escape(String(itemId))}"]`).forEach((el) => el.remove());
+
+        try {
+            const res = await fetch(removed.remove_url, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': cfg.csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const json = await res.json();
+            if (res.ok && json && json.success) {
+                state.totalQty = Number(json.cart_total_qty ?? state.totalQty);
+                state.subtotal = Number(json.cart_subtotal ?? state.subtotal);
+                state.subtotalFmt = String(json.cart_subtotal_fmt ?? formatRp(state.subtotal));
+                recalcLocalTotals();
+                renderFeeds();
+            }
+        } catch (_) {
+            state.dirty = true;
+        }
+    };
+
+    // Open triggers: Desktop Dropdown & Mobile Bottom Sheet Modal
+    const desktopBtn = document.getElementById('headerCartBtn');
+    if (desktopBtn && desktopBtn.hasAttribute('data-m3-cart-hub-btn')) {
+        desktopBtn.addEventListener('show.bs.dropdown', () => fetchSummary(false));
+    }
+    const mobileModal = document.getElementById('m3MobileCartHubModal');
+    if (mobileModal) {
+        mobileModal.addEventListener('show.bs.modal', () => fetchSummary(false));
+    }
+
+    // Delegated clicks inside Cart Hub feeds
+    document.addEventListener('click', (e) => {
+        const stepBtn = e.target.closest('[data-cart-hub-step]');
+        if (stepBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = stepBtn.getAttribute('data-id');
+            const dir = stepBtn.getAttribute('data-cart-hub-step') === 'inc' ? 1 : -1;
+            updateQty(id, dir);
+            return;
+        }
+
+        const rmBtn = e.target.closest('[data-cart-hub-remove]');
+        if (rmBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            removeItem(rmBtn.getAttribute('data-cart-hub-remove'));
+        }
+    });
+
+    window.M3CartHub = {
+        refresh: () => fetchSummary(true),
+        markDirty: () => { state.dirty = true; },
+        removeItem,
+    };
+}
+
 /* === MOBILE M3 UNIVERSAL BOTTOM SHEET DRAG (EXPAND UP & SWIPE-DOWN DISMISS, < 768px) === */
 function initModalSheetSwipeDismiss() {
     let activeDialog = null;
     let activeContent = null;
     let activeModal = null;
     let activeBackdrop = null;
+    let activeScrollArea = null;
     let activeCustomCloseBtn = null;
     let activeKind = null; // 'bootstrap' | 'custom' | 'swal'
     let dragFromContentScroll = false;
@@ -1188,6 +1749,7 @@ function initModalSheetSwipeDismiss() {
     let baseHeight = 0;
     let startY = 0;
     let startX = 0;
+    let scrollAnchorY = 0;
     let currentY = 0;
     let startTime = 0;
     let isDraggingModal = false;
@@ -1243,20 +1805,21 @@ function initModalSheetSwipeDismiss() {
             if (backdrop) {
                 const isHandleOrHeader = !!target.closest('.vcc-drawer-handle, .vpn-drawer-handle, .vcc-dialog-header');
                 const scrollBody = customContainer.querySelector('.vcc-service-list, .vpn-dialog-body');
-                const canPullBody = !isHandleOrHeader && (!scrollBody || scrollBody.scrollTop <= 0);
-                if (!isHandleOrHeader && !canPullBody) return;
+                if (!isHandleOrHeader && !scrollBody) return;
 
                 activeKind = 'custom';
                 activeModal = backdrop;
                 activeDialog = customContainer;
                 activeContent = customContainer;
                 activeBackdrop = null;
+                activeScrollArea = isHandleOrHeader ? null : scrollBody;
                 activeCustomCloseBtn = backdrop.querySelector('#btnVccCancel, #btnVpnSelCancel');
                 dragFromContentScroll = !isHandleOrHeader;
                 isExpandable = false;
                 wasExpanded = false;
                 baseHeight = customContainer.getBoundingClientRect().height;
                 startY = e.touches[0].clientY;
+                scrollAnchorY = startY;
                 startX = e.touches[0].clientX;
                 currentY = startY;
                 startTime = performance.now();
@@ -1279,20 +1842,20 @@ function initModalSheetSwipeDismiss() {
             const rect = swalPopup.getBoundingClientRect();
             const touchY = e.touches[0].clientY;
             const inTopZone = (touchY - rect.top) <= 68;
-            const canPullSwal = inTopZone || swalPopup.scrollTop <= 0;
-            if (!canPullSwal) return;
 
             activeKind = 'swal';
             activeModal = swalContainer;
             activeDialog = swalPopup;
             activeContent = swalPopup;
             activeBackdrop = null;
+            activeScrollArea = inTopZone ? null : swalPopup;
             activeCustomCloseBtn = null;
             dragFromContentScroll = !inTopZone;
             isExpandable = false;
             wasExpanded = false;
             baseHeight = rect.height;
             startY = touchY;
+            scrollAnchorY = touchY;
             startX = e.touches[0].clientX;
             currentY = startY;
             startTime = performance.now();
@@ -1307,7 +1870,7 @@ function initModalSheetSwipeDismiss() {
             return;
         }
 
-        // 3. Bootstrap Modals & Mobile Notification Hub Bottom Sheet
+        // 3. Bootstrap Modals, Mobile Notification Hub & Mobile Cart Hub Bottom Sheets
         const modalEl = target.closest('.modal.show');
         if (!modalEl) return;
         if (modalEl.getAttribute('data-bs-backdrop') === 'static' || modalEl.classList.contains('m3-cmd-modal')) return;
@@ -1318,8 +1881,8 @@ function initModalSheetSwipeDismiss() {
 
         const isHandleOrHeader = !!target.closest('.m3-sheet-handle, .m3-mobile-hub-handle, .m3-mobile-hub-top, .modal-header');
         const scrollArea = modalEl.querySelector('.m3-notif-hub-scroll, .modal-body');
-        const canPullFromBody = !isHandleOrHeader && !!scrollArea && scrollArea.scrollTop <= 0 && !target.closest('.modal-footer, .m3-notif-hub-footer');
-        if (!isHandleOrHeader && !canPullFromBody) return;
+        const inFooter = !!target.closest('.modal-footer, .m3-notif-hub-footer');
+        if (!isHandleOrHeader && (!scrollArea || inFooter)) return;
 
         activeKind = 'bootstrap';
         activeModal = modalEl;
@@ -1327,12 +1890,14 @@ function initModalSheetSwipeDismiss() {
         activeContent = contentEl;
         const backdrops = document.querySelectorAll('.modal-backdrop.show');
         activeBackdrop = backdrops.length ? backdrops[backdrops.length - 1] : null;
+        activeScrollArea = isHandleOrHeader ? null : scrollArea;
         activeCustomCloseBtn = null;
         dragFromContentScroll = !isHandleOrHeader;
         isExpandable = isHandleOrHeader && !!scrollArea;
         wasExpanded = dialogEl.classList.contains('is-sheet-expanded');
         baseHeight = contentEl.getBoundingClientRect().height;
         startY = e.touches[0].clientY;
+        scrollAnchorY = startY;
         startX = e.touches[0].clientX;
         currentY = startY;
         startTime = performance.now();
@@ -1349,24 +1914,46 @@ function initModalSheetSwipeDismiss() {
 
     document.addEventListener('touchmove', (e) => {
         if (!isDraggingModal || !activeDialog || e.touches.length !== 1) return;
+        if (window.__m3SwipeLock === 'card-swipe') {
+            isDraggingModal = false;
+            return;
+        }
 
         const clientY = e.touches[0].clientY;
         const clientX = e.touches[0].clientX;
-        const deltaY = clientY - startY;
-        const deltaX = clientX - startX;
 
         if (!dragLockedVertical) {
-            if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
-            if (Math.abs(deltaX) > Math.abs(deltaY)) {
+            const rawDeltaX = clientX - startX;
+            const rawDeltaY = clientY - startY;
+
+            if (Math.abs(rawDeltaX) > Math.abs(rawDeltaY) * 1.15 && Math.abs(rawDeltaX) > 10) {
                 isHorizontalScroll = true;
                 isDraggingModal = false;
                 return;
             }
-            // When starting from content scroll area, only hijack downward pull at scrollTop === 0
-            if (dragFromContentScroll && deltaY <= 0) {
-                isDraggingModal = false;
-                return;
+
+            if (dragFromContentScroll) {
+                // Continuous overscroll hand-off: while scrollArea hasn't reached top, let native scroll run
+                if (activeScrollArea && activeScrollArea.scrollTop > 0) {
+                    scrollAnchorY = clientY;
+                    startY = clientY;
+                    return;
+                }
+                // Once scrollTop <= 0, only engage dismiss when pulling downward
+                if (clientY <= scrollAnchorY + 4) {
+                    if (clientY < scrollAnchorY) {
+                        scrollAnchorY = clientY;
+                        startY = clientY;
+                    }
+                    return;
+                }
+                // Seamless hand-off to pull-down-to-dismiss right from the current finger position!
+                startY = clientY;
+                startTime = performance.now();
+            } else {
+                if (Math.abs(rawDeltaY) < 8) return;
             }
+
             dragLockedVertical = true;
             activeDialog.classList.add('is-sheet-dragging');
             activeDialog.style.setProperty('transition', 'none', 'important');
@@ -1378,6 +1965,8 @@ function initModalSheetSwipeDismiss() {
             }
         }
         if (isHorizontalScroll) return;
+
+        const deltaY = clientY - startY;
 
         currentY = clientY;
         const maxExpandHeight = Math.round(window.innerHeight * 0.94);
@@ -1429,6 +2018,7 @@ function initModalSheetSwipeDismiss() {
         activeDialog = null;
         activeContent = null;
         activeBackdrop = null;
+        activeScrollArea = null;
         activeCustomCloseBtn = null;
         activeKind = null;
         dragLockedVertical = false;
@@ -1515,6 +2105,14 @@ function initModalSheetSwipeDismiss() {
     document.addEventListener('touchend', endModalDrag, { passive: true });
     document.addEventListener('touchcancel', endModalDrag, { passive: true });
 
+    document.addEventListener('show.bs.modal', () => {
+        // Ensure no stale opacity:0 from prior swipe-dismiss lingers on backdrop
+        document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+            bd.style.removeProperty('opacity');
+            bd.style.removeProperty('transition');
+        });
+    });
+
     document.addEventListener('hidden.bs.modal', (e) => {
         const dialog = e.target && e.target.querySelector ? e.target.querySelector('.modal-dialog') : null;
         const content = e.target && e.target.querySelector ? e.target.querySelector('.modal-content') : null;
@@ -1522,6 +2120,10 @@ function initModalSheetSwipeDismiss() {
             dialog.classList.remove('is-sheet-expanded', 'is-sheet-dragging');
         }
         clearInlineSheetStyles(dialog, content);
+        document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+            bd.style.removeProperty('opacity');
+            bd.style.removeProperty('transition');
+        });
     });
 }
 

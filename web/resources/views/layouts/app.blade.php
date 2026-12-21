@@ -1153,20 +1153,95 @@
             </div>
         </div>
 
-        {{-- Shopping Cart Icon --}}
-        <a href="{{ Auth::check() ? route('cart.index') : route('login') }}" 
-           @guest data-guest-modal="true" data-feature-name="{{ __('keranjang belanja') }}" @endguest 
-           class="btn btn-link link-body-emphasis m3-icon-btn position-relative" 
-           title="{{ __('Keranjang Belanja') }}" 
+        {{-- Shopping Cart Hub (Matches Notification Hub: Mobile Bottom Sheet + Desktop Floating Popover) --}}
+        @php
+            $cartCount = Auth::check() ? (int) \App\Models\CartItem::where('user_id', Auth::id())->sum('quantity') : 0;
+        @endphp
+        {{-- Cart Hub Trigger for Mobile (< 768px): Opens M3 Bottom Sheet Modal --}}
+        <div class="d-md-none">
+            @auth
+            <button type="button"
+                    id="m3MobileCartHubBtn"
+                    class="btn btn-link link-body-emphasis m3-icon-btn position-relative"
+                    data-m3-cart-hub-btn
+                    data-bs-toggle="modal"
+                    data-bs-target="#m3MobileCartHubModal"
+                    title="{{ __('Keranjang Belanja') }}"
+                    aria-label="{{ __('Keranjang Belanja') }}">
+                <i class="fas fa-shopping-cart" style="font-size: 0.95rem;"></i>
+                <span class="m3-badge-count {{ $cartCount > 0 ? '' : 'd-none' }}" data-cart-badge-count @if($cartCount <= 0) hidden style="display: none;" @endif>
+                    {{ $cartCount > 99 ? '99+' : $cartCount }}
+                </span>
+            </button>
+            @else
+            <a href="{{ route('login') }}"
+               data-guest-modal="true" data-feature-name="{{ __('keranjang belanja') }}"
+               class="btn btn-link link-body-emphasis m3-icon-btn position-relative"
+               title="{{ __('Keranjang Belanja') }}">
+                <i class="fas fa-shopping-cart" style="font-size: 0.95rem;"></i>
+            </a>
+            @endauth
+        </div>
+
+        {{-- Cart Hub Dropdown for Desktop (>= 768px): Material You M3 Floating Popover --}}
+        @auth
+        <div class="dropdown d-none d-md-block">
+            <button id="headerCartBtn"
+                    class="btn btn-link link-body-emphasis m3-icon-btn position-relative"
+                    type="button"
+                    data-m3-cart-hub-btn
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside"
+                    aria-expanded="false"
+                    title="{{ __('Keranjang Belanja') }}"
+                    aria-label="{{ __('Keranjang Belanja') }}">
+                <i class="fas fa-shopping-cart" style="font-size: 0.95rem;"></i>
+                <span class="m3-badge-count {{ $cartCount > 0 ? '' : 'd-none' }}" id="cart-badge-count" data-cart-badge-count @if($cartCount <= 0) hidden style="display: none;" @endif>
+                    {{ $cartCount > 99 ? '99+' : $cartCount }}
+                </span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end mt-2 p-0 m3-cart-popover" style="z-index: 1050;">
+                <div class="m3-notif-hub-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-shopping-cart text-primary" style="font-size: 0.92rem;"></i>
+                        <span class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.92rem; color: var(--on-surface);">{{ __('Keranjang Belanja') }}</span>
+                    </div>
+                    <span class="badge rounded-pill fw-semibold {{ $cartCount > 0 ? '' : 'd-none' }}" data-cart-badge-count data-cart-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 10px;" @if($cartCount <= 0) hidden @endif>
+                        {{ $cartCount }} {{ __('Unit') }}
+                    </span>
+                </div>
+
+                <div class="m3-notif-hub-scroll" data-m3-cart-feed="desktop">
+                    <div class="text-center py-4 text-muted small">
+                        <span class="m3-inline-spinner mb-2" aria-hidden="true"></span>
+                        <div>{{ __('Memuat keranjang belanja...') }}</div>
+                    </div>
+                </div>
+
+                <div class="m3-notif-hub-footer" data-m3-cart-footer="desktop">
+                    <div class="min-w-0">
+                        <div class="text-muted" style="font-size: 0.68rem; line-height: 1.1;">{{ __('Estimasi Total') }}</div>
+                        <div class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.95rem;" data-m3-cart-subtotal>Rp 0</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <a href="{{ route('cart.index') }}" class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold" style="font-size: 0.78rem;">{{ __('Halaman Penuh') }}</a>
+                        <a href="{{ route('cart.checkout') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none d-none" data-m3-cart-checkout-btn style="font-size: 0.8rem;">
+                            <span>{{ __('Checkout') }}</span>
+                            <i class="fas fa-arrow-right" style="font-size: 0.68rem;"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @else
+        <a href="{{ route('login') }}"
+           data-guest-modal="true" data-feature-name="{{ __('keranjang belanja') }}"
+           class="btn btn-link link-body-emphasis m3-icon-btn position-relative d-none d-md-inline-flex"
+           title="{{ __('Keranjang Belanja') }}"
            id="headerCartBtn">
             <i class="fas fa-shopping-cart" style="font-size: 0.95rem;"></i>
-            @php
-                $cartCount = Auth::check() ? \App\Models\CartItem::where('user_id', Auth::id())->sum('quantity') : 0;
-            @endphp
-            <span class="m3-badge-count {{ $cartCount > 0 ? '' : 'd-none' }}" id="cart-badge-count" @if($cartCount <= 0) hidden style="display: none;" @endif>
-                {{ $cartCount > 99 ? '99+' : $cartCount }}
-            </span>
         </a>
+        @endauth
         @endunless
 
         {{-- Theme Toggle --}}
@@ -1256,13 +1331,6 @@
                         <small class="text-secondary text-truncate" style="font-size: 0.72rem;">{{ Auth::user()->telegram_id ? 'TG: ' . Auth::user()->telegram_id : ucfirst($userRole) }} &middot; {{ __('Profil') }}</small>
                     </div>
                 </a>
-                <form action="{{ route('logout') }}" method="POST" class="m-0 flex-shrink-0">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1" aria-label="{{ __('Logout') }}" title="{{ __('Logout') }}">
-                        <i class="fas fa-sign-out-alt" style="font-size: 0.78rem;"></i>
-                        <span style="font-size: 0.74rem;" class="fw-semibold">{{ __('Keluar') }}</span>
-                    </button>
-                </form>
                 @else
                 <div class="user-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold text-white bg-secondary" style="width: 38px; height: 38px; flex-shrink: 0;">
                     <i class="fas fa-user" style="font-size: 0.85rem;"></i>
@@ -1692,8 +1760,29 @@
         </div>
         @endif
 
-        {{-- Sidebar Footer (Figma Navigasi.svg Spec: Telegram Help Card & Language) --}}
+        {{-- Sidebar Footer (Desktop Help Card + Mobile Single-Row: Butuh bantuan? + Keluar + Lang) --}}
         <div class="m3-sidebar-footer mt-auto pt-3 border-top" style="border-color: var(--outline-variant) !important;">
+            {{-- Mobile Compact Footer Actions: Butuh bantuan? (no "Chat Telegram" text) + Keluar side-by-side --}}
+            <div class="m3-sidebar-footer-actions d-lg-none">
+                <a href="https://t.me/{{ config('telegram.bot_username', 'dzulfikrialifajri_bot') }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="m3-help-mobile-pill">
+                    <i class="far fa-question-circle text-primary"></i>
+                    <span>{{ __('Butuh bantuan?') }}</span>
+                </a>
+                @auth
+                <form action="{{ route('logout') }}" method="POST" class="m-0 flex-shrink-0">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill m3-mobile-logout-btn d-inline-flex align-items-center gap-1" aria-label="{{ __('Logout') }}" title="{{ __('Logout') }}">
+                        <i class="fas fa-sign-out-alt" style="font-size: 0.76rem;"></i>
+                        <span class="fw-semibold">{{ __('Keluar') }}</span>
+                    </button>
+                </form>
+                @endauth
+            </div>
+
+            {{-- Desktop Help Card --}}
             <div class="m3-help-card">
                 <div class="m3-help-title">
                     <i class="far fa-question-circle text-primary"></i> {{ __('Butuh bantuan?') }}
@@ -1956,21 +2045,29 @@
     };
 
     window.updateCartBadgeCount = function (qty) {
-        const badge = document.getElementById('cart-badge-count');
-        if (!badge) return;
-        const count = parseInt(qty, 10) || 0;
-        badge.textContent = count > 99 ? '99+' : count;
-        if (count > 0) {
-            badge.hidden = false;
-            badge.classList.remove('d-none');
-            badge.style.display = '';
-            badge.classList.remove('badge-pop-anim');
-            void badge.offsetWidth;
-            badge.classList.add('badge-pop-anim');
-        } else {
-            badge.hidden = true;
-            badge.classList.add('d-none');
-            badge.style.display = 'none';
+        const count = Math.max(0, parseInt(qty, 10) || 0);
+        document.querySelectorAll('[data-cart-badge-count], #cart-badge-count').forEach((badge) => {
+            const isLabel = badge.hasAttribute('data-cart-badge-label');
+            badge.textContent = isLabel
+                ? `${count} {{ __('Unit') }}`
+                : (count > 99 ? '99+' : String(count));
+            if (count > 0) {
+                badge.hidden = false;
+                badge.classList.remove('d-none');
+                badge.style.display = '';
+                if (!isLabel) {
+                    badge.classList.remove('badge-pop-anim');
+                    void badge.offsetWidth;
+                    badge.classList.add('badge-pop-anim');
+                }
+            } else {
+                badge.hidden = true;
+                badge.classList.add('d-none');
+                badge.style.display = 'none';
+            }
+        });
+        if (window.M3CartHub && typeof window.M3CartHub.markDirty === 'function') {
+            window.M3CartHub.markDirty();
         }
     };
 
@@ -2652,6 +2749,7 @@
                             <i class="fas fa-inbox text-primary"></i>
                             <span>{{ __('Notifikasi Terbaru') }}</span>
                         </div>
+                        <span class="text-muted" style="font-size: 0.68rem;">{{ __('Geser untuk hapus') }}</span>
                     </div>
                     <div class="m3-notif-list-stack">
                         @foreach($unreadNotifications as $mNotification)
@@ -2686,7 +2784,61 @@
         </div>
     </div>
 </div>
+
+{{-- Mobile M3 Shopping Cart Hub Bottom Sheet (Identical Style to Notification Hub) --}}
+<div class="modal fade m3-mobile-hub-modal m3-cart-mobile-modal" id="m3MobileCartHubModal" tabindex="-1" aria-labelledby="m3MobileCartHubTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="m3-mobile-hub-top">
+                <div class="m3-mobile-hub-handle" aria-hidden="true"></div>
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-shopping-cart text-primary" style="font-size: 0.92rem;"></i>
+                        <span id="m3MobileCartHubTitle" class="fw-bold" style="font-family: var(--font-poppins); font-size: 0.94rem; color: var(--on-surface);">{{ __('Keranjang Belanja') }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill fw-semibold {{ ($cartCount ?? 0) > 0 ? '' : 'd-none' }}" data-cart-badge-count data-cart-badge-label style="background: var(--primary); color: var(--on-primary); font-size: 0.7rem; padding: 4px 9px;" @if(($cartCount ?? 0) <= 0) hidden @endif>
+                            {{ $cartCount ?? 0 }} {{ __('Unit') }}
+                        </span>
+                        <button type="button" class="m3-notif-icon-btn btn-tonal rounded-circle" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}" style="width: 36px; height: 36px; font-size: 0.9rem; background: var(--surface-container-high);">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="m3-notif-hub-scroll" data-m3-cart-feed="mobile">
+                <div class="text-center py-4 text-muted small">
+                    <span class="m3-inline-spinner mb-2" aria-hidden="true"></span>
+                    <div>{{ __('Memuat keranjang belanja...') }}</div>
+                </div>
+            </div>
+            <div class="m3-notif-hub-footer" data-m3-cart-footer="mobile">
+                <div class="min-w-0">
+                    <div class="text-muted" style="font-size: 0.68rem; line-height: 1.1;">{{ __('Estimasi Total') }}</div>
+                    <div class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.98rem;" data-m3-cart-subtotal>Rp 0</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a href="{{ route('cart.index') }}" class="btn btn-sm btn-link text-decoration-none text-secondary p-0 fw-semibold" style="font-size: 0.78rem;">{{ __('Detail') }}</a>
+                    <a href="{{ route('cart.checkout') }}" class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-decoration-none d-none" data-m3-cart-checkout-btn style="font-size: 0.82rem;">
+                        <span>{{ __('Checkout') }}</span>
+                        <i class="fas fa-arrow-right" style="font-size: 0.68rem;"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endunless
+
+<script nonce="{{ $cspNonce ?? '' }}">
+    window.M3CartHubConfig = {
+        summaryUrl: @json(route('cart.summary')),
+        checkoutUrl: @json(route('cart.checkout')),
+        cartPageUrl: @json(route('cart.index')),
+        catalogUrl: @json(route('catalog.index')),
+        csrfToken: @json(csrf_token()),
+    };
+</script>
 
 <script nonce="{{ $cspNonce ?? '' }}">
     window.M3TaskHubConfig = {

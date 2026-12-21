@@ -52,10 +52,11 @@ class LayoutNavigationTest extends TestCase
         $response->assertSee('fa-user-circle', false);
         $response->assertSee('fa-shield-halved', false);
 
-        // 5. Verify hamburger button removed, mobile logout repositioned, and Home menu
+        // 5. Verify hamburger button removed, mobile logout repositioned to footer beside Help pill, and Home menu
         $response->assertDontSee('id="sidebarToggle"', false);
         $response->assertSee('d-none d-lg-block', false); // Header logout hidden on mobile
-        $response->assertSee('ms-auto d-lg-none', false); // Sidebar header logout for mobile
+        $response->assertSee('m3-mobile-logout-btn', false); // Mobile logout beside Butuh bantuan? in sheet footer
+        $response->assertSee('m3-help-mobile-pill', false);
         $response->assertSee('Home');
     }
 
