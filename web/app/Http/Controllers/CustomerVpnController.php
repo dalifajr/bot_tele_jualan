@@ -212,6 +212,181 @@ class CustomerVpnController extends Controller
         ]);
     }
 
+    /**
+     * Customer read-only JSON endpoint to inspect device login activity & IP limit violation evidence
+     * for their OWN VPN account — intentionally accessible even when the account is suspended by Admin/System
+     * so customers can transparently verify why their account was suspended.
+     */
+    public function devices(Request $request, $id, VpnService $vpnService)
+    {
+        $account = $this->findOwnedAccount($id);
+
+        $defaultWindow = $account->isAdminSuspended() ? 1440 : 60;
+        $requestedWindow = $request->has('window_minutes')
+            ? (int) $request->query('window_minutes', $defaultWindow)
+            : $defaultWindow;
+        $windowMinutes = max(5, min(1440, $requestedWindow));
+        $forceRefresh = $request->boolean('refresh');
+
+        $accountPayload = [
+            'id' => $account->id,
+            'username' => $account->username,
+            'protocol' => strtoupper($account->protocol),
+            'server' => $account->vpnServer?->name ?: $account->display_domain,
+            'domain' => $account->display_domain,
+            'ip_limit' => max(1, (int) ($account->ip_limit ?? 1)),
+            'status' => $account->status,
+            'is_suspended' => $account->status === 'suspended',
+            'is_admin_suspended' => $account->isAdminSuspended(),
+            'is_system_suspended' => $account->isSystemSuspended(),
+            'is_expired_grace' => $account->isExpiredGraceSuspended(),
+            'suspended_by_role' => $account->suspended_by_role,
+            'suspended_reason' => $account->suspended_reason,
+            'suspended_at' => $account->suspended_at ? $account->suspended_at->format('d M Y, H:i') : null,
+            'suspended_at_iso' => $account->suspended_at ? $account->suspended_at->toIso8601String() : null,
+        ];
+
+        $cacheKey = "vpn_customer_devices_{$account->id}_{$windowMinutes}";
+        $res = null;
+        if (!$forceRefresh) {
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if (is_array($cached) && !empty($cached['success'])) {
+                $res = $cached;
+            }
+        }
+
+        if ($res === null) {
+            $res = $vpnService->getAccountDevices($account, $windowMinutes);
+            if (!empty($res['success'])) {
+                \Illuminate\Support\Facades\Cache::put($cacheKey, $res, 10);
+            }
+        }
+
+        if (empty($res['success'])) {
+            return response()->json([
+                'success' => true,
+                'live_unavailable' => true,
+                'live_message' => __('Log perangkat live dari server VPN sedang tidak dapat dijangkau sementara. Berikut ringkasan status akun yang tercatat di sistem.'),
+                'account' => $accountPayload,
+                'data' => [
+                    'window_minutes' => $windowMinutes,
+                    'ip_limit' => $accountPayload['ip_limit'],
+                    'active_device_count' => 0,
+                    'recent_device_count' => 0,
+                    'current_strikes' => 0,
+                    'required_strikes' => 4,
+                    'loopback_only' => false,
+                    'devices' => [],
+                    'violations' => [],
+                    'parsed_violations' => [],
+                ],
+            ]);
+        }
+
+        $raw = is_array($res['data'] ?? null) ? $res['data'] : [];
+        $effectiveLimit = max(1, (int) ($raw['ip_limit'] ?? $accountPayload['ip_limit']));
+        $accountPayload['ip_limit'] = $effectiveLimit;
+
+        $rawDevices = is_array($raw['devices'] ?? null) ? $raw['devices'] : [];
+        $sanitizedDevices = [];
+        foreach (array_slice($rawDevices, 0, 50) as $dev) {
+            if (!is_array($dev)) {
+                continue;
+            }
+            $sanitizedDevices[] = [
+                'ip' => (string) ($dev['ip'] ?? '-'),
+                'source' => (string) ($dev['source'] ?? '-'),
+                'is_online' => (bool) ($dev['is_online'] ?? false),
+                'hits' => max(0, (int) ($dev['hits'] ?? 0)),
+                'first_seen' => (string) ($dev['first_seen'] ?? '-'),
+                'last_seen' => (string) ($dev['last_seen'] ?? '-'),
+            ];
+        }
+
+        $rawViolations = is_array($raw['violations'] ?? null) ? $raw['violations'] : [];
+        $parsedViolations = [];
+        foreach (array_slice($rawViolations, 0, 10) as $line) {
+            $lineStr = trim((string) $line);
+            if ($lineStr === '') {
+                continue;
+            }
+            $parsedViolations[] = $this->parseViolationLogLine($lineStr, $effectiveLimit);
+        }
+
+        return response()->json([
+            'success' => true,
+            'live_unavailable' => false,
+            'live_message' => null,
+            'account' => $accountPayload,
+            'data' => [
+                'window_minutes' => (int) ($raw['window_minutes'] ?? $windowMinutes),
+                'ip_limit' => $effectiveLimit,
+                'active_device_count' => max(0, (int) ($raw['active_device_count'] ?? 0)),
+                'recent_device_count' => max(0, (int) ($raw['recent_device_count'] ?? count($sanitizedDevices))),
+                'current_strikes' => max(0, (int) ($raw['current_strikes'] ?? 0)),
+                'required_strikes' => max(1, (int) ($raw['required_strikes'] ?? 4)),
+                'loopback_only' => (bool) ($raw['loopback_only'] ?? false),
+                'devices' => $sanitizedDevices,
+                'violations' => array_values(array_map(fn ($v) => $v['raw'], $parsedViolations)),
+                'parsed_violations' => $parsedViolations,
+            ],
+        ]);
+    }
+
+    /**
+     * Parse a raw PanelXray log-limit.txt entry into structured evidence data for customer UI.
+     * Expected format: "2026-12-21 07:45:12 | vless | ganjar23 | ip=3/2 | strikes=4 | 114.122.10.5(18), 182.253.44.12(12)"
+     *
+     * @return array{timestamp: string, protocol: string, detected_ip_count: int|null, ip_limit: int, strikes: int|null, ips: array<int, array{ip: string, hits: int|null}>, is_structured: bool, raw: string}
+     */
+    private function parseViolationLogLine(string $line, int $fallbackLimit = 1): array
+    {
+        $parts = array_map('trim', explode('|', $line));
+        $timestamp = $parts[0] ?? '';
+        $protocol = isset($parts[1]) ? strtoupper($parts[1]) : '';
+        $detectedCount = null;
+        $ipLimit = max(1, $fallbackLimit);
+        $strikes = null;
+        $ips = [];
+        $isStructured = false;
+
+        if (count($parts) >= 4) {
+            foreach (array_slice($parts, 3) as $segment) {
+                if (preg_match('/^ip=(\d+)\/(\d+)$/i', $segment, $m)) {
+                    $detectedCount = (int) $m[1];
+                    $ipLimit = max(1, (int) $m[2]);
+                    $isStructured = true;
+                } elseif (preg_match('/^strikes?=(\d+)$/i', $segment, $m)) {
+                    $strikes = (int) $m[1];
+                    $isStructured = true;
+                } elseif ($segment !== '' && $segment !== '-') {
+                    $tokens = array_filter(array_map('trim', explode(',', $segment)), fn ($t) => $t !== '' && $t !== '-');
+                    foreach ($tokens as $tok) {
+                        if (preg_match('/^([^\s(]+)\((\d+)\)$/', $tok, $m)) {
+                            $ips[] = ['ip' => $m[1], 'hits' => (int) $m[2]];
+                        } else {
+                            $ips[] = ['ip' => $tok, 'hits' => null];
+                        }
+                    }
+                    if (!empty($ips)) {
+                        $isStructured = true;
+                    }
+                }
+            }
+        }
+
+        return [
+            'timestamp' => $timestamp,
+            'protocol' => $protocol,
+            'detected_ip_count' => $detectedCount,
+            'ip_limit' => $ipLimit,
+            'strikes' => $strikes,
+            'ips' => $ips,
+            'is_structured' => $isStructured,
+            'raw' => Str::limit($line, 400),
+        ];
+    }
+
     private function getConfiguredVpnProducts(VpnService $vpnService)
     {
         return Product::with('vpnServer')

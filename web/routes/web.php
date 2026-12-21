@@ -250,6 +250,7 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
         Route::post('/{id}/sync', [\App\Http\Controllers\CustomerVpnController::class, 'sync'])->whereNumber('id')->name('sync');
         Route::post('/live-sync', [\App\Http\Controllers\CustomerVpnController::class, 'liveSync'])->name('live-sync')->middleware('throttle:20,1');
         Route::get('/{id}/config', [\App\Http\Controllers\CustomerVpnController::class, 'fetchConfig'])->whereNumber('id')->name('config');
+        Route::get('/{id}/devices', [\App\Http\Controllers\CustomerVpnController::class, 'devices'])->whereNumber('id')->name('devices')->middleware('throttle:20,1');
         Route::delete('/{id}', [\App\Http\Controllers\CustomerVpnController::class, 'destroy'])->whereNumber('id')->name('destroy');
     });
 

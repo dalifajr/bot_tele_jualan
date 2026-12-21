@@ -387,13 +387,26 @@
                                     <i class="fas fa-calendar-plus me-1"></i>{{ __('Perpanjang') }}
                                 </button>
                             @elseif($adminSuspended)
-                                @if($chatTargetId)
-                                <a href="{{ route('chat.index', ['contact_id' => $chatTargetId]) }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">
-                                    <i class="fas fa-comments me-1"></i>{{ __('Minta Buka Suspend via Chat Admin') }}
-                                </a>
-                                @else
-                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1.5">{{ __('Hubungi Admin') }}</span>
-                                @endif
+                                <div class="d-inline-flex align-items-center justify-content-end flex-wrap gap-1.5">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold btn-open-my-vpn-devices"
+                                            data-url="{{ route('vpn.devices', $acc->id) }}"
+                                            data-username="{{ $acc->username }}"
+                                            data-protocol="{{ strtoupper($acc->protocol) }}"
+                                            data-server="{{ $acc->vpnServer?->name ?: $acc->display_domain }}"
+                                            data-default-window="1440"
+                                            data-suspended="1"
+                                            data-chat-url="{{ $chatTargetId ? route('chat.index', ['contact_id' => $chatTargetId]) : '' }}">
+                                        <i class="fas fa-shield-halved me-1"></i>{{ __('Bukti Login') }}
+                                    </button>
+                                    @if($chatTargetId)
+                                    <a href="{{ route('chat.index', ['contact_id' => $chatTargetId]) }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">
+                                        <i class="fas fa-comments me-1"></i>{{ __('Minta Buka Suspend via Chat Admin') }}
+                                    </a>
+                                    @else
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1.5">{{ __('Hubungi Admin') }}</span>
+                                    @endif
+                                </div>
                             @else
                                 @php $accPricing = $renewPricing[$acc->id] ?? null; @endphp
                                 <div class="d-inline-flex align-items-center justify-content-end gap-1.5">
@@ -442,6 +455,20 @@
                                                 </button>
                                             </li>
                                             @endif
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-open-my-vpn-devices"
+                                                        data-url="{{ route('vpn.devices', $acc->id) }}"
+                                                        data-username="{{ $acc->username }}"
+                                                        data-protocol="{{ strtoupper($acc->protocol) }}"
+                                                        data-server="{{ $acc->vpnServer?->name ?: $acc->display_domain }}"
+                                                        data-default-window="60"
+                                                        data-suspended="0"
+                                                        data-chat-url="">
+                                                    <i class="fas fa-satellite-dish text-primary fa-fw"></i>
+                                                    <span>{{ __('Aktivitas & Log Login IP') }}</span>
+                                                </button>
+                                            </li>
                                             @if($acc->status === 'suspended')
                                             <li>
                                                 <form action="{{ route('vpn.unsuspend', $acc->id) }}" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_unsuspend" data-bg-title="{{ __('Mengaktifkan VPN :user', ['user' => $acc->username]) }}">
@@ -605,13 +632,26 @@
                             @if($acc->suspended_reason)
                                 <div class="mt-0.5">{{ __('Alasan:') }} {{ $acc->suspended_reason }}</div>
                             @endif
-                            <div class="mt-1">{{ __('Anda wajib meminta pembukaan kembali akses melalui Chat kepada Admin.') }}</div>
+                            <div class="mt-1">{{ __('Periksa bukti aktivitas login Anda atau hubungi Admin melalui Chat untuk meminta pembukaan akses kembali.') }}</div>
                         </div>
-                        @if($chatTargetId)
-                        <a href="{{ route('chat.index', ['contact_id' => $chatTargetId]) }}" class="btn btn-sm btn-danger rounded-pill w-100 fw-semibold">
-                            <i class="fas fa-comments me-1"></i>{{ __('Minta Buka Suspend via Chat Admin') }}
-                        </a>
-                        @endif
+                        <div class="d-flex flex-column gap-2">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger rounded-pill w-100 fw-semibold py-2 btn-open-my-vpn-devices"
+                                    data-url="{{ route('vpn.devices', $acc->id) }}"
+                                    data-username="{{ $acc->username }}"
+                                    data-protocol="{{ strtoupper($acc->protocol) }}"
+                                    data-server="{{ $acc->vpnServer?->name ?: $acc->display_domain }}"
+                                    data-default-window="1440"
+                                    data-suspended="1"
+                                    data-chat-url="{{ $chatTargetId ? route('chat.index', ['contact_id' => $chatTargetId]) : '' }}">
+                                <i class="fas fa-shield-halved me-1"></i>{{ __('Lihat Bukti Login & IP') }}
+                            </button>
+                            @if($chatTargetId)
+                            <a href="{{ route('chat.index', ['contact_id' => $chatTargetId]) }}" class="btn btn-sm btn-danger rounded-pill w-100 fw-semibold py-2">
+                                <i class="fas fa-comments me-1"></i>{{ __('Minta Buka Suspend via Chat Admin') }}
+                            </a>
+                            @endif
+                        </div>
                     @else
                         <div class="d-flex align-items-center gap-2">
                             <button type="button" class="btn btn-sm btn-primary rounded-pill flex-grow-1 fw-semibold py-2 btn-renew-my-vpn"
@@ -630,6 +670,7 @@
                                     data-status="{{ $acc->status }}"
                                     data-status-label="{{ $statusLabel }}"
                                     data-config-url="{{ route('vpn.config', $acc->id) }}"
+                                    data-devices-url="{{ route('vpn.devices', $acc->id) }}"
                                     data-sub-url="{{ ($acc->status === 'active' && $acc->protocol !== 'ssh' && !$adminSuspended) ? ($acc->subscription_url ?? '') : '' }}"
                                     data-payload='@json($acc->config_payload)'
                                     data-text="{{ $acc->config_link }}"
@@ -694,6 +735,17 @@
                         <i class="fas fa-copy text-muted small"></i>
                     </button>
 
+                    <button type="button" class="m3-sheet-action-tile" id="mySheetBtnDevices">
+                        <span class="m3-sheet-action-icon bg-primary-subtle text-primary">
+                            <i class="fas fa-satellite-dish"></i>
+                        </span>
+                        <span class="m3-sheet-action-text">
+                            <span class="m3-sheet-action-title">{{ __('Aktivitas & Log Login IP') }}</span>
+                            <span class="m3-sheet-action-sub">{{ __('Cek perangkat terhubung, riwayat IP & status strike') }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+
                     <form id="mySheetFormSuspend" method="POST" class="m-0 no-loader" data-bg-task="true" data-bg-type="vpn_suspend" data-bg-title="{{ __('Menangguhkan Akun VPN') }}">
                         @csrf
                         <button type="submit" class="m3-sheet-action-tile">
@@ -750,6 +802,151 @@
                             <i class="fas fa-chevron-right small opacity-75"></i>
                         </button>
                     </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Customer Device Login & Suspension Evidence Modal (M3 Bottom Sheet on Mobile) --}}
+<div class="modal fade" id="myVpnDeviceLogModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg m3-sheet-modal">
+        <div class="modal-content border-0" style="border-radius: 22px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-1">
+                <div class="min-w-0">
+                    <h5 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
+                        <i class="fas fa-shield-halved text-primary" id="myDevLogModalIcon"></i>
+                        <span id="myDevLogModalTitle" class="text-truncate">{{ __('Bukti Login & Aktivitas IP VPN') }}</span>
+                    </h5>
+                    <div class="small text-muted text-truncate" id="myDevLogModalSub">-</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
+            </div>
+            <div class="modal-body pt-2">
+                {{-- Filter Rentang & Refresh --}}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-1.5" role="group" aria-label="{{ __('Rentang Waktu Log') }}">
+                        <button type="button" class="btn btn-sm btn-light border text-body rounded-pill px-3 fw-semibold btn-my-devlog-window" data-window="5">5 {{ __('Menit') }}</button>
+                        <button type="button" class="btn btn-sm btn-light border text-body rounded-pill px-3 fw-semibold btn-my-devlog-window" data-window="60">1 {{ __('Jam') }}</button>
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold btn-my-devlog-window active" data-window="1440">24 {{ __('Jam') }}</button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold" id="btnRefreshMyDevLog">
+                        <i class="fas fa-rotate me-1"></i>{{ __('Refresh') }}
+                    </button>
+                </div>
+
+                <div id="myDevLogLoading" class="text-center py-4 d-none">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="small text-muted">{{ __('Mengambil bukti aktivitas login dari server VPN...') }}</div>
+                </div>
+
+                <div id="myDevLogError" class="alert alert-danger border-0 small d-none" style="border-radius: 14px;"></div>
+
+                <div id="myDevLogContent" class="d-none">
+                    {{-- Ringkasan Status Suspend (jika akun disuspend Admin / Sistem) --}}
+                    <div id="myDevLogSuspendBanner" class="alert alert-danger border-0 py-2.5 px-3 small mb-3 d-none" style="border-radius: 16px;">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="fas fa-shield-exclamation fs-5 mt-0.5 flex-shrink-0"></i>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-bold" id="myDevLogSuspendTitle">{{ __('Akun Disuspend Sistem') }}</div>
+                                <div class="mt-0.5 text-break" id="myDevLogSuspendReason">-</div>
+                                <div class="mt-1 opacity-75" style="font-size: 0.74rem;" id="myDevLogSuspendMeta"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Fallback jika live log VPS sementara tidak terjangkau --}}
+                    <div id="myDevLogUnavailableAlert" class="alert alert-warning border-0 py-2 px-3 small mb-3 d-none" style="border-radius: 14px;">
+                        <i class="fas fa-triangle-exclamation me-1"></i><span id="myDevLogUnavailableText"></span>
+                    </div>
+
+                    {{-- 3 KPI Ringkas --}}
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <div class="p-2.5 rounded-4 border text-center h-100" style="background: var(--surface-container-low);">
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('Online Sekarang') }}</div>
+                                <div class="fs-6 fs-md-5 fw-bold text-success m3-tabular-nums" id="myDevLogOnlineCount">0 / 1</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2.5 rounded-4 border text-center h-100" style="background: var(--surface-container-low);">
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('IP Terdeteksi') }}</div>
+                                <div class="fs-6 fs-md-5 fw-bold text-body m3-tabular-nums" id="myDevLogRecentCount">0</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2.5 rounded-4 border text-center h-100" style="background: var(--surface-container-low);">
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ __('Strike Limit') }}</div>
+                                <div class="fs-6 fs-md-5 fw-bold text-warning-emphasis m3-tabular-nums" id="myDevLogStrikeCount">0 / 4</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Bagian 1 (Prioritas Atas): Bukti Pelanggaran Batas IP --}}
+                    <div id="myDevLogViolationsWrap" class="mb-3 d-none">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <div class="small fw-bold text-danger">
+                                <i class="fas fa-triangle-exclamation me-1"></i>{{ __('Bukti Pelanggaran Batas Multi-Login IP') }}
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger rounded-pill" id="myDevLogViolationsBadge">0</span>
+                        </div>
+                        <div id="myDevLogViolationsList" class="d-flex flex-column gap-2" style="max-height: 240px; overflow-y: auto;"></div>
+                    </div>
+
+                    {{-- Info bila akun disuspend manual tanpa catatan auto-limit --}}
+                    <div id="myDevLogNoViolationInfo" class="alert alert-secondary border-0 py-2 px-3 small mb-3 d-none" style="border-radius: 14px;">
+                        <i class="fas fa-circle-info me-1"></i><span id="myDevLogNoViolationText"></span>
+                    </div>
+
+                    {{-- Hint proxy lokal ramah pelanggan (tanpa bocorkan instruksi admin VPS) --}}
+                    <div id="myDevLogLoopbackHint" class="alert alert-info border-0 py-2 px-3 small mb-2.5 d-none" style="border-radius: 12px;">
+                        <i class="fas fa-circle-info me-1"></i>{{ __('Sebagian koneksi tercatat melalui proxy internal server. Silakan rujuk daftar IP pada bagian Bukti Pelanggaran di atas atau hubungi Admin bila membutuhkan rincian tambahan.') }}
+                    </div>
+
+                    {{-- Bagian 2: Riwayat IP / Perangkat Terdeteksi --}}
+                    <div class="small fw-bold text-body mb-2 d-flex align-items-center justify-content-between gap-2">
+                        <span><i class="fas fa-network-wired text-primary me-1"></i>{{ __('Riwayat IP / Perangkat Terdeteksi') }}</span>
+                        <span class="text-muted fw-normal" style="font-size: 0.74rem;" id="myDevLogWindowLabel">24 {{ __('Jam') }}</span>
+                    </div>
+
+                    <div id="myDevLogEmpty" class="p-3 rounded-4 border text-center text-muted small d-none" style="background: var(--surface-container-low);">
+                        <i class="fas fa-check-circle text-success me-1"></i><span id="myDevLogEmptyText">{{ __('Tidak ada aktivitas perangkat tercatat pada rentang waktu ini.') }}</span>
+                    </div>
+
+                    <div id="myDevLogDevicesBody" class="d-none">
+                        {{-- Desktop Table --}}
+                        <div class="table-responsive rounded-3 border d-none d-md-block" id="myDevLogTableWrap">
+                            <table class="table table-sm table-hover align-middle mb-0 small">
+                                <thead class="bg-body-tertiary">
+                                    <tr>
+                                        <th class="ps-3">{{ __('Alamat IP / Sesi') }}</th>
+                                        <th>{{ __('Status') }}</th>
+                                        <th>{{ __('Aktivitas') }}</th>
+                                        <th>{{ __('Pertama Aktif') }}</th>
+                                        <th class="pe-3">{{ __('Terakhir Aktif') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="myDevLogTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        {{-- Mobile Compact Device Cards (Zero Horizontal Scroll) --}}
+                        <div class="d-md-none">
+                            <div class="d-flex flex-column gap-2" id="myDevLogMobileList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-1 d-flex flex-wrap justify-content-between gap-2">
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold d-none" id="btnCopyMyDevLogSummary">
+                    <i class="fas fa-copy me-1"></i>{{ __('Salin Ringkasan') }}
+                </button>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a href="#" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold d-none" id="btnMyDevLogChatAdmin">
+                        <i class="fas fa-comments me-1"></i>{{ __('Chat Admin') }}
+                    </a>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
                 </div>
             </div>
         </div>
@@ -2204,6 +2401,7 @@ document.addEventListener('DOMContentLoaded', function () {
             status: btn.dataset.status || '',
             statusLabel: btn.dataset.statusLabel || '',
             configUrl: btn.dataset.configUrl || '',
+            devicesUrl: btn.dataset.devicesUrl || '',
             subUrl: btn.dataset.subUrl || '',
             payload: parsedPayload,
             text: btn.dataset.text || '',
@@ -2258,6 +2456,326 @@ document.addEventListener('DOMContentLoaded', function () {
             false,
             myActiveSheet.subUrl || ''
         );
+    });
+
+    // 5. Customer VPN Device Login & Suspension Evidence Modal
+    const myDevLogModalEl = document.getElementById('myVpnDeviceLogModal');
+    let myActiveDevLog = {
+        url: '',
+        windowMinutes: 1440,
+        chatUrl: '',
+        lastSummaryText: '',
+    };
+
+    function formatWindowLabel(mins) {
+        if (mins <= 5) return '5 {{ __("Menit Terakhir") }}';
+        if (mins <= 60) return '1 {{ __("Jam Terakhir") }}';
+        return '24 {{ __("Jam Terakhir") }}';
+    }
+
+    async function loadMyVpnDeviceLogs(url, windowMinutes, forceRefresh) {
+        if (!url || !myDevLogModalEl) return;
+        myActiveDevLog.url = url;
+        myActiveDevLog.windowMinutes = windowMinutes || 60;
+
+        document.querySelectorAll('.btn-my-devlog-window').forEach(b => {
+            const isActive = parseInt(b.dataset.window, 10) === myActiveDevLog.windowMinutes;
+            b.classList.toggle('active', isActive);
+            b.classList.toggle('btn-primary', isActive);
+            b.classList.toggle('btn-light', !isActive);
+            b.classList.toggle('border', !isActive);
+            b.classList.toggle('text-body', !isActive);
+        });
+
+        const loadingEl = document.getElementById('myDevLogLoading');
+        const errEl = document.getElementById('myDevLogError');
+        const contentEl = document.getElementById('myDevLogContent');
+        const copyBtn = document.getElementById('btnCopyMyDevLogSummary');
+        loadingEl.classList.remove('d-none');
+        errEl.classList.add('d-none');
+        contentEl.classList.add('d-none');
+        if (copyBtn) copyBtn.classList.add('d-none');
+
+        try {
+            const qs = '?window_minutes=' + encodeURIComponent(myActiveDevLog.windowMinutes) + (forceRefresh ? '&refresh=1' : '');
+            const res = await fetch(url + qs, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const json = await res.json();
+            loadingEl.classList.add('d-none');
+
+            if (!res.ok || !json.success) {
+                errEl.textContent = json.message || '{{ __("Gagal mengambil bukti login perangkat dari server VPN.") }}';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            const acct = json.account || {};
+            const data = json.data || {};
+            const ipLim = parseInt(data.ip_limit || acct.ip_limit || 1, 10);
+
+            document.getElementById('myDevLogModalTitle').textContent = (acct.is_admin_suspended ? '{{ __("Bukti Login:") }} ' : '{{ __("Aktivitas IP:") }} ') + (acct.username || '-');
+            document.getElementById('myDevLogModalSub').textContent = (acct.protocol || '-') + ' • ' + (acct.server || '-') + ' • Limit ' + ipLim + ' IP';
+
+            const iconEl = document.getElementById('myDevLogModalIcon');
+            if (iconEl) {
+                iconEl.className = 'fas ' + (acct.is_admin_suspended ? 'fa-shield-halved text-danger' : 'fa-satellite-dish text-primary');
+            }
+
+            // Suspension summary banner
+            const suspBanner = document.getElementById('myDevLogSuspendBanner');
+            if (acct.is_admin_suspended) {
+                suspBanner.classList.remove('d-none');
+                document.getElementById('myDevLogSuspendTitle').textContent = acct.is_system_suspended
+                    ? '{{ __("Akun Disuspend Otomatis oleh Sistem") }}'
+                    : '{{ __("Akun Disuspend oleh Admin") }}';
+                document.getElementById('myDevLogSuspendReason').textContent = acct.suspended_reason || '{{ __("Ditangguhkan karena pelanggaran kebijakan penggunaan.") }}';
+                const metaParts = [];
+                if (acct.suspended_at) metaParts.push('{{ __("Waktu suspend:") }} ' + acct.suspended_at);
+                metaParts.push('{{ __("Batas perangkat:") }} ' + ipLim + ' IP');
+                if (acct.is_system_suspended && !acct.is_expired_grace) {
+                    metaParts.push('{{ __("Auto-suspend aktif setelah terdeteksi melebihi batas IP 4x berturut-turut.") }}');
+                }
+                document.getElementById('myDevLogSuspendMeta').textContent = metaParts.join(' • ');
+            } else {
+                suspBanner.classList.add('d-none');
+            }
+
+            // Live unavailable fallback notice
+            const unavailEl = document.getElementById('myDevLogUnavailableAlert');
+            if (json.live_unavailable) {
+                document.getElementById('myDevLogUnavailableText').textContent = json.live_message || '{{ __("Log live dari server VPN sedang tidak dapat dijangkau sementara.") }}';
+                unavailEl.classList.remove('d-none');
+            } else {
+                unavailEl.classList.add('d-none');
+            }
+
+            // KPIs
+            const onlineCount = parseInt(data.active_device_count || 0, 10);
+            const onlineEl = document.getElementById('myDevLogOnlineCount');
+            onlineEl.textContent = onlineCount + ' / ' + ipLim;
+            onlineEl.className = 'fs-6 fs-md-5 fw-bold m3-tabular-nums ' + (onlineCount > ipLim ? 'text-danger' : 'text-success');
+
+            document.getElementById('myDevLogRecentCount').textContent = String(data.recent_device_count || 0);
+            const strikes = parseInt(data.current_strikes || 0, 10);
+            const reqStrikes = parseInt(data.required_strikes || 4, 10);
+            const strikeEl = document.getElementById('myDevLogStrikeCount');
+            strikeEl.textContent = strikes + ' / ' + reqStrikes;
+            strikeEl.className = 'fs-6 fs-md-5 fw-bold m3-tabular-nums ' + (strikes > 0 ? 'text-danger' : 'text-muted');
+
+            // Structured violations timeline
+            const parsedViolations = Array.isArray(data.parsed_violations) ? data.parsed_violations : [];
+            const violWrap = document.getElementById('myDevLogViolationsWrap');
+            const violList = document.getElementById('myDevLogViolationsList');
+            const violBadge = document.getElementById('myDevLogViolationsBadge');
+            const noViolInfo = document.getElementById('myDevLogNoViolationInfo');
+            const noViolText = document.getElementById('myDevLogNoViolationText');
+
+            if (parsedViolations.length > 0) {
+                violWrap.classList.remove('d-none');
+                noViolInfo.classList.add('d-none');
+                if (violBadge) violBadge.textContent = String(parsedViolations.length) + ' {{ __("catatan") }}';
+                violList.innerHTML = parsedViolations.map(v => {
+                    if (!v.is_structured) {
+                        return `<div class="p-2.5 rounded-3 border bg-body-tertiary font-monospace small text-break">${escHtml(v.raw || '-')}</div>`;
+                    }
+                    const ipChips = Array.isArray(v.ips) && v.ips.length > 0
+                        ? v.ips.map(item => `
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill font-monospace fw-semibold px-2 py-1" style="font-size: 0.72rem;">
+                                <i class="fas fa-desktop me-1 opacity-75"></i>${escHtml(item.ip || '-')}${item.hits !== null && item.hits !== undefined ? ' <span class="opacity-75">(' + escHtml(item.hits) + 'x)</span>' : ''}
+                            </span>
+                        `).join('')
+                        : '<span class="text-muted small">-</span>';
+
+                    const countBadge = (v.detected_ip_count !== null && v.detected_ip_count !== undefined)
+                        ? `<span class="badge bg-danger text-white rounded-pill" style="font-size: 0.68rem;">${escHtml(v.detected_ip_count)} / ${escHtml(v.ip_limit || ipLim)} IP</span>`
+                        : '';
+                    const strikeBadge = (v.strikes !== null && v.strikes !== undefined)
+                        ? `<span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" style="font-size: 0.68rem;">Strike ${escHtml(v.strikes)}/${escHtml(reqStrikes)}</span>`
+                        : '';
+
+                    return `
+                        <div class="p-2.5 rounded-4 border" style="background: var(--surface-container-low); border-color: rgba(220, 53, 69, 0.25) !important;">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1.5 mb-2">
+                                <span class="font-monospace small fw-semibold text-body">
+                                    <i class="far fa-clock text-danger me-1"></i>${escHtml(v.timestamp || '-')}
+                                </span>
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    ${countBadge}
+                                    ${strikeBadge}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1.5">${ipChips}</div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                violWrap.classList.add('d-none');
+                violList.innerHTML = '';
+                if (acct.is_admin_suspended && !json.live_unavailable) {
+                    noViolInfo.classList.remove('d-none');
+                    noViolText.textContent = acct.is_system_suspended
+                        ? '{{ __("Catatan detail pelanggaran lama pada server mungkin sudah terotasi, namun alasan suspend tercatat di atas. Silakan hubungi Admin bila ingin verifikasi lebih lanjut.") }}'
+                        : '{{ __("Akun ini ditangguhkan langsung oleh Admin (bukan dari auto-limit IP otomatis). Silakan hubungi Admin melalui Chat untuk klarifikasi.") }}';
+                } else {
+                    noViolInfo.classList.add('d-none');
+                }
+            }
+
+            // Loopback hint
+            const loopbackHint = document.getElementById('myDevLogLoopbackHint');
+            if (loopbackHint) {
+                loopbackHint.classList.toggle('d-none', !data.loopback_only);
+            }
+
+            // Devices list (Desktop Table + Mobile Cards)
+            const windowLabelEl = document.getElementById('myDevLogWindowLabel');
+            if (windowLabelEl) windowLabelEl.textContent = formatWindowLabel(myActiveDevLog.windowMinutes);
+
+            const devices = Array.isArray(data.devices) ? data.devices : [];
+            const emptyEl = document.getElementById('myDevLogEmpty');
+            const emptyTextEl = document.getElementById('myDevLogEmptyText');
+            const devicesBody = document.getElementById('myDevLogDevicesBody');
+            const tbody = document.getElementById('myDevLogTableBody');
+            const mobileList = document.getElementById('myDevLogMobileList');
+
+            if (devices.length === 0) {
+                emptyEl.classList.remove('d-none');
+                if (emptyTextEl) {
+                    emptyTextEl.textContent = acct.is_admin_suspended
+                        ? '{{ __("Tidak ada koneksi baru pada rentang waktu ini karena akun sedang ditangguhkan.") }}'
+                        : '{{ __("Belum ada aktivitas perangkat tercatat pada rentang waktu ini.") }}';
+                }
+                if (devicesBody) devicesBody.classList.add('d-none');
+                tbody.innerHTML = '';
+                if (mobileList) mobileList.innerHTML = '';
+            } else {
+                emptyEl.classList.add('d-none');
+                if (devicesBody) devicesBody.classList.remove('d-none');
+                tbody.innerHTML = devices.map(d => `
+                    <tr>
+                        <td class="ps-3 font-monospace fw-semibold text-body">${escHtml(d.ip || '-')}</td>
+                        <td>
+                            ${d.is_online
+                                ? '<span class="badge bg-success-subtle text-success rounded-pill"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i>Online</span>'
+                                : '<span class="badge bg-secondary-subtle text-secondary rounded-pill">Idle</span>'}
+                        </td>
+                        <td class="m3-tabular-nums">${escHtml(d.hits || 0)}x</td>
+                        <td class="text-muted font-monospace" style="font-size:0.74rem;">${escHtml(d.first_seen || '-')}</td>
+                        <td class="pe-3 text-muted font-monospace" style="font-size:0.74rem;">${escHtml(d.last_seen || '-')}</td>
+                    </tr>
+                `).join('');
+
+                if (mobileList) {
+                    mobileList.innerHTML = devices.map(d => `
+                        <div class="p-2.5 rounded-4 border" style="background: var(--surface-container-low);">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <span class="font-monospace fw-bold text-body small text-break">${escHtml(d.ip || '-')}</span>
+                                ${d.is_online
+                                    ? '<span class="badge bg-success-subtle text-success rounded-pill flex-shrink-0"><i class="fas fa-circle me-1" style="font-size:0.45rem;"></i>Online</span>'
+                                    : '<span class="badge bg-secondary-subtle text-secondary rounded-pill flex-shrink-0">Idle</span>'}
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 text-muted" style="font-size: 0.72rem;">
+                                <span>{{ __("Aktivitas:") }} <strong class="text-body">${escHtml(d.hits || 0)}x</strong></span>
+                                <span class="font-monospace">{{ __("Terakhir:") }} ${escHtml(d.last_seen || '-')}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // Build copyable plain-text summary for customer support chat
+            const lines = [
+                'Akun VPN: ' + (acct.username || '-') + ' (' + (acct.protocol || '-') + ')',
+                'Server: ' + (acct.server || '-') + ' | Limit: ' + ipLim + ' IP',
+                'Status: ' + (acct.is_admin_suspended ? (acct.is_system_suspended ? 'Disuspend Sistem' : 'Disuspend Admin') : (acct.status || '-')),
+            ];
+            if (acct.suspended_reason) lines.push('Alasan: ' + acct.suspended_reason);
+            if (acct.suspended_at) lines.push('Waktu Suspend: ' + acct.suspended_at);
+            if (parsedViolations.length > 0) {
+                lines.push('Bukti Pelanggaran Terbaru:');
+                parsedViolations.slice(0, 3).forEach(v => {
+                    const ipText = Array.isArray(v.ips) && v.ips.length > 0
+                        ? v.ips.map(i => i.ip + (i.hits !== null ? '(' + i.hits + 'x)' : '')).join(', ')
+                        : v.raw;
+                    lines.push('- [' + (v.timestamp || '-') + '] ' + (v.detected_ip_count ?? '?') + '/' + (v.ip_limit || ipLim) + ' IP: ' + ipText);
+                });
+            }
+            myActiveDevLog.lastSummaryText = lines.join('\n');
+            if (copyBtn) copyBtn.classList.remove('d-none');
+
+            contentEl.classList.remove('d-none');
+        } catch (e) {
+            loadingEl.classList.add('d-none');
+            errEl.textContent = '{{ __("Terjadi kesalahan jaringan saat menghubungi server VPN.") }}';
+            errEl.classList.remove('d-none');
+        }
+    }
+
+    function openMyVpnDeviceModal(opts) {
+        if (!myDevLogModalEl || !opts.url) return;
+        myActiveDevLog.chatUrl = opts.chatUrl || '';
+        const chatBtn = document.getElementById('btnMyDevLogChatAdmin');
+        if (chatBtn) {
+            if (opts.suspended && opts.chatUrl) {
+                chatBtn.href = opts.chatUrl;
+                chatBtn.classList.remove('d-none');
+            } else {
+                chatBtn.classList.add('d-none');
+            }
+        }
+        document.getElementById('myDevLogModalTitle').textContent = (opts.suspended ? '{{ __("Bukti Login:") }} ' : '{{ __("Aktivitas IP:") }} ') + (opts.username || '');
+        document.getElementById('myDevLogModalSub').textContent = (opts.protocol || '-') + ' • ' + (opts.server || '-');
+        bootstrap.Modal.getOrCreateInstance(myDevLogModalEl).show();
+        loadMyVpnDeviceLogs(opts.url, opts.defaultWindow || 60, false);
+    }
+
+    document.addEventListener('click', function (ev) {
+        const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-my-vpn-devices') : null;
+        if (!btn) return;
+        openMyVpnDeviceModal({
+            url: btn.dataset.url || '',
+            username: btn.dataset.username || '',
+            protocol: btn.dataset.protocol || '',
+            server: btn.dataset.server || '',
+            defaultWindow: parseInt(btn.dataset.defaultWindow || '60', 10),
+            suspended: btn.dataset.suspended === '1',
+            chatUrl: btn.dataset.chatUrl || '',
+        });
+    });
+
+    document.getElementById('mySheetBtnDevices')?.addEventListener('click', function () {
+        if (!myActiveSheet || !myActiveSheet.devicesUrl) return;
+        bootstrap.Modal.getOrCreateInstance(mySheetModalEl).hide();
+        openMyVpnDeviceModal({
+            url: myActiveSheet.devicesUrl,
+            username: myActiveSheet.username,
+            protocol: myActiveSheet.protocol,
+            server: myActiveSheet.server,
+            defaultWindow: 60,
+            suspended: false,
+            chatUrl: '',
+        });
+    });
+
+    document.querySelectorAll('.btn-my-devlog-window').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!myActiveDevLog.url) return;
+            loadMyVpnDeviceLogs(myActiveDevLog.url, parseInt(this.dataset.window || '60', 10), false);
+        });
+    });
+
+    document.getElementById('btnRefreshMyDevLog')?.addEventListener('click', function () {
+        if (!myActiveDevLog.url) return;
+        loadMyVpnDeviceLogs(myActiveDevLog.url, myActiveDevLog.windowMinutes, true);
+    });
+
+    document.getElementById('btnCopyMyDevLogSummary')?.addEventListener('click', function () {
+        if (!myActiveDevLog.lastSummaryText) return;
+        navigator.clipboard?.writeText(myActiveDevLog.lastSummaryText);
+        const orig = this.innerHTML;
+        this.innerHTML = '<i class="fas fa-check text-success me-1"></i>{{ __("Ringkasan Tersalin!") }}';
+        setTimeout(() => { this.innerHTML = orig; }, 1600);
     });
 
     // Deferred Live Traffic Sync for Customer VPN (Instant Blade Shell)

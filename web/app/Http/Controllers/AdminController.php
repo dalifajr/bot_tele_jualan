@@ -687,25 +687,8 @@ class AdminController extends Controller
 
     public function users(Request $request)
     {
-        $query = User::orderBy('created_at', 'desc');
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('username', 'like', "%{$search}%")
-                  ->orWhere('full_name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('telegram_id', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('role')) {
-            if ($request->role === 'suspended') {
-                $query->where('is_suspended', true);
-            } else {
-                $query->where('role', $request->role);
-            }
-        }
+        $sort = $this->resolveAdminUsersSort($request);
+        $query = $this->buildAdminUsersQuery($request, $sort);
 
         // Metrics
         $customerCount = User::where('role', 'customer')->count();
@@ -713,10 +696,124 @@ class AdminController extends Controller
         $adminCount = User::where('role', 'admin')->count();
         $suspendedCount = User::where('is_suspended', true)->count();
 
-        $users = $query->paginate(10);
+        $users = $query->paginate(10)->withQueryString();
         return view('admin.users.index', compact(
-            'users', 'customerCount', 'sellerCount', 'adminCount', 'suspendedCount'
+            'users', 'customerCount', 'sellerCount', 'adminCount', 'suspendedCount', 'sort'
         ));
+    }
+
+    private function resolveAdminUsersSort(Request $request): string
+    {
+        $allowed = ['newest', 'spending_desc', 'spending_asc', 'orders_desc', 'wallet_desc'];
+        $sort = strtolower(trim((string) $request->input('sort', 'newest')));
+
+        return in_array($sort, $allowed, true) ? $sort : 'newest';
+    }
+
+    /**
+     * Build the filtered & sorted Admin Users query with non-overlapping total spending aggregation:
+     * delivered orders + net wallet VPN renewals (VPN-RENEW-*) + paid custom payments.
+     */
+    private function buildAdminUsersQuery(Request $request, ?string $sort = null)
+    {
+        $sort = $sort ?? $this->resolveAdminUsersSort($request);
+
+        $orderSpendSub = \Illuminate\Support\Facades\DB::table('orders')
+            ->selectRaw('customer_id, COALESCE(SUM(total_amount), 0) as orders_spending, COUNT(*) as delivered_orders_count')
+            ->where('status', 'delivered')
+            ->whereNull('deleted_at')
+            ->groupBy('customer_id');
+
+        $hasWalletTx = \Illuminate\Support\Facades\Schema::hasTable('wallet_transactions');
+        $hasCustomPay = \Illuminate\Support\Facades\Schema::hasTable('custom_payments');
+
+        $query = User::query()
+            ->leftJoinSub($orderSpendSub, 'ord_sp', 'ord_sp.customer_id', '=', 'users.id');
+
+        $vpnRenewExpr = '0';
+        $vpnRenewCountExpr = '0';
+        if ($hasWalletTx) {
+            $walletRenewSub = \Illuminate\Support\Facades\DB::table('wallet_transactions')
+                ->selectRaw("
+                    user_id,
+                    COALESCE(SUM(CASE WHEN type = 'debit' AND category = 'purchase' AND reference LIKE 'VPN-RENEW-%' THEN amount ELSE 0 END), 0)
+                    - COALESCE(SUM(CASE WHEN type = 'credit' AND category = 'refund' AND reference LIKE 'VPN-RENEW-REFUND-%' THEN amount ELSE 0 END), 0)
+                    as vpn_renew_net,
+                    COALESCE(SUM(CASE WHEN type = 'debit' AND category = 'purchase' AND reference LIKE 'VPN-RENEW-%' THEN 1 ELSE 0 END), 0) as vpn_renew_count
+                ")
+                ->groupBy('user_id');
+
+            $query->leftJoinSub($walletRenewSub, 'wlt_sp', 'wlt_sp.user_id', '=', 'users.id');
+            $vpnRenewExpr = '(CASE WHEN COALESCE(wlt_sp.vpn_renew_net, 0) > 0 THEN COALESCE(wlt_sp.vpn_renew_net, 0) ELSE 0 END)';
+            $vpnRenewCountExpr = 'COALESCE(wlt_sp.vpn_renew_count, 0)';
+        }
+
+        $customPayExpr = '0';
+        $customPayCountExpr = '0';
+        if ($hasCustomPay) {
+            $customPaySub = \Illuminate\Support\Facades\DB::table('custom_payments')
+                ->selectRaw('customer_id, COALESCE(SUM(amount), 0) as custom_payment_spending, COUNT(*) as paid_custom_payments_count')
+                ->where('status', 'paid')
+                ->whereNotNull('customer_id')
+                ->groupBy('customer_id');
+
+            $query->leftJoinSub($customPaySub, 'cp_sp', 'cp_sp.customer_id', '=', 'users.id');
+            $customPayExpr = 'COALESCE(cp_sp.custom_payment_spending, 0)';
+            $customPayCountExpr = 'COALESCE(cp_sp.paid_custom_payments_count, 0)';
+        }
+
+        $totalSpendingExpr = "(COALESCE(ord_sp.orders_spending, 0) + {$vpnRenewExpr} + {$customPayExpr})";
+
+        $query->select([
+            'users.*',
+            \Illuminate\Support\Facades\DB::raw('COALESCE(ord_sp.orders_spending, 0) as orders_spending'),
+            \Illuminate\Support\Facades\DB::raw('COALESCE(ord_sp.delivered_orders_count, 0) as delivered_orders_count'),
+            \Illuminate\Support\Facades\DB::raw("{$vpnRenewExpr} as vpn_renew_spending"),
+            \Illuminate\Support\Facades\DB::raw("{$vpnRenewCountExpr} as vpn_renew_count"),
+            \Illuminate\Support\Facades\DB::raw("{$customPayExpr} as custom_payment_spending"),
+            \Illuminate\Support\Facades\DB::raw("{$customPayCountExpr} as paid_custom_payments_count"),
+            \Illuminate\Support\Facades\DB::raw("{$totalSpendingExpr} as total_spending"),
+        ]);
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('users.username', 'like', "%{$search}%")
+                  ->orWhere('users.full_name', 'like', "%{$search}%")
+                  ->orWhere('users.email', 'like', "%{$search}%")
+                  ->orWhere('users.telegram_id', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('role')) {
+            if ($request->role === 'suspended') {
+                $query->where('users.is_suspended', true);
+            } else {
+                $query->where('users.role', $request->role);
+            }
+        }
+
+        match ($sort) {
+            'spending_desc' => $query
+                ->orderByRaw("{$totalSpendingExpr} DESC")
+                ->orderByRaw('COALESCE(ord_sp.delivered_orders_count, 0) DESC')
+                ->orderByDesc('users.id'),
+            'spending_asc' => $query
+                ->orderByRaw("{$totalSpendingExpr} ASC")
+                ->orderByDesc('users.id'),
+            'orders_desc' => $query
+                ->orderByRaw('COALESCE(ord_sp.delivered_orders_count, 0) DESC')
+                ->orderByRaw("{$totalSpendingExpr} DESC")
+                ->orderByDesc('users.id'),
+            'wallet_desc' => $query
+                ->orderByRaw('COALESCE(users.customer_wallet_balance, 0) DESC')
+                ->orderByDesc('users.id'),
+            default => $query
+                ->orderByDesc('users.created_at')
+                ->orderByDesc('users.id'),
+        };
+
+        return $query;
     }
 
     public function sellers(Request $request)
@@ -2179,27 +2276,8 @@ class AdminController extends Controller
             'created_at' => now(),
         ]);
 
-        $query = User::orderBy('created_at', 'desc');
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('username', 'like', "%{$search}%")
-                  ->orWhere('full_name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('telegram_id', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('role')) {
-            if ($request->role === 'suspended') {
-                $query->where('is_suspended', true);
-            } else {
-                $query->where('role', $request->role);
-            }
-        }
-
-        $users = $query->get();
+        $sort = $this->resolveAdminUsersSort($request);
+        $users = $this->buildAdminUsersQuery($request, $sort)->get();
 
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -2239,13 +2317,25 @@ class AdminController extends Controller
             ],
         ];
 
-        $headers = ['No', 'ID Telegram', 'Username', 'Nama Lengkap', 'Email', 'Role', 'Status', 'Tanggal Bergabung'];
+        $headers = [
+            'No',
+            'ID Telegram',
+            'Username',
+            'Nama Lengkap',
+            'Email',
+            'Role',
+            'Status',
+            'Jumlah Pesanan',
+            'Total Spending (Rp)',
+            'Saldo Dompet (Rp)',
+            'Tanggal Bergabung',
+        ];
         $col = 'A';
         foreach ($headers as $header) {
             $sheet->setCellValue($col . '1', $header);
             $col++;
         }
-        $sheet->getStyle('A1:H1')->applyFromArray($headerStyle);
+        $sheet->getStyle('A1:K1')->applyFromArray($headerStyle);
         $sheet->getRowDimension(1)->setRowHeight(25);
 
         $row = 2;
@@ -2258,20 +2348,26 @@ class AdminController extends Controller
             $sheet->setCellValue('E' . $row, $user->email ?? '-');
             $sheet->setCellValue('F' . $row, ucfirst($user->role));
             $sheet->setCellValue('G' . $row, $user->is_suspended ? 'Suspended' : 'Aktif');
-            $sheet->setCellValue('H' . $row, $user->created_at ? $user->created_at->format('Y-m-d H:i:s') : '-');
+            $sheet->setCellValue('H' . $row, (int) ($user->delivered_orders_count ?? 0));
+            $sheet->setCellValue('I' . $row, (int) ($user->total_spending ?? 0));
+            $sheet->setCellValue('J' . $row, (int) ($user->customer_wallet_balance ?? 0));
+            $sheet->setCellValue('K' . $row, $user->created_at ? $user->created_at->format('Y-m-d H:i:s') : '-');
 
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle('B' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle('F' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle('G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle('H' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('I' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('J' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('K' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
 
-            $sheet->getStyle('A' . $row . ':H' . $row)->applyFromArray($dataBorderStyle);
+            $sheet->getStyle('A' . $row . ':K' . $row)->applyFromArray($dataBorderStyle);
             $sheet->getRowDimension($row)->setRowHeight(20);
             $row++;
         }
 
-        foreach (range('A', 'H') as $colChar) {
+        foreach (range('A', 'K') as $colChar) {
             $sheet->getColumnDimension($colChar)->setAutoSize(true);
         }
 

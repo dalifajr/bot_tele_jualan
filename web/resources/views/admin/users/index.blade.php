@@ -47,30 +47,45 @@
     </div>
 </div>
 
+@php
+    $currentSort = $sort ?? request('sort', 'newest');
+    $isSpendingFocused = in_array($currentSort, ['spending_desc', 'spending_asc', 'orders_desc'], true);
+    $hasActiveFilter = request()->filled('search') || request()->filled('role') || ($currentSort !== 'newest');
+@endphp
+
 <div class="card border mb-4" style="border-radius: 16px;">
     <div class="card-body p-3">
         <form action="{{ route('admin.users.index') }}" method="GET" class="row g-2 align-items-center">
-            <div class="col-md-5">
+            <div class="col-12 col-lg-4">
                 <div class="input-group">
                     <span class="input-group-text bg-body-tertiary border-0"><i class="fas fa-search text-muted"></i></span>
                     <input type="text" name="search" class="form-control border-0 bg-body-tertiary" placeholder="{{ __('Cari username, nama, email, atau ID Telegram...') }}" value="{{ request('search') }}">
                 </div>
             </div>
-            <div class="col-12 col-md-3">
-                <select name="role" class="form-select border-0 bg-body-tertiary">
-                    <option value="">{{ __('Semua Role / Status') }}</option>
-                    <option value="customer" {{ request('role') === 'customer' ? 'selected' : '' }}>{{ __('Customer (Biasa)') }}</option>
-                    <option value="seller" {{ request('role') === 'seller' ? 'selected' : '' }}>{{ __('Seller (Penjual Mitra)') }}</option>
-                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>{{ __('Admin (Penuh)') }}</option>
+            <div class="col-6 col-md-4 col-lg-2">
+                <select name="role" class="form-select border-0 bg-body-tertiary" aria-label="{{ __('Filter Role / Status') }}">
+                    <option value="">{{ __('Semua Role') }}</option>
+                    <option value="customer" {{ request('role') === 'customer' ? 'selected' : '' }}>{{ __('Customer') }}</option>
+                    <option value="seller" {{ request('role') === 'seller' ? 'selected' : '' }}>{{ __('Seller Mitra') }}</option>
+                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>{{ __('Admin') }}</option>
                     <option value="suspended" {{ request('role') === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
                 </select>
             </div>
-            <div class="col-12 col-md-4 d-flex gap-2 justify-content-end">
+            <div class="col-6 col-md-4 col-lg-3">
+                <select name="sort" class="form-select border-0 bg-body-tertiary" aria-label="{{ __('Urutkan Pengguna') }}">
+                    <option value="newest" {{ $currentSort === 'newest' ? 'selected' : '' }}>{{ __('Urutkan: Terbaru') }}</option>
+                    <option value="spending_desc" {{ $currentSort === 'spending_desc' ? 'selected' : '' }}>{{ __('Spending Terbanyak') }}</option>
+                    <option value="spending_asc" {{ $currentSort === 'spending_asc' ? 'selected' : '' }}>{{ __('Spending Terendah') }}</option>
+                    <option value="orders_desc" {{ $currentSort === 'orders_desc' ? 'selected' : '' }}>{{ __('Pesanan Terbanyak') }}</option>
+                    <option value="wallet_desc" {{ $currentSort === 'wallet_desc' ? 'selected' : '' }}>{{ __('Saldo Dompet Terbanyak') }}</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-4 col-lg-3 d-flex gap-2 justify-content-end">
                 <button type="submit" class="btn btn-primary px-3 rounded-pill flex-fill text-nowrap">
-                    <i class="fas fa-filter me-1"></i>{{ __('Cari & Filter') }}
+                    <i class="fas fa-filter me-1"></i>{{ __('Filter') }}
                 </button>
-                @if(request('search') || request('role'))
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-light px-3 rounded-pill text-nowrap">{{ __('Reset') }}</a>
+                @if($hasActiveFilter)
+                    <a href="{{ route('admin.users.index') }}" class="btn btn-light border px-3 rounded-pill text-nowrap">{{ __('Reset') }}</a>
                 @endif
                 <button type="button" class="btn btn-success px-3 rounded-pill text-nowrap" title="{{ __('Ekspor ke Excel') }}" onclick="confirmExport()">
                     <i class="fas fa-file-excel me-1"></i>{{ __('Ekspor') }}
@@ -90,7 +105,8 @@
                     <tr class="text-secondary small border-bottom">
                         <th class="px-4 py-3 border-0">{{ __('Telegram ID') }}</th>
                         <th class="py-3 border-0">{{ __('Nama & Username') }}</th>
-                        <th class="py-3 border-0">{{ __('Email') }}</th>
+                        <th class="py-3 border-0">{{ __('Email & Saldo') }}</th>
+                        <th class="py-3 border-0 text-end">{{ __('Total Spending') }}</th>
                         <th class="py-3 border-0">{{ __('Status & Role') }}</th>
                         <th class="py-3 border-0">{{ __('Bergabung') }}</th>
                         <th class="py-3 border-0 text-end px-4">{{ __('Aksi') }}</th>
@@ -98,6 +114,27 @@
                 </thead>
                 <tbody>
                     @foreach($users as $user)
+                    @php
+                        $totalSpending = (int) ($user->total_spending ?? 0);
+                        $ordersSpending = (int) ($user->orders_spending ?? 0);
+                        $deliveredOrders = (int) ($user->delivered_orders_count ?? 0);
+                        $vpnRenewSpending = (int) ($user->vpn_renew_spending ?? 0);
+                        $vpnRenewCount = (int) ($user->vpn_renew_count ?? 0);
+                        $customPaySpending = (int) ($user->custom_payment_spending ?? 0);
+                        $customPayCount = (int) ($user->paid_custom_payments_count ?? 0);
+                        $rankNum = (($users->currentPage() - 1) * $users->perPage()) + $loop->iteration;
+                        $showTopBadge = $currentSort === 'spending_desc' && $users->currentPage() === 1 && $totalSpending > 0 && $rankNum <= 3;
+                        $rankBadgeClass = match($rankNum) {
+                            1 => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+                            2 => 'bg-secondary-subtle text-body border border-secondary-subtle',
+                            default => 'bg-info-subtle text-info border border-info-subtle',
+                        };
+                        $spendingTooltip = __('Pesanan: Rp :o | Renew VPN Dompet: Rp :r | Custom Payment: Rp :c', [
+                            'o' => number_format($ordersSpending, 0, ',', '.'),
+                            'r' => number_format($vpnRenewSpending, 0, ',', '.'),
+                            'c' => number_format($customPaySpending, 0, ',', '.'),
+                        ]);
+                    @endphp
                     <tr>
                         <td class="px-4 fw-bold text-muted">{{ $user->telegram_id ?? '-' }}</td>
                         <td>
@@ -109,8 +146,15 @@
                                         {{ strtoupper(substr($user->full_name ?? $user->username ?? 'U', 0, 1)) }}
                                     @endif
                                 </div>
-                                <div>
-                                    <div class="fw-bold text-primary">{{ $user->full_name ?? 'Unknown' }}</div>
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-primary d-flex align-items-center gap-1.5 flex-wrap">
+                                        <span>{{ $user->full_name ?? 'Unknown' }}</span>
+                                        @if($showTopBadge)
+                                            <span class="badge {{ $rankBadgeClass }} rounded-pill px-2 py-0.5" style="font-size: 0.64rem;" title="{{ __('Top Spender #:n', ['n' => $rankNum]) }}">
+                                                <i class="fas fa-crown me-0.5"></i>#{{ $rankNum }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     <div class="small text-muted">{{ $user->username ? '@'.$user->username : '-' }}</div>
                                 </div>
                             </div>
@@ -118,9 +162,23 @@
                         <td class="text-muted small">
                             <div>{{ $user->email ?? '-' }}</div>
                             <div class="mt-0.5">
-                                <span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold" style="font-size: 0.7rem;">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold m3-tabular-nums" style="font-size: 0.7rem;">
                                     <i class="fas fa-wallet me-1"></i>Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}
                                 </span>
+                            </div>
+                        </td>
+                        <td class="text-end" title="{{ $spendingTooltip }}">
+                            <div class="fw-bold m3-tabular-nums {{ $totalSpending > 0 ? 'text-success' : 'text-muted' }}">
+                                Rp {{ number_format($totalSpending, 0, ',', '.') }}
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                {{ __(':count pesanan', ['count' => $deliveredOrders]) }}
+                                @if($vpnRenewCount > 0)
+                                    · {{ $vpnRenewCount }}x renew
+                                @endif
+                                @if($customPayCount > 0)
+                                    · {{ $customPayCount }} {{ __('tagihan') }}
+                                @endif
                             </div>
                         </td>
                         <td>
@@ -220,6 +278,12 @@
             @foreach($users as $user)
             @php
                 $roleColor = $user->role === 'admin' ? 'primary' : ($user->role === 'seller' ? 'info' : 'secondary');
+                $totalSpending = (int) ($user->total_spending ?? 0);
+                $deliveredOrders = (int) ($user->delivered_orders_count ?? 0);
+                $vpnRenewCount = (int) ($user->vpn_renew_count ?? 0);
+                $customPayCount = (int) ($user->paid_custom_payments_count ?? 0);
+                $rankNum = (($users->currentPage() - 1) * $users->perPage()) + $loop->iteration;
+                $showTopBadge = $currentSort === 'spending_desc' && $users->currentPage() === 1 && $totalSpending > 0 && $rankNum <= 3;
             @endphp
             <div class="m3-mobile-item-card m3-collapsible-card">
                 <div class="m3-compact-row">
@@ -242,6 +306,9 @@
                             </div>
                             <div class="min-w-0 flex-grow-1">
                                 <div class="d-flex align-items-center gap-1.5 min-w-0">
+                                    @if($showTopBadge)
+                                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0 flex-shrink-0" style="font-size: 0.62rem;">#{{ $rankNum }}</span>
+                                    @endif
                                     <span class="fw-bold text-body text-truncate" style="font-size: 0.86rem;">{{ $user->full_name ?? 'Unknown' }}</span>
                                     <span class="badge bg-{{ $roleColor }}-subtle text-{{ $roleColor }} rounded-pill px-1.5 py-0 flex-shrink-0" style="font-size: 0.65rem;">{{ ucfirst($user->role ?? 'customer') }}</span>
                                 </div>
@@ -254,9 +321,18 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <span class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.8rem;">
-                                Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}
-                            </span>
+                            @if($isSpendingFocused)
+                                <div class="text-end">
+                                    <div class="fw-bold m3-tabular-nums {{ $totalSpending > 0 ? 'text-success' : 'text-muted' }}" style="font-size: 0.8rem; line-height: 1.15;">
+                                        Rp {{ number_format($totalSpending, 0, ',', '.') }}
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.64rem;">{{ __(':count order', ['count' => $deliveredOrders]) }}</div>
+                                </div>
+                            @else
+                                <span class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.8rem;">
+                                    Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}
+                                </span>
+                            @endif
                             <i class="fas fa-chevron-down m3-compact-chevron"></i>
                         </div>
                     </button>
@@ -264,6 +340,35 @@
 
                 <div class="collapse" id="adminUserCollapse-{{ $user->id }}" data-bs-parent="#adminUsersAccordion">
                     <div class="m3-collapsible-body">
+                        <div class="row g-2 mb-2.5">
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 border" style="background: var(--surface-container-low);">
+                                    <div class="text-muted" style="font-size: 0.66rem;">{{ __('Total Spending') }}</div>
+                                    <div class="fw-bold m3-tabular-nums {{ $totalSpending > 0 ? 'text-success' : 'text-muted' }}" style="font-size: 0.82rem;">
+                                        Rp {{ number_format($totalSpending, 0, ',', '.') }}
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.65rem;">
+                                        {{ __(':count pesanan', ['count' => $deliveredOrders]) }}
+                                        @if($vpnRenewCount > 0)
+                                            · {{ $vpnRenewCount }}x renew
+                                        @endif
+                                        @if($customPayCount > 0)
+                                            · {{ $customPayCount }} {{ __('tagihan') }}
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 border" style="background: var(--surface-container-low);">
+                                    <div class="text-muted" style="font-size: 0.66rem;">{{ __('Saldo Dompet') }}</div>
+                                    <div class="fw-bold text-primary m3-tabular-nums" style="font-size: 0.82rem;">
+                                        Rp {{ number_format((int) ($user->customer_wallet_balance ?? 0), 0, ',', '.') }}
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.65rem;">{{ __('Tersedia saat ini') }}</div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small text-secondary mb-2.5">
                             <span class="text-truncate"><i class="far fa-envelope me-1"></i>{{ $user->email ?? '-' }}</span>
                             <span class="badge {{ $user->is_suspended ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }} rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">
@@ -689,7 +794,8 @@ function confirmExport() {
         }
         let form = document.createElement('form');
         form.method = 'POST';
-        form.action = "{{ route('admin.users.export', request()->all()) }}";
+        const exportBaseUrl = @json(route('admin.users.export'));
+        form.action = exportBaseUrl + (window.location.search || '');
         const csrfInput = document.createElement('input');
         csrfInput.type = 'hidden';
         csrfInput.name = '_token';
@@ -705,21 +811,18 @@ function confirmExport() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('click', function(ev) {
+    const btn = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.btn-open-user-inject') : null;
+    if (!btn) return;
     const injModalEl = document.getElementById('injectBalanceUserModal');
     const injUserId = document.getElementById('uInjUserId');
     const injUserLabel = document.getElementById('uInjUserLabel');
     const injBalance = document.getElementById('uInjBalance');
-
-    document.querySelectorAll('.btn-open-user-inject').forEach(btn => {
-        btn.addEventListener('click', function() {
-            if (!injModalEl) return;
-            if (injUserId) injUserId.value = this.dataset.userId || '';
-            if (injUserLabel) injUserLabel.textContent = this.dataset.userLabel || '-';
-            if (injBalance) injBalance.textContent = this.dataset.balance || 'Rp 0';
-            bootstrap.Modal.getOrCreateInstance(injModalEl).show();
-        });
-    });
+    if (!injModalEl) return;
+    if (injUserId) injUserId.value = btn.dataset.userId || '';
+    if (injUserLabel) injUserLabel.textContent = btn.dataset.userLabel || '-';
+    if (injBalance) injBalance.textContent = btn.dataset.balance || 'Rp 0';
+    bootstrap.Modal.getOrCreateInstance(injModalEl).show();
 });
 </script>
 @endpush
