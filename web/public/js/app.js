@@ -788,12 +788,39 @@ function initSidebar() {
         });
     });
 
-    // Continuous Scroll-to-Dismiss Handoff when #sidebar body hits scrollTop <= 0 during downward swipe
+    // Continuous Scroll-to-Dismiss Handoff when #sidebar (or inner #sidebarSwipeViewport) hits scrollTop <= 0 during downward swipe
     let bodyScrollTrackActive = false;
     let bodyTouchStartX = 0;
     let bodyTouchStartY = 0;
     let bodyScrollAnchorY = 0;
     let bodyTouchAxis = null;
+    let bodyScrollStartedAtTop = false;
+    let bodyActiveScrollEls = [];
+
+    const collectScrollableAncestors = (targetEl, boundaryEl) => {
+        const list = [];
+        let cur = targetEl && targetEl.nodeType === 1 ? targetEl : boundaryEl;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            if (cur.scrollHeight > cur.clientHeight + 1 || cur.scrollTop > 0) {
+                list.push(cur);
+            }
+            if (cur === boundaryEl) break;
+            cur = cur.parentElement;
+        }
+        const vp = document.getElementById('sidebarSwipeViewport');
+        if (vp && !list.includes(vp)) list.push(vp);
+        if (boundaryEl && !list.includes(boundaryEl)) list.push(boundaryEl);
+        return list;
+    };
+
+    const getMaxScrollTop = (els) => {
+        let maxTop = 0;
+        for (let i = 0; i < els.length; i++) {
+            const top = els[i] ? (els[i].scrollTop || 0) : 0;
+            if (top > maxTop) maxTop = top;
+        }
+        return maxTop;
+    };
 
     sidebar.addEventListener('touchstart', (e) => {
         if (window.innerWidth >= 992 || e.touches.length !== 1) return;
@@ -802,6 +829,8 @@ function initSidebar() {
         if (target && (target.closest('#sheetHandleArea') || target.closest('.sheet-header-mobile'))) return;
         if (target && target.closest('input, textarea, select')) return;
 
+        bodyActiveScrollEls = collectScrollableAncestors(target, sidebar);
+        bodyScrollStartedAtTop = getMaxScrollTop(bodyActiveScrollEls) <= 1;
         bodyScrollTrackActive = true;
         bodyTouchStartX = e.touches[0].clientX;
         bodyTouchStartY = e.touches[0].clientY;
@@ -832,18 +861,20 @@ function initSidebar() {
 
         if (bodyTouchAxis !== 'y') return;
 
-        if (sidebar.scrollTop > 0) {
-            // Still scrolling content upward -> keep updating anchor until hitting top edge (0)
+        const currentScrollTop = getMaxScrollTop(bodyActiveScrollEls);
+        if (currentScrollTop > 1) {
+            // Content has NOT hit the top edge yet -> keep native scrolling untouched
             bodyScrollAnchorY = cy;
             return;
         }
 
-        // Content is at top edge (scrollTop <= 0) and user keeps pulling downward -> hand off to sheet dismiss!
-        if (cy > bodyScrollAnchorY + 4) {
+        // Content is truly at top edge (scrollTop <= 1) and user continues pulling downward -> hand off smoothly
+        const pullTriggerPx = bodyScrollStartedAtTop ? 6 : 12;
+        if (cy > bodyScrollAnchorY + pullTriggerPx) {
             bodyScrollTrackActive = false;
             onDragStart(cy, cx, null, true);
             onDragMove(cy, cx, e);
-        } else {
+        } else if (cy < bodyScrollAnchorY) {
             bodyScrollAnchorY = cy;
         }
     }, { passive: false });
@@ -851,10 +882,12 @@ function initSidebar() {
     sidebar.addEventListener('touchend', () => {
         bodyScrollTrackActive = false;
         bodyTouchAxis = null;
+        bodyActiveScrollEls = [];
     }, { passive: true });
     sidebar.addEventListener('touchcancel', () => {
         bodyScrollTrackActive = false;
         bodyTouchAxis = null;
+        bodyActiveScrollEls = [];
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
@@ -1741,9 +1774,34 @@ function initModalSheetSwipeDismiss() {
     let activeModal = null;
     let activeBackdrop = null;
     let activeScrollArea = null;
+    let activeScrollChain = [];
     let activeCustomCloseBtn = null;
     let activeKind = null; // 'bootstrap' | 'custom' | 'swal'
     let dragFromContentScroll = false;
+    let modalScrollStartedAtTop = false;
+
+    const getScrollChain = (targetEl, boundaryEl, primaryScrollEl) => {
+        const chain = [];
+        let cur = targetEl && targetEl.nodeType === 1 ? targetEl : primaryScrollEl;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            if (cur.scrollHeight > cur.clientHeight + 1 || cur.scrollTop > 0) {
+                chain.push(cur);
+            }
+            if (cur === boundaryEl) break;
+            cur = cur.parentElement;
+        }
+        if (primaryScrollEl && !chain.includes(primaryScrollEl)) chain.push(primaryScrollEl);
+        return chain;
+    };
+
+    const getChainMaxScrollTop = (chain) => {
+        let maxTop = 0;
+        for (let i = 0; i < chain.length; i++) {
+            const top = chain[i] ? (chain[i].scrollTop || 0) : 0;
+            if (top > maxTop) maxTop = top;
+        }
+        return maxTop;
+    };
     let isExpandable = false;
     let wasExpanded = false;
     let baseHeight = 0;
@@ -1813,6 +1871,8 @@ function initModalSheetSwipeDismiss() {
                 activeContent = customContainer;
                 activeBackdrop = null;
                 activeScrollArea = isHandleOrHeader ? null : scrollBody;
+                activeScrollChain = isHandleOrHeader ? [] : getScrollChain(target, customContainer, scrollBody);
+                modalScrollStartedAtTop = getChainMaxScrollTop(activeScrollChain) <= 1;
                 activeCustomCloseBtn = backdrop.querySelector('#btnVccCancel, #btnVpnSelCancel');
                 dragFromContentScroll = !isHandleOrHeader;
                 isExpandable = false;
@@ -1849,6 +1909,8 @@ function initModalSheetSwipeDismiss() {
             activeContent = swalPopup;
             activeBackdrop = null;
             activeScrollArea = inTopZone ? null : swalPopup;
+            activeScrollChain = inTopZone ? [] : getScrollChain(target, swalPopup, swalPopup);
+            modalScrollStartedAtTop = getChainMaxScrollTop(activeScrollChain) <= 1;
             activeCustomCloseBtn = null;
             dragFromContentScroll = !inTopZone;
             isExpandable = false;
@@ -1891,6 +1953,8 @@ function initModalSheetSwipeDismiss() {
         const backdrops = document.querySelectorAll('.modal-backdrop.show');
         activeBackdrop = backdrops.length ? backdrops[backdrops.length - 1] : null;
         activeScrollArea = isHandleOrHeader ? null : scrollArea;
+        activeScrollChain = isHandleOrHeader ? [] : getScrollChain(target, contentEl, scrollArea);
+        modalScrollStartedAtTop = getChainMaxScrollTop(activeScrollChain) <= 1;
         activeCustomCloseBtn = null;
         dragFromContentScroll = !isHandleOrHeader;
         isExpandable = isHandleOrHeader && !!scrollArea;
@@ -1933,14 +1997,15 @@ function initModalSheetSwipeDismiss() {
             }
 
             if (dragFromContentScroll) {
-                // Continuous overscroll hand-off: while scrollArea hasn't reached top, let native scroll run
-                if (activeScrollArea && activeScrollArea.scrollTop > 0) {
+                // Continuous overscroll hand-off: while ANY scrollable ancestor hasn't reached top, let native scroll run
+                if (getChainMaxScrollTop(activeScrollChain) > 1) {
                     scrollAnchorY = clientY;
                     startY = clientY;
                     return;
                 }
-                // Once scrollTop <= 0, only engage dismiss when pulling downward
-                if (clientY <= scrollAnchorY + 4) {
+                // Once scrollTop <= 1, only engage dismiss when pulling downward deliberately
+                const pullTriggerPx = modalScrollStartedAtTop ? 6 : 12;
+                if (clientY <= scrollAnchorY + pullTriggerPx) {
                     if (clientY < scrollAnchorY) {
                         scrollAnchorY = clientY;
                         startY = clientY;
@@ -2019,6 +2084,7 @@ function initModalSheetSwipeDismiss() {
         activeContent = null;
         activeBackdrop = null;
         activeScrollArea = null;
+        activeScrollChain = [];
         activeCustomCloseBtn = null;
         activeKind = null;
         dragLockedVertical = false;

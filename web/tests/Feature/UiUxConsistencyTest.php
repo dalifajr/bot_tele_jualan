@@ -644,6 +644,8 @@ class UiUxConsistencyTest extends TestCase
         $this->assertStringContainsString('function initMobileNotifSwipeDismiss()', $js);
         $this->assertStringContainsString('function initM3CartHub()', $js);
         $this->assertStringContainsString('Continuous Scroll-to-Dismiss Handoff', $js);
+        $this->assertStringContainsString('collectScrollableAncestors', $js);
+        $this->assertStringContainsString('getChainMaxScrollTop', $js);
         $this->assertStringContainsString('Continuous overscroll hand-off', $js);
 
         // 3. Rendered layout: Desktop Cart Popover + Mobile Cart Bottom Sheet + Mobile Footer Help & Logout side-by-side
