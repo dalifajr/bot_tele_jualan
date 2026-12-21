@@ -623,6 +623,41 @@ class VpnAccountController extends Controller
     }
 
     /**
+     * Remotely enable Xray routeOnly domain sniffing on a PanelXray VPS (1-click from Tab 3 warning banner).
+     */
+    public function enableActivitySniffing(Request $request, VpnService $vpnService)
+    {
+        $validated = $request->validate([
+            'server_id' => ['required', 'integer', 'exists:vpn_servers,id'],
+        ]);
+
+        $server = VpnServer::findOrFail((int) $validated['server_id']);
+        if (!$server->isApiDriver()) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Server ini tidak menggunakan driver REST API PanelXray.'),
+            ], 422);
+        }
+
+        $driver = $vpnService->driverFor($server);
+        if (!($driver instanceof \App\Services\Vpn\VpnXrayApiDriver)) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Driver server tidak mendukung aktivasi sniffing jarak jauh.'),
+            ], 422);
+        }
+
+        $res = $driver->enableActivitySniffing();
+        $ok = !empty($res['success']);
+
+        return response()->json([
+            'success' => $ok,
+            'message' => (string) ($res['message'] ?? ($ok ? __('Xray sniffing berhasil diaktifkan.') : __('Gagal mengaktifkan Xray sniffing.'))),
+            'data' => $res['data'] ?? null,
+        ], $ok ? 200 : 422);
+    }
+
+    /**
      * Deferred async endpoint: sync live traffic & remote account statuses from active VPN servers
      * after the Blade page has already rendered, returning fresh KPI & per-row patches as JSON.
      */

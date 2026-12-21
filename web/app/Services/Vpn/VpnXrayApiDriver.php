@@ -502,6 +502,19 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $res;
     }
 
+    public function enableActivitySniffing(): array
+    {
+        $res = $this->request('POST', '/activity/enable-sniffing', [], [], null, null, 20);
+        if (empty($res['success']) && (int) ($res['status'] ?? 0) === 404) {
+            $res['unsupported_version'] = true;
+            $res['message'] = __('PanelXray pada server :name belum mendukung aktivasi sniffing jarak jauh (HTTP 404). Jalankan update PanelXray terlebih dahulu.', [
+                'name' => $this->server->name,
+            ]);
+        }
+
+        return $res;
+    }
+
     public function getPureApiStatus(): array
     {
         return $this->request('GET', '/pure-api');

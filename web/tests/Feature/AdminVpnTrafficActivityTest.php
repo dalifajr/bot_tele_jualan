@@ -276,4 +276,24 @@ class AdminVpnTrafficActivityTest extends TestCase
             ->assertJsonPath('data.recent.0.app_key', 'youtube');
         $this->assertGreaterThanOrEqual(2, count($appResp->json('data.top_apps')));
     }
+
+    public function test_admin_can_remotely_enable_xray_sniffing_on_panelxray_server(): void
+    {
+        $admin = $this->makeAdmin();
+        $srv = $this->makeApiServer('sg1', 'SG PanelXray 1', 'https://sg1.vpn.test');
+
+        Http::fake([
+            'https://sg1.vpn.test/api/v1/vpn/activity/enable-sniffing' => Http::response([
+                'success' => true,
+                'message' => 'Xray routeOnly sniffing (http/tls/quic) diaktifkan pada 8 inbound & Xray di-restart.',
+                'data' => ['ok' => true, 'changed' => 8, 'sniffing_enabled' => true],
+            ], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.vpn-accounts.activity.enable-sniffing'), ['server_id' => $srv->id])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.sniffing_enabled', true);
+    }
 }

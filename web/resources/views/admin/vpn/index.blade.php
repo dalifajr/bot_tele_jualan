@@ -5116,6 +5116,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================================
     (function initVpnTrafficActivityMonitor() {
         const endpointUrl = @json(route('admin.vpn-accounts.activity'));
+        const enableSniffingUrl = @json(route('admin.vpn-accounts.activity.enable-sniffing'));
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const tabBtn = document.getElementById('tab-vpn-activity-btn');
         if (!tabBtn) return;
 
@@ -5243,12 +5245,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             els.warnings.innerHTML = warnings.map(function (w) {
-                const isInfo = w.type === 'sniffing_disabled';
-                const cls = isInfo ? 'alert-warning' : 'alert-danger';
-                const icon = isInfo ? 'fa-wand-magic-sparkles' : 'fa-triangle-exclamation';
-                return '<div class="alert ' + cls + ' d-flex align-items-start gap-2 py-2 px-3 mb-0 rounded-4 small">'
-                    + '<i class="fas ' + icon + ' mt-1 flex-shrink-0"></i>'
-                    + '<div><span class="fw-bold">' + escHtml(w.server_name || 'Server') + ':</span> ' + escHtml(w.message || '') + '</div>'
+                const isSniff = w.type === 'sniffing_disabled' && w.server_id;
+                const cls = isSniff ? 'alert-warning' : 'alert-danger';
+                const icon = isSniff ? 'fa-wand-magic-sparkles' : 'fa-triangle-exclamation';
+                const actionBtn = isSniff
+                    ? '<button type="button" class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold text-nowrap ms-auto btn-act-enable-sniffing" data-server-id="' + escHtml(w.server_id) + '" data-server-name="' + escHtml(w.server_name || 'Server') + '">'
+                        + '<i class="fas fa-bolt me-1"></i>{{ __("Aktifkan Sniffing") }}'
+                      + '</button>'
+                    : '';
+                return '<div class="alert ' + cls + ' d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-0 rounded-4 small">'
+                    + '<div class="d-flex align-items-start gap-2 min-w-0">'
+                        + '<i class="fas ' + icon + ' mt-1 flex-shrink-0"></i>'
+                        + '<div><span class="fw-bold">' + escHtml(w.server_name || 'Server') + ':</span> ' + escHtml(w.message || '') + '</div>'
+                    + '</div>'
+                    + actionBtn
                     + '</div>';
             }).join('');
             els.warnings.classList.remove('d-none');
@@ -5659,8 +5669,45 @@ document.addEventListener('DOMContentLoaded', function () {
             fetchActivity(false);
         });
 
-        // Top App chips & inline user app badges
-        document.getElementById('pane-vpn-activity')?.addEventListener('click', function (e) {
+        // Top App chips, inline user app badges, & 1-click Enable Sniffing
+        document.getElementById('pane-vpn-activity')?.addEventListener('click', async function (e) {
+            const sniffBtn = e.target.closest('.btn-act-enable-sniffing');
+            if (sniffBtn) {
+                const srvId = sniffBtn.dataset.serverId;
+                const srvName = sniffBtn.dataset.serverName || 'Server';
+                if (!srvId || sniffBtn.disabled) return;
+                const origHtml = sniffBtn.innerHTML;
+                sniffBtn.disabled = true;
+                sniffBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>{{ __("Mengaktifkan...") }}';
+                try {
+                    const res = await fetch(enableSniffingUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ server_id: parseInt(srvId, 10) }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json || !json.success) {
+                        throw new Error((json && json.message) || '{{ __("Gagal mengaktifkan sniffing Xray.") }}');
+                    }
+                    if (window.m3Notify) {
+                        window.m3Notify(json.message || '{{ __("Xray sniffing berhasil diaktifkan.") }}', 'success', srvName);
+                    }
+                    fetchActivity(true);
+                } catch (err) {
+                    sniffBtn.disabled = false;
+                    sniffBtn.innerHTML = origHtml;
+                    if (window.m3Notify) {
+                        window.m3Notify((err && err.message) || '{{ __("Gagal mengaktifkan sniffing Xray.") }}', 'error', srvName);
+                    }
+                }
+                return;
+            }
             const appBtn = e.target.closest('[data-app-key]');
             if (appBtn) {
                 const key = appBtn.dataset.appKey || '';
