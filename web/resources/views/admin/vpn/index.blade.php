@@ -5162,7 +5162,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const violList = document.getElementById('devLogViolationsList');
             if (violations.length > 0) {
                 violWrap.classList.remove('d-none');
-                violList.innerHTML = violations.map(v => '<div class="mb-1 text-break">' + escHtml(v) + '</div>').join('');
+                violList.innerHTML = violations.map(v => {
+                    const lineStr = String(v || '');
+                    const ovMatch = lineStr.match(/\|\s*overlap=(\d+)s\b/i);
+                    const ovBadge = ovMatch
+                        ? ' <span class="badge bg-info-subtle text-info-emphasis rounded-pill ms-1" style="font-size:0.66rem;">{{ __("Aktif Bersamaan:") }} ' + escHtml(ovMatch[1]) + ' {{ __("dtk") }}</span>'
+                        : '';
+                    return '<div class="mb-1.5 text-break">' + escHtml(lineStr.replace(/\|\s*overlap=\d+s\s*/i, '| ')) + ovBadge + '</div>';
+                }).join('');
             } else {
                 violWrap.classList.add('d-none');
                 violList.innerHTML = '';

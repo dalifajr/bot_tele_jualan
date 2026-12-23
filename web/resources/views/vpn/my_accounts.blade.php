@@ -2602,6 +2602,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     const strikeBadge = (v.strikes !== null && v.strikes !== undefined)
                         ? `<span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" style="font-size: 0.68rem;">Strike ${escHtml(v.strikes)}/${escHtml(reqStrikes)}</span>`
                         : '';
+                    const overlapBadge = (v.overlap_seconds !== null && v.overlap_seconds !== undefined && Number(v.overlap_seconds) > 0)
+                        ? `<span class="badge bg-info-subtle text-info-emphasis rounded-pill" style="font-size: 0.68rem;"><i class="fas fa-arrows-left-right me-1"></i>{{ __('Aktif Bersamaan:') }} ${escHtml(v.overlap_seconds)} {{ __('dtk') }}</span>`
+                        : '';
 
                     return `
                         <div class="p-2.5 rounded-4 border" style="background: var(--surface-container-low); border-color: rgba(220, 53, 69, 0.25) !important;">
@@ -2611,6 +2614,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 </span>
                                 <div class="d-flex flex-wrap align-items-center gap-1">
                                     ${countBadge}
+                                    ${overlapBadge}
                                     ${strikeBadge}
                                 </div>
                             </div>

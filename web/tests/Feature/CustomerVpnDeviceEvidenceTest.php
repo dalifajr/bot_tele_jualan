@@ -129,7 +129,8 @@ class CustomerVpnDeviceEvidenceTest extends TestCase
                         ],
                     ],
                     'violations' => [
-                        '2026-12-21 07:45:12 | vless | ganjar23 | ip=3/2 | strikes=4 | 114.122.10.5(18), 182.253.44.12(12), 36.80.19.7(9)',
+                        '2026-12-21 07:45:12 | vless | ganjar23 | ip=3/2 | strikes=4 | overlap=42s | 114.122.10.5(18), 182.253.44.12(12), 36.80.19.7(9)',
+                        '2026-12-21 07:44:10 | vless | ganjar23 | ip=3/2 | strikes=3 | 114.122.10.5(14), 182.253.44.12(9), 36.80.19.7(7)',
                     ],
                 ],
             ], 200),
@@ -171,8 +172,14 @@ class CustomerVpnDeviceEvidenceTest extends TestCase
         $this->assertSame(3, $parsed['detected_ip_count']);
         $this->assertSame(2, $parsed['ip_limit']);
         $this->assertSame(4, $parsed['strikes']);
+        $this->assertSame(42, $parsed['overlap_seconds']);
         $this->assertCount(3, $parsed['ips']);
         $this->assertSame('114.122.10.5', $parsed['ips'][0]['ip']);
+
+        // Legacy format without overlap=XXs remains cleanly parsed with overlap_seconds=null
+        $legacyParsed = $res->json('data.parsed_violations.1');
+        $this->assertNull($legacyParsed['overlap_seconds']);
+        $this->assertCount(3, $legacyParsed['ips']);
         $this->assertSame(18, $parsed['ips'][0]['hits']);
     }
 

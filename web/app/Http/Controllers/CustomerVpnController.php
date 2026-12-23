@@ -335,9 +335,9 @@ class CustomerVpnController extends Controller
 
     /**
      * Parse a raw PanelXray log-limit.txt entry into structured evidence data for customer UI.
-     * Expected format: "2026-12-21 07:45:12 | vless | ganjar23 | ip=3/2 | strikes=4 | 114.122.10.5(18), 182.253.44.12(12)"
+     * Expected format: "2026-12-21 07:45:12 | vless | ganjar23 | ip=3/2 | strikes=4 | overlap=42s | 114.122.10.5(18), 182.253.44.12(12)"
      *
-     * @return array{timestamp: string, protocol: string, detected_ip_count: int|null, ip_limit: int, strikes: int|null, ips: array<int, array{ip: string, hits: int|null}>, is_structured: bool, raw: string}
+     * @return array{timestamp: string, protocol: string, detected_ip_count: int|null, ip_limit: int, strikes: int|null, overlap_seconds: int|null, ips: array<int, array{ip: string, hits: int|null}>, is_structured: bool, raw: string}
      */
     private function parseViolationLogLine(string $line, int $fallbackLimit = 1): array
     {
@@ -347,6 +347,7 @@ class CustomerVpnController extends Controller
         $detectedCount = null;
         $ipLimit = max(1, $fallbackLimit);
         $strikes = null;
+        $overlapSeconds = null;
         $ips = [];
         $isStructured = false;
 
@@ -358,6 +359,9 @@ class CustomerVpnController extends Controller
                     $isStructured = true;
                 } elseif (preg_match('/^strikes?=(\d+)$/i', $segment, $m)) {
                     $strikes = (int) $m[1];
+                    $isStructured = true;
+                } elseif (preg_match('/^overlap=(\d+)s?$/i', $segment, $m)) {
+                    $overlapSeconds = (int) $m[1];
                     $isStructured = true;
                 } elseif ($segment !== '' && $segment !== '-') {
                     $tokens = array_filter(array_map('trim', explode(',', $segment)), fn ($t) => $t !== '' && $t !== '-');
@@ -381,6 +385,7 @@ class CustomerVpnController extends Controller
             'detected_ip_count' => $detectedCount,
             'ip_limit' => $ipLimit,
             'strikes' => $strikes,
+            'overlap_seconds' => $overlapSeconds,
             'ips' => $ips,
             'is_structured' => $isStructured,
             'raw' => Str::limit($line, 400),
