@@ -41,6 +41,14 @@ class VpnServerMovedNotification extends Notification
                 'domain' => $newDomain,
             ]);
             $title = __('Rute Server VPN :user Dialihkan (Zero-Config)', ['user' => $user]);
+        } elseif (strtolower((string) $this->account->protocol) === 'ssh') {
+            $msg = __('Akun SSH (:user) telah dipindahkan dari :from ke server :to (host/domain baru: :domain). Karena host SSH & konfigurasi SlowDNS (NS / Public Key) Anda berubah, silakan salin ulang konfigurasi terbaru di menu Akun VPN Saya agar koneksi dapat terhubung kembali.', [
+                'user' => $user,
+                'from' => $from,
+                'to' => $this->targetServerName,
+                'domain' => $newDomain,
+            ]);
+            $title = __('Server Akun SSH :user Dipindahkan (Perlu Update Config)', ['user' => $user]);
         } else {
             $msg = __('Akun :proto (:user) telah dipindahkan dari :from ke server :to (domain baru: :domain). Karena konfigurasi VPN Anda berubah, silakan salin ulang config terbaru atau refresh Link Subscription di menu Akun VPN Saya.', [
                 'proto' => $proto,

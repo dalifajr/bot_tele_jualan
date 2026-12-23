@@ -547,13 +547,19 @@
                 </div>
             </div>
         @else
+            @php
+                $protectedRelaySet = array_flip(array_map('strtolower', (array) ($protectedRelayUuids ?? [])));
+            @endphp
             {{-- Desktop Table --}}
             <div class="card d-none d-lg-block">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th class="ps-3">{{ __('Username & Protokol') }}</th>
+                                <th class="ps-3" style="width: 38px;">
+                                    <input type="checkbox" class="form-check-input m-0" id="vpnSelectAllDesktop" title="{{ __('Pilih semua akun di halaman ini') }}" aria-label="{{ __('Pilih semua akun') }}">
+                                </th>
+                                <th>{{ __('Username & Protokol') }}</th>
                                 <th>{{ __('Pemilik') }}</th>
                                 <th>{{ __('Server') }}</th>
                                 <th>{{ __('Kuota / IP') }}</th>
@@ -568,6 +574,10 @@
                             @php
                                 $isExpired = $acc->expired_at && $acc->expired_at->isPast();
                                 $isFailedOrProv = in_array($acc->status, ['failed', 'provisioning']);
+                                $isRelayProtected = !empty($acc->uuid) && isset($protectedRelaySet[strtolower((string) $acc->uuid)]);
+                                $isBulkEligible = !$isFailedOrProv && !$isRelayProtected;
+                                $isGwEligible = $acc->isGatewayRouted() || (!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id);
+                                $gwEligibleId = $acc->gateway_server_id ?? ($isGwEligible ? ($gatewaySummary['primary']->id ?? '') : '');
                                 $expHl = $acc->getExpiryHighlight();
                                 $quotaInfo = $acc->getQuotaUsage();
                                 $accTraffic = $trafficSummary['per_account'][$acc->id] ?? ['uplink' => 0, 'downlink' => 0, 'total' => 0];
@@ -584,7 +594,32 @@
                             @endphp
                             <tr>
                                 <td class="ps-3">
-                                    <div class="fw-bold text-body font-monospace">{{ $acc->username }}</div>
+                                    @if($isBulkEligible)
+                                        <input type="checkbox"
+                                               class="form-check-input m-0 vpn-bulk-chk"
+                                               value="{{ $acc->id }}"
+                                               data-username="{{ $acc->username }}"
+                                               data-protocol="{{ strtoupper($acc->protocol) }}"
+                                               data-server-id="{{ $acc->vpn_server_id }}"
+                                               data-gateway-routed="{{ $isGwEligible ? '1' : '0' }}"
+                                               data-gateway-id="{{ $gwEligibleId }}"
+                                               aria-label="{{ __('Pilih :u', ['u' => $acc->username]) }}">
+                                    @else
+                                        <input type="checkbox"
+                                               class="form-check-input m-0"
+                                               disabled
+                                               title="{{ $isRelayProtected ? __('Akun Relay Exit Node dilindungi dari pemindahan massal') : __('Akun gagal/provisioning tidak dapat dipindahkan') }}">
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-body font-monospace d-flex align-items-center gap-1 flex-wrap">
+                                        <span>{{ $acc->username }}</span>
+                                        @if($isRelayProtected)
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" style="font-size: 0.62rem;" title="{{ __('Akun Relay Exit Node — otomatis dilindungi saat pindah/migrasi massal') }}">
+                                                <i class="fas fa-shield-halved me-0.5"></i>Relay
+                                            </span>
+                                        @endif
+                                    </div>
                                     <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">{{ strtoupper($acc->protocol) }}</span>
                                     @if($acc->external_ref)
                                         <small class="text-muted ms-1 font-monospace">{{ $acc->external_ref }}</small>
@@ -844,12 +879,25 @@
                 </div>
             </div>
 
+            {{-- Mobile Select-All Bar --}}
+            <div class="d-lg-none d-flex align-items-center justify-content-between px-1 mb-2">
+                <label class="d-inline-flex align-items-center gap-2 small fw-semibold text-muted mb-0" style="cursor: pointer;">
+                    <input type="checkbox" class="form-check-input m-0" id="vpnSelectAllMobile">
+                    <span>{{ __('Pilih semua akun di halaman ini') }}</span>
+                </label>
+                <span class="small text-muted" id="vpnMobileSelectedHint"></span>
+            </div>
+
             {{-- Mobile Collapsible Compact List --}}
             <div class="d-lg-none m3-collapsible-list" id="adminVpnAccountsAccordion">
                 @foreach($accounts as $acc)
                 @php
                     $isExpired = $acc->expired_at && $acc->expired_at->isPast();
                     $isFailedOrProv = in_array($acc->status, ['failed', 'provisioning']);
+                    $isRelayProtected = !empty($acc->uuid) && isset($protectedRelaySet[strtolower((string) $acc->uuid)]);
+                    $isBulkEligible = !$isFailedOrProv && !$isRelayProtected;
+                    $isGwEligible = $acc->isGatewayRouted() || (!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id);
+                    $gwEligibleId = $acc->gateway_server_id ?? ($isGwEligible ? ($gatewaySummary['primary']->id ?? '') : '');
                     $expHl = $acc->getExpiryHighlight();
                     $quotaInfo = $acc->getQuotaUsage();
                     $accTraffic = $trafficSummary['per_account'][$acc->id] ?? ['uplink' => 0, 'downlink' => 0, 'total' => 0];
@@ -874,6 +922,21 @@
                 @endphp
                 <div class="m3-collapsible-card">
                     <div class="m3-compact-row">
+                        <div class="d-flex align-items-center justify-content-center flex-shrink-0 ps-2" style="width: 36px;">
+                            @if($isBulkEligible)
+                                <input type="checkbox"
+                                       class="form-check-input m-0 vpn-bulk-chk"
+                                       value="{{ $acc->id }}"
+                                       data-username="{{ $acc->username }}"
+                                       data-protocol="{{ strtoupper($acc->protocol) }}"
+                                       data-server-id="{{ $acc->vpn_server_id }}"
+                                       data-gateway-routed="{{ $isGwEligible ? '1' : '0' }}"
+                                       data-gateway-id="{{ $gwEligibleId }}"
+                                       aria-label="{{ __('Pilih :u', ['u' => $acc->username]) }}">
+                            @else
+                                <input type="checkbox" class="form-check-input m-0" disabled title="{{ $isRelayProtected ? __('Akun Relay dilindungi') : __('Tidak dapat dipilih') }}">
+                            @endif
+                        </div>
                         <button type="button" class="m3-compact-trigger collapsed" data-bs-toggle="collapse" data-bs-target="#adminVpnCollapse{{ $acc->id }}" aria-expanded="false">
                             <span class="m3-vpn-avatar">
                                 <i class="fas fa-network-wired"></i>
@@ -883,6 +946,9 @@
                                 <div class="fw-bold text-body font-monospace text-truncate d-flex align-items-center gap-1.5" style="font-size: 0.9rem;">
                                     <span class="text-truncate">{{ $acc->username }}</span>
                                     <span class="badge bg-primary-subtle text-primary rounded-pill flex-shrink-0" style="font-size: 0.62rem;">{{ strtoupper($acc->protocol) }}</span>
+                                    @if($isRelayProtected)
+                                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill flex-shrink-0" style="font-size: 0.6rem;"><i class="fas fa-shield-halved me-0.5"></i>Relay</span>
+                                    @endif
                                     @if($expHl['level'] !== 'normal')
                                         <span class="badge {{ $expHl['pill_class'] }} rounded-pill flex-shrink-0" style="font-size: 0.6rem;">{{ $expHl['label'] }}</span>
                                     @endif
@@ -3374,6 +3440,14 @@
                         </select>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="migrateScopeSelect" class="form-label small fw-bold">{{ __('Cakupan Akun yang Dimigrasi') }}</label>
+                        <select name="migration_scope" id="migrateScopeSelect" class="form-select">
+                            <option value="all" selected>{{ __('Semua Akun Aktif — Xray Gateway (Zero-Config) + SSH & Standalone (Fisik)') }}</option>
+                            <option value="xray_gateway_only">{{ __('Hanya Akun Xray Gateway (Zero-Config — Lewati SSH & Standalone)') }}</option>
+                        </select>
+                    </div>
+
                     <div class="form-check form-switch mb-2" id="migrateSwitchDnsWrap">
                         <input type="hidden" name="switch_dns" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" id="migrateSwitchDns" name="switch_dns" value="1">
@@ -3383,17 +3457,119 @@
                     <div class="form-check form-switch mb-3">
                         <input type="hidden" name="notify_customers" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" id="migrateNotifyCustomers" name="notify_customers" value="1" checked>
-                        <label class="form-check-label small fw-semibold" for="migrateNotifyCustomers">{{ __('Beritahu pelanggan terdampak via Notification Hub & Telegram (info konfigurasi baru + Link Subscription)') }}</label>
+                        <label class="form-check-label small fw-semibold" for="migrateNotifyCustomers">{{ __('Beritahu pelanggan terdampak via Notification Hub & Telegram') }}</label>
                     </div>
 
-                    <div class="alert alert-warning border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
-                        <i class="fas fa-circle-info me-1"></i>{{ __('Proses ini bersifat permanen (mengubah kepemilikan server akun pada database ke server tujuan). Pelanggan akan menerima notifikasi bahwa konfigurasi server telah berubah dan dapat langsung memperbarui config atau refresh Link Subscription.') }}
+                    <div class="alert alert-info border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
+                        <i class="fas fa-shield-halved me-1"></i>{{ __('Akun Xray Gateway berpindah instan secara Zero-Config (tanpa ganti config), sedangkan akun SSH & Standalone dipindahkan fisik dengan notifikasi pembaruan konfigurasi. Akun Relay infrastruktur (relay_gw_*) otomatis dilindungi & dilewati.') }}
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-1">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
                         <i class="fas fa-truck-moving me-1"></i>{{ __('Mulai Migrasi Sekarang') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- M3 FLOATING BULK ACTION BAR (TAB 1 PILIH BANYAK AKUN VPN)             --}}
+{{-- ===================================================================== --}}
+<div id="vpnBulkActionBar"
+     class="d-none position-fixed start-50 translate-middle-x px-3 py-2.5 border d-flex flex-wrap align-items-center justify-content-between gap-2.5"
+     style="z-index: 1035; bottom: 82px; max-width: calc(100vw - 24px); width: min(640px, calc(100vw - 24px)); border-radius: 20px; background: var(--surface-container-highest); border-color: var(--outline-variant) !important;">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+        <span class="badge bg-primary rounded-pill px-2.5 py-1.5 fw-bold" id="vpnBulkCountBadge">0</span>
+        <div class="small min-w-0">
+            <div class="fw-bold text-body text-truncate">{{ __('Akun VPN Terpilih') }}</div>
+            <div class="text-muted text-truncate" id="vpnBulkBreakdownText" style="font-size: 0.72rem;">-</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-1.5 ms-auto">
+        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold" id="btnCancelBulkVpn">
+            {{ __('Batal') }}
+        </button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" id="btnOpenBulkMoveModal">
+            <i class="fas fa-right-left me-1"></i>{{ __('Pindah Server') }}
+        </button>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: PINDAH MASSAL AKUN TERPILIH (HYBRID ZERO-CONFIG + SSH)         --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="bulkMoveVpnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 500px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width: 36px; height: 36px;">
+                        <i class="fas fa-right-left"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">{{ __('Pindah Massal Akun Terpilih') }}</h5>
+                        <div class="small text-muted" id="bulkMoveSubtitle">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="bulkMoveVpnForm" action="{{ route('admin.vpn-accounts.bulk-move-server') }}" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_bulk_move" data-bg-title="{{ __('Pindah Massal Akun VPN') }}">
+                @csrf
+                <div id="bulkMoveHiddenInputs"></div>
+                <div class="modal-body pt-1 pb-2">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Pilih Server Tujuan') }} <span class="text-danger">*</span></label>
+                        <select name="target_server_id" id="bulkMoveTargetServer" class="form-select" required>
+                            <option value="">{{ __('-- Pilih Server Tujuan --') }}</option>
+                            @foreach($servers->where('is_active', true) as $srvOpt)
+                                <option value="{{ $srvOpt->id }}"
+                                        data-relay-ready="{{ ($srvOpt->isGatewayPrimary() || $srvOpt->hasRelayConfig()) ? '1' : '0' }}"
+                                        data-is-primary="{{ $srvOpt->isGatewayPrimary() ? '1' : '0' }}">
+                                    {{ $srvOpt->name }} ({{ $srvOpt->code }}){{ $srvOpt->last_status === 'online' ? ' — Online' : '' }}{{ $srvOpt->hasRelayConfig() ? ' • Relay Ready' : ($srvOpt->isGatewayPrimary() ? ' • Gateway Utama' : '') }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div id="bulkMoveZeroConfigAlert" class="alert alert-success border-0 py-2 px-3 small mb-2 d-none" style="border-radius: 12px;">
+                        <i class="fas fa-bolt me-1"></i><span id="bulkMoveZeroConfigText"></span>
+                    </div>
+
+                    <div id="bulkMovePhysicalAlert" class="alert alert-warning border-0 py-2 px-3 small mb-2 d-none" style="border-radius: 12px;">
+                        <i class="fas fa-triangle-exclamation me-1"></i><span id="bulkMovePhysicalText"></span>
+                    </div>
+
+                    <div id="bulkMoveSameServerNote" class="small text-muted mb-2 d-none"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Catatan / Alasan Pemindahan (Opsional)') }}</label>
+                        <input type="text" name="reason" id="bulkMoveReason" class="form-control" maxlength="200" placeholder="{{ __('Misal: Optimasi server / Maintenance berkala') }}">
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2.5 mb-2" id="bulkMoveDeleteSourceWrap">
+                        <input type="hidden" name="delete_from_source" value="0">
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="bulkMoveDeleteSource" name="delete_from_source" value="1" checked>
+                        </div>
+                        <label class="form-check-label small fw-semibold mb-0" for="bulkMoveDeleteSource">{{ __('Hapus akun SSH/Standalone dari server asal setelah berhasil dipindahkan') }}</label>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2.5 mb-2">
+                        <input type="hidden" name="notify_customer" value="0">
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="bulkMoveNotifyCustomer" name="notify_customer" value="1" checked>
+                        </div>
+                        <label class="form-check-label small fw-semibold mb-0" for="bulkMoveNotifyCustomer">{{ __('Beritahu pelanggan via Notification Hub & Telegram (Zero-Config untuk Xray Gateway, info update config untuk SSH/Standalone)') }}</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" id="bulkMoveSubmitBtn">
+                        <i class="fas fa-right-left me-1"></i>{{ __('Pindahkan Akun Terpilih') }}
                     </button>
                 </div>
             </form>
@@ -6493,6 +6669,205 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tabBtn.classList.contains('active')) {
             window.requestAnimationFrame(() => fetchActivity(false));
         }
+    })();
+
+    // =========================================================================
+    // TAB 1: BULK SELECT CHECKBOXES + FLOATING BAR + HYBRID BULK MOVE MODAL
+    // =========================================================================
+    (function initBulkMoveVpnAccounts() {
+        const barEl = document.getElementById('vpnBulkActionBar');
+        const countBadge = document.getElementById('vpnBulkCountBadge');
+        const breakdownEl = document.getElementById('vpnBulkBreakdownText');
+        const mobileHint = document.getElementById('vpnMobileSelectedHint');
+        const modalEl = document.getElementById('bulkMoveVpnModal');
+        const formEl = document.getElementById('bulkMoveVpnForm');
+        const targetSelect = document.getElementById('bulkMoveTargetServer');
+        const hiddenWrap = document.getElementById('bulkMoveHiddenInputs');
+        const zcAlert = document.getElementById('bulkMoveZeroConfigAlert');
+        const zcText = document.getElementById('bulkMoveZeroConfigText');
+        const physAlert = document.getElementById('bulkMovePhysicalAlert');
+        const physText = document.getElementById('bulkMovePhysicalText');
+        const sameNote = document.getElementById('bulkMoveSameServerNote');
+        const delWrap = document.getElementById('bulkMoveDeleteSourceWrap');
+        const submitBtn = document.getElementById('bulkMoveSubmitBtn');
+        if (!barEl || !modalEl || !formEl || !targetSelect) return;
+
+        // Position floating bar cleanly: lower on desktop, above bottom-nav on mobile
+        function adjustBarOffset() {
+            barEl.style.bottom = window.innerWidth >= 992 ? '20px' : '82px';
+        }
+        adjustBarOffset();
+        window.addEventListener('resize', adjustBarOffset);
+
+        function getSelectedItems() {
+            const byId = new Map();
+            document.querySelectorAll('.vpn-bulk-chk:checked').forEach(function (chk) {
+                const id = String(chk.value || '');
+                if (!id || byId.has(id)) return;
+                byId.set(id, {
+                    id: id,
+                    username: chk.dataset.username || '',
+                    protocol: String(chk.dataset.protocol || '').toUpperCase(),
+                    serverId: String(chk.dataset.serverId || ''),
+                    gatewayRouted: chk.dataset.gatewayRouted === '1',
+                    gatewayId: String(chk.dataset.gatewayId || ''),
+                });
+            });
+            return Array.from(byId.values());
+        }
+
+        function syncSelectAllStates() {
+            const allIds = new Set();
+            const checkedIds = new Set();
+            document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
+                const id = String(chk.value || '');
+                if (!id) return;
+                allIds.add(id);
+                if (chk.checked) checkedIds.add(id);
+            });
+            const allChecked = allIds.size > 0 && checkedIds.size === allIds.size;
+            const indeterminate = checkedIds.size > 0 && checkedIds.size < allIds.size;
+            ['vpnSelectAllDesktop', 'vpnSelectAllMobile'].forEach(function (elId) {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                el.checked = allChecked;
+                el.indeterminate = indeterminate;
+            });
+        }
+
+        function updateBulkBar() {
+            const items = getSelectedItems();
+            const total = items.length;
+            syncSelectAllStates();
+
+            if (total === 0) {
+                barEl.classList.add('d-none');
+                if (mobileHint) mobileHint.textContent = '';
+                return;
+            }
+
+            let gwCount = 0;
+            let sshCount = 0;
+            let otherCount = 0;
+            items.forEach(function (it) {
+                if (it.protocol === 'SSH') sshCount++;
+                else if (it.gatewayRouted) gwCount++;
+                else otherCount++;
+            });
+
+            const parts = [];
+            if (gwCount > 0) parts.push(gwCount + ' Xray Gateway');
+            if (sshCount > 0) parts.push(sshCount + ' SSH');
+            if (otherCount > 0) parts.push(otherCount + ' Standalone');
+
+            if (countBadge) countBadge.textContent = String(total);
+            if (breakdownEl) breakdownEl.textContent = parts.join(' • ');
+            if (mobileHint) mobileHint.textContent = total + ' ' + @json(__('dipilih'));
+            barEl.classList.remove('d-none');
+        }
+
+        function refreshBulkModalBreakdown() {
+            const items = getSelectedItems();
+            const opt = targetSelect.options[targetSelect.selectedIndex];
+            const targetId = String(targetSelect.value || '');
+            const targetRelayReady = !!(opt && opt.dataset.relayReady === '1');
+
+            let zcCount = 0;
+            let physCount = 0;
+            let sshPhysCount = 0;
+            let sameCount = 0;
+
+            items.forEach(function (it) {
+                if (targetId && it.serverId === targetId) {
+                    sameCount++;
+                    return;
+                }
+                const targetIsGw = !!(targetId && it.gatewayId && it.gatewayId === targetId);
+                const isZc = it.protocol !== 'SSH' && it.gatewayRouted && (targetIsGw || targetRelayReady);
+                if (isZc) {
+                    zcCount++;
+                } else {
+                    physCount++;
+                    if (it.protocol === 'SSH') sshPhysCount++;
+                }
+            });
+
+            if (zcAlert && zcText) {
+                zcAlert.classList.toggle('d-none', zcCount === 0);
+                zcText.textContent = zcCount + ' ' + @json(__('akun Xray Gateway akan dialihkan via Zero-Config (< 1 detik, pelanggan TIDAK perlu ganti config).'));
+            }
+            if (physAlert && physText) {
+                physAlert.classList.toggle('d-none', physCount === 0);
+                physText.textContent = physCount + ' ' + @json(__('akun')) + (sshPhysCount > 0 ? (' (' + sshPhysCount + ' SSH)') : '') + ' ' + @json(__('akan dipindahkan secara fisik — pelanggan otomatis menerima notifikasi untuk memperbarui konfigurasi.'));
+            }
+            if (sameNote) {
+                sameNote.classList.toggle('d-none', sameCount === 0);
+                sameNote.textContent = sameCount + ' ' + @json(__('akun sudah berada di server tujuan dan akan otomatis dilewati.'));
+            }
+            if (delWrap) {
+                delWrap.classList.toggle('d-none', physCount === 0);
+            }
+            if (submitBtn) {
+                submitBtn.disabled = !targetId || (zcCount + physCount) === 0;
+            }
+        }
+
+        document.addEventListener('change', function (e) {
+            const target = e.target;
+            if (!target) return;
+
+            if (target.id === 'vpnSelectAllDesktop' || target.id === 'vpnSelectAllMobile') {
+                const checked = !!target.checked;
+                document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
+                    chk.checked = checked;
+                });
+                updateBulkBar();
+                return;
+            }
+
+            if (target.classList && target.classList.contains('vpn-bulk-chk')) {
+                const val = String(target.value || '');
+                const checked = !!target.checked;
+                // Keep Desktop & Mobile checkboxes for the same account ID in sync
+                document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
+                    if (String(chk.value || '') === val) chk.checked = checked;
+                });
+                updateBulkBar();
+            }
+        });
+
+        document.getElementById('btnCancelBulkVpn')?.addEventListener('click', function () {
+            document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) { chk.checked = false; });
+            updateBulkBar();
+        });
+
+        document.getElementById('btnOpenBulkMoveModal')?.addEventListener('click', function () {
+            const items = getSelectedItems();
+            if (items.length === 0) return;
+
+            if (hiddenWrap) {
+                hiddenWrap.innerHTML = '';
+                items.forEach(function (it) {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'account_ids[]';
+                    inp.value = it.id;
+                    hiddenWrap.appendChild(inp);
+                });
+            }
+
+            const sub = document.getElementById('bulkMoveSubtitle');
+            if (sub) sub.textContent = items.length + ' ' + @json(__('akun terpilih siap dipindahkan'));
+            formEl.dataset.bgTitle = @json(__('Pindah Massal')) + ' ' + items.length + ' ' + @json(__('Akun VPN'));
+            const reasonEl = document.getElementById('bulkMoveReason');
+            if (reasonEl) reasonEl.value = '';
+            targetSelect.value = '';
+            refreshBulkModalBreakdown();
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+
+        targetSelect.addEventListener('change', refreshBulkModalBreakdown);
     })();
 
     // =========================================================================

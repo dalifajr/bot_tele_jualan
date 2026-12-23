@@ -161,7 +161,9 @@ class VpnAccountController extends Controller
 
         $needsLiveSync = $servers->where('is_active', true)->isNotEmpty();
         $lastSyncedAt = \Illuminate\Support\Facades\Cache::get('admin_vpn_last_synced_at');
-        $gatewaySummary = app(\App\Services\Vpn\VpnGatewayService::class)->getSettingsSummary();
+        $gatewaySvc = app(\App\Services\Vpn\VpnGatewayService::class);
+        $gatewaySummary = $gatewaySvc->getSettingsSummary();
+        $protectedRelayUuids = $gatewaySvc->protectedRelayUuids();
 
         return view('admin.vpn.index', compact(
             'activeTab',
@@ -180,7 +182,8 @@ class VpnAccountController extends Controller
             'trafficSummary',
             'needsLiveSync',
             'lastSyncedAt',
-            'gatewaySummary'
+            'gatewaySummary',
+            'protectedRelayUuids'
         ));
     }
 
@@ -712,6 +715,57 @@ class VpnAccountController extends Controller
             . "; notified_tg=" . (!empty($res['notified']['telegram']) ? '1' : '0')
             . "; success=" . ($ok ? '1' : '0')
         );
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Akun VPN'));
+            return $this->bgSuccess($request, $msg, $redirectUrl, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 422, $redirectUrl, $bgTask);
+    }
+
+    /**
+     * Admin-only: Hybrid Bulk Move selected VPN accounts to another server.
+     * Xray Gateway accounts switch in 1 fast Zero-Config call; SSH & standalone accounts move physically with customer config-change notifications.
+     */
+    public function bulkMoveServer(Request $request, VpnFailoverService $failoverService)
+    {
+        $validated = $request->validate([
+            'account_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'account_ids.*' => ['integer', 'exists:vpn_accounts,id'],
+            'target_server_id' => ['required', 'integer', 'exists:vpn_servers,id'],
+            'delete_from_source' => ['nullable', 'boolean'],
+            'notify_customer' => ['nullable', 'boolean'],
+            'reason' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $target = VpnServer::findOrFail((int) $validated['target_server_id']);
+        $deleteFromSource = $request->has('delete_from_source') ? $request->boolean('delete_from_source') : true;
+        $notifyCustomer = $request->has('notify_customer') ? $request->boolean('notify_customer') : true;
+        $reason = isset($validated['reason']) && trim((string) $validated['reason']) !== '' ? trim((string) $validated['reason']) : null;
+        $count = count($validated['account_ids']);
+
+        $this->prepareBackgroundExecution(180);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'accounts']);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_bulk_move',
+            __('Pindah Massal :n Akun → :dst', ['n' => $count, 'dst' => $target->name]),
+            __('Memproses pemindahan massal akun VPN (Zero-Config Xray + SSH/Fisik)...'),
+            $redirectUrl,
+            __('Lihat Akun VPN')
+        );
+
+        $res = $failoverService->bulkMoveAccounts(
+            $validated['account_ids'],
+            $target,
+            $deleteFromSource,
+            $notifyCustomer,
+            $reason
+        );
+        $ok = !empty($res['success']);
+        $msg = (string) ($res['message'] ?? ($ok ? __('Pemindahan massal akun selesai.') : __('Pemindahan massal akun gagal.')));
 
         if ($ok) {
             $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Akun VPN'));

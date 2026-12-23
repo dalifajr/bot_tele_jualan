@@ -476,4 +476,226 @@ class VpnUnifiedGatewayTest extends TestCase
         $this->assertSame('dev.serverope.tech', $legacyAcc->server_ip);
         $this->assertSame(['dzul_legacy'], $syncPayloads[0]['routes']['relay_sg1'] ?? []);
     }
+
+    public function test_hybrid_bulk_move_handles_xray_zero_config_ssh_physical_and_protects_relay_account(): void
+    {
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+
+        $syncPayloads = [];
+        $telegramMessages = [];
+
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/gateway/sync' => function (HttpClientRequest $req) use (&$syncPayloads) {
+                $syncPayloads[] = $req->data();
+                return Http::response([
+                    'success' => true,
+                    'message' => 'Gateway synced',
+                    'data' => ['ok' => true, 'changed' => true, 'outbounds_count' => 2, 'routed_users_count' => 2],
+                ], 200);
+            },
+            'https://aws.dzulfikrialifajri.biz.id/api/v1/vpn/health' => Http::response([
+                'success' => true,
+                'data' => ['domain' => 'aws.dzulfikrialifajri.biz.id', 'bridge_ok' => true],
+            ], 200),
+            'https://aws.dzulfikrialifajri.biz.id/api/v1/vpn/accounts' => Http::response([
+                'success' => true,
+                'message' => 'SSH Created on AU',
+                'data' => [
+                    'username' => 'wolfine_ssh',
+                    'protocol' => 'ssh',
+                    'domain' => 'aws.dzulfikrialifajri.biz.id',
+                    'expired_at' => '2027-01-22',
+                    'ip_limit' => 2,
+                    'formatted_text' => 'SSH wolfine_ssh@aws.dzulfikrialifajri.biz.id',
+                ],
+            ], 201),
+            'https://dev.serverope.tech/api/v1/vpn/accounts/ssh/wolfine_ssh' => Http::response([
+                'success' => true,
+                'message' => 'Deleted SSH from source',
+            ], 200),
+            'https://api.telegram.org/*' => function (HttpClientRequest $req) use (&$telegramMessages) {
+                $telegramMessages[] = (string) ($req->data()['text'] ?? '');
+                return Http::response(['ok' => true, 'result' => ['message_id' => 202]], 200);
+            },
+        ]);
+
+        // 2 Xray Gateway accounts on Singapore
+        $gw1 = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'vless_gw1',
+            'uuid' => '22222222-1111-2222-3333-000000000001',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $gw2 = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vmess',
+            'username' => 'vmess_gw2',
+            'uuid' => '22222222-1111-2222-3333-000000000002',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        // 1 SSH account on Batam
+        $sshAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->gatewayId->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'ssh',
+            'username' => 'wolfine_ssh',
+            'password' => 'pass1234',
+            'ip_limit' => 2,
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        // 1 Protected Relay infrastructure account on Singapore (UUID matches $this->exitSg->relay_uuid)
+        $relayAcc = VpnAccount::create([
+            'user_id' => $this->admin->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'server_ip' => 'ini.belajaridn.us.ci',
+            'protocol' => 'vless',
+            'username' => 'relay_gw_sg',
+            'uuid' => '11111111-2222-3333-4444-555555555555',
+            'expired_at' => now()->addDays(365),
+            'status' => 'active',
+        ]);
+
+        // Customer blocked (403)
+        $this->actingAs($this->customer)
+            ->postJson(route('admin.vpn-accounts.bulk-move-server'), [
+                'account_ids' => [$gw1->id],
+                'target_server_id' => $this->exitAu->id,
+            ])
+            ->assertStatus(403);
+
+        // Single move on protected relay account must also be blocked
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-accounts.move-server', $relayAcc->id), [
+                'target_server_id' => $this->exitAu->id,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Admin executes Hybrid Bulk Move with ALL 4 accounts (2 Xray GW + 1 SSH + 1 Protected Relay) -> AWS Australia
+        $res = $this->actingAs($this->admin)->postJson(
+            route('admin.vpn-accounts.bulk-move-server'),
+            [
+                'account_ids' => [$gw1->id, $gw2->id, $sshAcc->id, $relayAcc->id],
+                'target_server_id' => $this->exitAu->id,
+                'delete_from_source' => 1,
+                'notify_customer' => 1,
+                'reason' => 'Maintenance massal',
+            ]
+        );
+
+        $res->assertStatus(200)->assertJson(['success' => true]);
+
+        // Both Xray Gateway accounts switched in 1 single /gateway/sync call, preserving dev.serverope.tech & UUIDs
+        $this->assertCount(1, $syncPayloads);
+        $this->assertSame(['vless_gw1', 'vmess_gw2'], $syncPayloads[0]['routes']['relay_au1'] ?? []);
+        $gw1->refresh();
+        $gw2->refresh();
+        $this->assertSame($this->exitAu->id, $gw1->vpn_server_id);
+        $this->assertSame($this->exitAu->id, $gw2->vpn_server_id);
+        $this->assertSame('dev.serverope.tech', $gw1->server_ip);
+        $this->assertSame('dev.serverope.tech', $gw2->server_ip);
+
+        // SSH account moved physically to AWS Australia with new domain
+        $sshAcc->refresh();
+        $this->assertSame($this->exitAu->id, $sshAcc->vpn_server_id);
+        $this->assertNull($sshAcc->gateway_server_id);
+        $this->assertSame('aws.dzulfikrialifajri.biz.id', $sshAcc->server_ip);
+
+        // Protected Relay account was NOT touched!
+        $relayAcc->refresh();
+        $this->assertSame($this->exitSg->id, $relayAcc->vpn_server_id);
+        $this->assertSame('ini.belajaridn.us.ci', $relayAcc->server_ip);
+
+        // Verify notifications: 2 Zero-Config + 1 SSH Config-Changed on Notification Hub & Telegram
+        $notifs = $this->customer->notifications()->get();
+        $this->assertCount(3, $notifs);
+        $sshNotif = $notifs->first(fn ($n) => (int) ($n->data['vpn_account_id'] ?? 0) === $sshAcc->id);
+        $this->assertNotNull($sshNotif);
+        $this->assertFalse((bool) ($sshNotif->data['zero_config'] ?? true));
+        $this->assertStringContainsString('SlowDNS', (string) ($sshNotif->data['message'] ?? ''));
+
+        $this->assertCount(3, $telegramMessages);
+        $hasSshTg = collect($telegramMessages)->contains(fn ($t) => str_contains($t, 'wolfine_ssh') && str_contains($t, 'SlowDNS'));
+        $hasZeroConfigTg = collect($telegramMessages)->contains(fn ($t) => str_contains($t, 'vless_gw1') && str_contains($t, 'Zero-Config'));
+        $this->assertTrue($hasSshTg);
+        $this->assertTrue($hasZeroConfigTg);
+    }
+
+    public function test_mass_migration_protects_relay_account_and_supports_xray_gateway_only_scope(): void
+    {
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/gateway/sync' => Http::response([
+                'success' => true,
+                'message' => 'Gateway synced',
+                'data' => ['ok' => true, 'changed' => true, 'outbounds_count' => 2, 'routed_users_count' => 1],
+            ], 200),
+        ]);
+
+        // On Singapore: 1 Xray GW customer + 1 SSH customer + 1 Protected Relay account
+        $gwAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'sg_gw_user',
+            'uuid' => '33333333-1111-2222-3333-000000000001',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $sshAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'server_ip' => 'ini.belajaridn.us.ci',
+            'protocol' => 'ssh',
+            'username' => 'sg_ssh_user',
+            'password' => 'pass1234',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $relayAcc = VpnAccount::create([
+            'user_id' => $this->admin->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'server_ip' => 'ini.belajaridn.us.ci',
+            'protocol' => 'vless',
+            'username' => 'relay_gw_sg',
+            'uuid' => '11111111-2222-3333-4444-555555555555',
+            'expired_at' => now()->addDays(365),
+            'status' => 'active',
+        ]);
+
+        // Mass migrate with migration_scope=xray_gateway_only: only gwAcc moves; sshAcc & relayAcc stay untouched!
+        $res = $this->actingAs($this->admin)->postJson(
+            route('admin.vpn-servers.migrate-accounts', $this->exitSg->id),
+            [
+                'target_server_id' => $this->exitAu->id,
+                'migration_scope' => 'xray_gateway_only',
+                'notify_customers' => 1,
+            ]
+        );
+
+        $res->assertStatus(200)->assertJson(['success' => true]);
+
+        $gwAcc->refresh();
+        $sshAcc->refresh();
+        $relayAcc->refresh();
+
+        $this->assertSame($this->exitAu->id, $gwAcc->vpn_server_id);
+        $this->assertSame($this->exitSg->id, $sshAcc->vpn_server_id);
+        $this->assertSame($this->exitSg->id, $relayAcc->vpn_server_id);
+    }
 }

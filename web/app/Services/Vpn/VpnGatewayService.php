@@ -495,47 +495,127 @@ class VpnGatewayService
     }
 
     /**
-     * Batch Zero-Config migration for all gateway-routed active Xray accounts currently on $sourceRegion -> $targetRegion.
-     * Executes only 1 Gateway sync API call per distinct gateway!
+     * Collect all encrypted relay UUIDs configured on VPN servers so those infrastructure accounts
+     * (e.g. relay_gw_sg, relay_gw_au) are NEVER accidentally migrated, bulk-moved, or deleted.
+     *
+     * @return array<int, string> Lowercase UUID strings
      */
-    public function migrateRegionAccountsZeroConfig(
-        VpnServer $sourceRegion,
-        VpnServer $targetRegion,
-        bool $notifyCustomers = true
-    ): array {
-        if ($sourceRegion->id === $targetRegion->id) {
-            return ['success' => false, 'migrated' => 0, 'failed' => 0, 'notified' => 0, 'message' => __('Server asal dan tujuan tidak boleh sama.')];
+    public function protectedRelayUuids(): array
+    {
+        if (!Schema::hasTable('vpn_servers') || !Schema::hasColumn('vpn_servers', 'relay_uuid')) {
+            return [];
         }
 
-        $accounts = VpnAccount::with(['user', 'gatewayServer'])
-            ->where('vpn_server_id', $sourceRegion->id)
-            ->where('status', 'active')
-            ->where('protocol', '!=', 'ssh')
-            ->whereNotNull('gateway_server_id')
-            ->get()
-            ->filter(fn (VpnAccount $a) => $this->canZeroConfigMove($a, $targetRegion))
+        $uuids = [];
+        $servers = VpnServer::whereNotNull('relay_uuid')->get(['id', 'relay_uuid']);
+        foreach ($servers as $srv) {
+            try {
+                $val = strtolower(trim((string) ($srv->relay_uuid ?? '')));
+                if ($val !== '') {
+                    $uuids[$val] = true;
+                }
+            } catch (\Throwable) {
+                // Ignore undecryptable legacy entries
+            }
+        }
+
+        return array_keys($uuids);
+    }
+
+    public function isProtectedRelayAccount(VpnAccount $account, ?array $protectedUuids = null): bool
+    {
+        $uuid = strtolower(trim((string) ($account->uuid ?? '')));
+        if ($uuid === '') {
+            return false;
+        }
+
+        $list = $protectedUuids ?? $this->protectedRelayUuids();
+        return in_array($uuid, $list, true);
+    }
+
+    /**
+     * Batch Zero-Config region switch for an arbitrary collection of eligible Xray Gateway accounts.
+     * Executes only 1 Gateway sync API call per distinct gateway, with atomic DB rollback on sync failure.
+     *
+     * @param Collection<int, VpnAccount> $accounts
+     */
+    public function batchSwitchAccountsRegion(
+        Collection $accounts,
+        VpnServer $targetRegion,
+        bool $notifyCustomers = true,
+        ?string $reason = null,
+        bool $isMassMigration = false
+    ): array {
+        $protectedUuids = $this->protectedRelayUuids();
+        $primary = $this->primaryGateway();
+
+        $eligible = $accounts
+            ->filter(function (VpnAccount $acc) use ($targetRegion, $protectedUuids) {
+                if ($this->isProtectedRelayAccount($acc, $protectedUuids)) {
+                    return false;
+                }
+                if ((int) $acc->vpn_server_id === (int) $targetRegion->id) {
+                    return false;
+                }
+                if (in_array($acc->status, ['failed', 'provisioning'], true)) {
+                    return false;
+                }
+                return $this->canZeroConfigMove($acc, $targetRegion);
+            })
             ->values();
 
-        if ($accounts->isEmpty()) {
-            return ['success' => true, 'migrated' => 0, 'failed' => 0, 'notified' => 0, 'handled_ids' => [], 'message' => ''];
+        if ($eligible->isEmpty()) {
+            return [
+                'success' => true,
+                'zero_config' => true,
+                'migrated' => 0,
+                'failed' => 0,
+                'notified' => 0,
+                'handled_ids' => [],
+                'message' => '',
+            ];
         }
 
         $backup = [];
+        $sourceNames = [];
         $gatewayIds = [];
-        foreach ($accounts as $acc) {
+
+        foreach ($eligible as $acc) {
+            $acc->loadMissing(['vpnServer', 'gatewayServer', 'user']);
+            $gwId = $acc->gateway_server_id ?: ($primary?->id);
+            if (!$gwId) {
+                continue;
+            }
             $backup[$acc->id] = [
                 'origin_server_id' => $acc->origin_server_id,
                 'vpn_server_id' => $acc->vpn_server_id,
+                'gateway_server_id' => $acc->gateway_server_id,
                 'routed_server_id' => $acc->routed_server_id,
             ];
-            $gatewayIds[(int) $acc->gateway_server_id] = true;
+            $sourceNames[$acc->id] = $acc->vpnServer?->name ?: ($acc->server_ip ?: __('Server Lama'));
+            $gatewayIds[(int) $gwId] = true;
         }
 
-        DB::transaction(function () use ($accounts, $sourceRegion, $targetRegion) {
-            foreach ($accounts as $acc) {
+        $toUpdate = $eligible->filter(fn (VpnAccount $a) => isset($backup[$a->id]))->values();
+        if ($toUpdate->isEmpty()) {
+            return [
+                'success' => true,
+                'zero_config' => true,
+                'migrated' => 0,
+                'failed' => 0,
+                'notified' => 0,
+                'handled_ids' => [],
+                'message' => '',
+            ];
+        }
+
+        DB::transaction(function () use ($toUpdate, $targetRegion, $primary) {
+            foreach ($toUpdate as $acc) {
+                $gwId = $acc->gateway_server_id ?: ($primary?->id);
                 $acc->forceFill([
-                    'origin_server_id' => $acc->origin_server_id ?: $sourceRegion->id,
+                    'origin_server_id' => $acc->origin_server_id ?: $acc->vpn_server_id,
                     'vpn_server_id' => $targetRegion->id,
+                    'gateway_server_id' => $gwId,
                     'routed_server_id' => $targetRegion->id,
                     'last_synced_at' => now(),
                     'last_error' => null,
@@ -556,9 +636,8 @@ class VpnGatewayService
         }
 
         if (!empty($syncErrors)) {
-            // Rollback DB state
-            DB::transaction(function () use ($accounts, $backup) {
-                foreach ($accounts as $acc) {
+            DB::transaction(function () use ($toUpdate, $backup) {
+                foreach ($toUpdate as $acc) {
                     if (isset($backup[$acc->id])) {
                         $acc->forceFill($backup[$acc->id])->save();
                     }
@@ -567,8 +646,9 @@ class VpnGatewayService
 
             return [
                 'success' => false,
+                'zero_config' => true,
                 'migrated' => 0,
-                'failed' => $accounts->count(),
+                'failed' => $toUpdate->count(),
                 'notified' => 0,
                 'handled_ids' => [],
                 'message' => __('Gagal sinkronisasi Zero-Config Gateway: :err', ['err' => implode('; ', $syncErrors)]),
@@ -576,10 +656,17 @@ class VpnGatewayService
         }
 
         $notified = 0;
-        foreach ($accounts as $acc) {
+        foreach ($toUpdate as $acc) {
             $acc->refresh();
+            $acc->loadMissing(['user', 'vpnServer', 'gatewayServer']);
             if ($notifyCustomers && $acc->user) {
-                $sent = $this->dispatchZeroConfigMovedNotifications($acc, $sourceRegion->name, $targetRegion->name, null, true);
+                $sent = $this->dispatchZeroConfigMovedNotifications(
+                    $acc,
+                    $sourceNames[$acc->id] ?? __('Server Lama'),
+                    $targetRegion->name,
+                    $reason,
+                    $isMassMigration
+                );
                 if ($sent['web'] || $sent['telegram']) {
                     $notified++;
                 }
@@ -589,16 +676,41 @@ class VpnGatewayService
         return [
             'success' => true,
             'zero_config' => true,
-            'migrated' => $accounts->count(),
+            'migrated' => $toUpdate->count(),
             'failed' => 0,
             'notified' => $notified,
-            'handled_ids' => $accounts->pluck('id')->all(),
-            'message' => __('⚡ :n akun Xray Gateway dialihkan secara Zero-Config dari :from ke :to (tanpa ganti konfigurasi pelanggan).', [
-                'n' => $accounts->count(),
-                'from' => $sourceRegion->name,
+            'handled_ids' => $toUpdate->pluck('id')->all(),
+            'message' => __('⚡ :n akun Xray Gateway dialihkan secara Zero-Config ke :to (tanpa ganti konfigurasi pelanggan).', [
+                'n' => $toUpdate->count(),
                 'to' => $targetRegion->name,
             ]),
         ];
+    }
+
+    /**
+     * Batch Zero-Config migration for all gateway-routed active Xray accounts currently on $sourceRegion -> $targetRegion.
+     * Automatically excludes protected Relay infrastructure accounts and adopts legacy Primary Gateway Xray accounts.
+     */
+    public function migrateRegionAccountsZeroConfig(
+        VpnServer $sourceRegion,
+        VpnServer $targetRegion,
+        bool $notifyCustomers = true
+    ): array {
+        if ($sourceRegion->id === $targetRegion->id) {
+            return ['success' => false, 'migrated' => 0, 'failed' => 0, 'notified' => 0, 'handled_ids' => [], 'message' => __('Server asal dan tujuan tidak boleh sama.')];
+        }
+
+        $primary = $this->isEnabled() ? $this->primaryGateway() : null;
+        $sourceIsPrimary = $primary && (int) $sourceRegion->id === (int) $primary->id;
+
+        $accounts = VpnAccount::with(['user', 'vpnServer', 'gatewayServer'])
+            ->where('vpn_server_id', $sourceRegion->id)
+            ->where('status', 'active')
+            ->where('protocol', '!=', 'ssh')
+            ->when(!$sourceIsPrimary, fn ($q) => $q->whereNotNull('gateway_server_id'))
+            ->get();
+
+        return $this->batchSwitchAccountsRegion($accounts, $targetRegion, $notifyCustomers, null, true);
     }
 
     /**

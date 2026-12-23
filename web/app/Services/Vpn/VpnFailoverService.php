@@ -266,14 +266,19 @@ class VpnFailoverService
         VpnServer $source,
         VpnServer $target,
         bool $switchDns = false,
-        bool $notifyCustomers = true
+        bool $notifyCustomers = true,
+        string $scope = 'all'
     ): array {
         if ($source->id === $target->id) {
             return ['success' => false, 'message' => 'Server asal dan server tujuan tidak boleh sama.'];
         }
 
+        $scope = in_array($scope, ['all', 'xray_gateway_only'], true) ? $scope : 'all';
+        $gatewaySvc = app(VpnGatewayService::class);
+        $protectedRelayUuids = $gatewaySvc->protectedRelayUuids();
+
         // First: handle all Unified Gateway-routed Xray accounts in 1 fast Zero-Config switch call
-        $gwRes = app(VpnGatewayService::class)->migrateRegionAccountsZeroConfig($source, $target, $notifyCustomers);
+        $gwRes = $gatewaySvc->migrateRegionAccountsZeroConfig($source, $target, $notifyCustomers);
         if (empty($gwRes['success']) && (int) ($gwRes['failed'] ?? 0) > 0) {
             return $gwRes;
         }
@@ -281,26 +286,76 @@ class VpnFailoverService
         $zeroConfigMigrated = (int) ($gwRes['migrated'] ?? 0);
         $zeroConfigNotified = (int) ($gwRes['notified'] ?? 0);
 
-        $accounts = VpnAccount::with('user')
+        $allRemaining = VpnAccount::with('user')
             ->where('vpn_server_id', $source->id)
             ->where('status', 'active')
             ->when(!empty($zeroConfigIds), fn ($q) => $q->whereNotIn('id', $zeroConfigIds))
             ->get();
 
-        // If every active account was already switched via Zero-Config Gateway, finish immediately!
-        if ($accounts->isEmpty() && $zeroConfigMigrated > 0) {
-            $this->logAudit('vpn_server_mass_migrate', $source, "target={$target->code}; zero_config={$zeroConfigMigrated}; notified={$zeroConfigNotified}");
+        // Always protect Relay Exit Node infrastructure accounts (relay_gw_*) from accidental migration
+        $protectedSkipped = 0;
+        $scopeSkipped = 0;
+        $accounts = collect();
+        foreach ($allRemaining as $remAcc) {
+            if ($gatewaySvc->isProtectedRelayAccount($remAcc, $protectedRelayUuids)) {
+                $protectedSkipped++;
+                continue;
+            }
+            if ($scope === 'xray_gateway_only') {
+                $scopeSkipped++;
+                continue;
+            }
+            $accounts->push($remAcc);
+        }
+
+        // If no physical accounts remain (either all switched Zero-Config or scope=xray_gateway_only)
+        if ($accounts->isEmpty()) {
+            $dnsResult = null;
+            if ($switchDns && $source->hasCloudflareConfig()) {
+                $targetIp = $target->resolvePublicIp();
+                if ($targetIp) {
+                    $dnsResult = $this->cloudflare->switchRecordsToIp($source, $targetIp);
+                }
+            }
+
+            $this->logAudit('vpn_server_mass_migrate', $source, "target={$target->code}; scope={$scope}; zero_config={$zeroConfigMigrated}; protected_skipped={$protectedSkipped}; scope_skipped={$scopeSkipped}; notified={$zeroConfigNotified}");
+
+            $msgParts = [];
+            if ($zeroConfigMigrated > 0) {
+                $msgParts[] = __('⚡ :n akun Xray Gateway dialihkan secara Zero-Config dari :src ke :dst (tanpa ganti konfigurasi).', [
+                    'n' => $zeroConfigMigrated,
+                    'src' => $source->name,
+                    'dst' => $target->name,
+                ]);
+            } else {
+                $msgParts[] = __('Tidak ada akun yang memenuhi syarat migrasi pada :src.', ['src' => $source->name]);
+            }
+            if ($protectedSkipped > 0) {
+                $msgParts[] = __(':n akun Relay infrastruktur dilindungi & dilewati.', ['n' => $protectedSkipped]);
+            }
+            if ($scopeSkipped > 0) {
+                $msgParts[] = __(':n akun SSH/Standalone dilewati (mode Hanya Xray Gateway).', ['n' => $scopeSkipped]);
+            }
+            if ($zeroConfigNotified > 0) {
+                $msgParts[] = __(':n pelanggan dinotifikasi.', ['n' => $zeroConfigNotified]);
+            }
+            if ($dnsResult) {
+                $msgParts[] = $dnsResult['message'];
+            }
 
             return [
                 'success' => true,
-                'zero_config' => true,
+                'zero_config' => $zeroConfigMigrated > 0,
                 'migrated' => $zeroConfigMigrated,
+                'zero_config_migrated' => $zeroConfigMigrated,
+                'physical_migrated' => 0,
+                'protected_skipped' => $protectedSkipped,
+                'scope_skipped' => $scopeSkipped,
                 'failed' => 0,
                 'notified' => $zeroConfigNotified,
-                'dns' => null,
+                'dns' => $dnsResult,
                 'errors' => [],
-                'message' => ($gwRes['message'] ?? "Migrasi Zero-Config {$source->name} → {$target->name} selesai: {$zeroConfigMigrated} akun.")
-                    . ($zeroConfigNotified > 0 ? " {$zeroConfigNotified} pelanggan dinotifikasi." : ''),
+                'message' => implode(' ', $msgParts),
             ];
         }
 
@@ -313,6 +368,7 @@ class VpnFailoverService
         }
 
         $migrated = $zeroConfigMigrated;
+        $physicalMigrated = 0;
         $failed = 0;
         $notified = $zeroConfigNotified;
         $errors = [];
@@ -363,6 +419,7 @@ class VpnFailoverService
                     'last_error' => null,
                 ])->save();
                 $migrated++;
+                $physicalMigrated++;
 
                 if ($notifyCustomers && $acc->user) {
                     $sent = $this->dispatchCustomerMovedNotifications($acc, $source->name, $target->name, null, true);
@@ -384,19 +441,198 @@ class VpnFailoverService
             }
         }
 
-        $this->logAudit('vpn_server_mass_migrate', $source, "target={$target->code}; migrated={$migrated}; failed={$failed}; notified={$notified}");
+        $this->logAudit('vpn_server_mass_migrate', $source, "target={$target->code}; scope={$scope}; zero_config={$zeroConfigMigrated}; physical={$physicalMigrated}; protected_skipped={$protectedSkipped}; failed={$failed}; notified={$notified}");
+
+        $summaryMsg = "Migrasi {$source->name} → {$target->name} selesai: {$migrated} akun dipindahkan";
+        if ($zeroConfigMigrated > 0 && $physicalMigrated > 0) {
+            $summaryMsg .= " ({$zeroConfigMigrated} Zero-Config, {$physicalMigrated} SSH/Fisik)";
+        }
+        if ($protectedSkipped > 0) {
+            $summaryMsg .= ", {$protectedSkipped} akun Relay dilindungi";
+        }
+        if ($failed > 0) {
+            $summaryMsg .= ", {$failed} gagal";
+        }
+        if ($notified > 0) {
+            $summaryMsg .= ", {$notified} pelanggan dinotifikasi";
+        }
+        $summaryMsg .= '.' . ($dnsResult ? ' ' . $dnsResult['message'] : '');
 
         return [
             'success' => $migrated > 0 || $accounts->isEmpty(),
             'migrated' => $migrated,
+            'zero_config_migrated' => $zeroConfigMigrated,
+            'physical_migrated' => $physicalMigrated,
+            'protected_skipped' => $protectedSkipped,
+            'scope_skipped' => $scopeSkipped,
             'failed' => $failed,
             'notified' => $notified,
             'dns' => $dnsResult,
             'errors' => $errors,
-            'message' => "Migrasi {$source->name} → {$target->name} selesai: {$migrated} akun dipindahkan"
-                . ($failed > 0 ? ", {$failed} gagal" : '')
-                . ($notified > 0 ? ", {$notified} pelanggan dinotifikasi" : '') . '.'
-                . ($dnsResult ? ' ' . $dnsResult['message'] : ''),
+            'message' => $summaryMsg,
+        ];
+    }
+
+    /**
+     * Hybrid Bulk Move for selected VPN accounts from Admin Tab 1:
+     * - Automatically protects Relay Exit Node infrastructure accounts (relay_uuid match).
+     * - Moves all eligible Xray Gateway accounts in 1 fast Zero-Config /gateway/sync call (no customer config change).
+     * - Physically moves SSH & standalone non-Gateway accounts to $target and notifies customers to update their config.
+     *
+     * @param array<int, int|string> $accountIds
+     */
+    public function bulkMoveAccounts(
+        array $accountIds,
+        VpnServer $target,
+        bool $deleteFromSource = true,
+        bool $notifyCustomers = true,
+        ?string $reason = null
+    ): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $accountIds), fn ($id) => $id > 0)));
+        if (empty($ids)) {
+            return ['success' => false, 'message' => __('Pilih minimal satu akun VPN untuk dipindahkan.')];
+        }
+
+        if (!$target->isConfigured()) {
+            return ['success' => false, 'message' => __('Konfigurasi API server tujuan :name belum lengkap.', ['name' => $target->name])];
+        }
+
+        $gatewaySvc = app(VpnGatewayService::class);
+        $protectedUuids = $gatewaySvc->protectedRelayUuids();
+
+        $accounts = VpnAccount::with(['vpnServer', 'gatewayServer', 'routedServer', 'user'])
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get();
+
+        $zeroConfigCandidates = collect();
+        $physicalCandidates = collect();
+        $skippedProtected = 0;
+        $skippedSameServer = 0;
+        $skippedInvalid = 0;
+
+        foreach ($accounts as $acc) {
+            if ($gatewaySvc->isProtectedRelayAccount($acc, $protectedUuids)) {
+                $skippedProtected++;
+                continue;
+            }
+            if ((int) $acc->vpn_server_id === (int) $target->id) {
+                $skippedSameServer++;
+                continue;
+            }
+            if (in_array($acc->status, ['failed', 'provisioning'], true)) {
+                $skippedInvalid++;
+                continue;
+            }
+
+            if ($gatewaySvc->canZeroConfigMove($acc, $target)) {
+                $zeroConfigCandidates->push($acc);
+            } else {
+                $physicalCandidates->push($acc);
+            }
+        }
+
+        $zeroConfigMoved = 0;
+        $physicalMoved = 0;
+        $failed = 0;
+        $notified = 0;
+        $errors = [];
+
+        // 1) Batch Zero-Config Gateway accounts in 1 fast sync call
+        if ($zeroConfigCandidates->isNotEmpty()) {
+            $zcRes = $gatewaySvc->batchSwitchAccountsRegion($zeroConfigCandidates, $target, $notifyCustomers, $reason, false);
+            if (!empty($zcRes['success'])) {
+                $zeroConfigMoved = (int) ($zcRes['migrated'] ?? 0);
+                $notified += (int) ($zcRes['notified'] ?? 0);
+            } else {
+                $failed += $zeroConfigCandidates->count();
+                $errors[] = (string) ($zcRes['message'] ?? 'Zero-Config Gateway sync failed');
+            }
+        }
+
+        // 2) Move SSH & Standalone non-Gateway accounts physically (with config-change customer notifications)
+        if ($physicalCandidates->isNotEmpty()) {
+            $targetHealth = $this->vpnService->healthCheck($target);
+            if (!$this->isHealthy($targetHealth)) {
+                $failed += $physicalCandidates->count();
+                $errors[] = __('Server tujuan :srv sedang offline untuk pemindahan SSH/Fisik: :err', [
+                    'srv' => $target->name,
+                    'err' => (string) ($targetHealth['message'] ?? 'Unreachable'),
+                ]);
+            } else {
+                foreach ($physicalCandidates as $physAcc) {
+                    $mRes = $this->moveAccount($physAcc, $target, $deleteFromSource, $notifyCustomers, $reason);
+                    if (!empty($mRes['success'])) {
+                        $physicalMoved++;
+                        if (!empty($mRes['notified']['web']) || !empty($mRes['notified']['telegram'])) {
+                            $notified++;
+                        }
+                    } else {
+                        $failed++;
+                        $errors[] = "{$physAcc->username}: " . ($mRes['message'] ?? 'Unknown error');
+                    }
+                }
+            }
+        }
+
+        $totalMoved = $zeroConfigMoved + $physicalMoved;
+        $parts = [];
+        if ($totalMoved > 0) {
+            $breakdown = [];
+            if ($zeroConfigMoved > 0) {
+                $breakdown[] = __('⚡ :n Zero-Config', ['n' => $zeroConfigMoved]);
+            }
+            if ($physicalMoved > 0) {
+                $breakdown[] = __('🔄 :n SSH/Fisik (notif ganti config)', ['n' => $physicalMoved]);
+            }
+            $parts[] = __('Berhasil memindahkan :tot akun ke :dst (:bd).', [
+                'tot' => $totalMoved,
+                'dst' => $target->name,
+                'bd' => implode(', ', $breakdown),
+            ]);
+        } else {
+            $parts[] = __('Tidak ada akun yang berhasil dipindahkan ke :dst.', ['dst' => $target->name]);
+        }
+
+        if ($skippedProtected > 0) {
+            $parts[] = __(':n akun Relay infrastruktur dilindungi & dilewati.', ['n' => $skippedProtected]);
+        }
+        if ($skippedSameServer > 0) {
+            $parts[] = __(':n akun sudah berada di server tujuan.', ['n' => $skippedSameServer]);
+        }
+        if ($skippedInvalid > 0) {
+            $parts[] = __(':n akun gagal/provisioning dilewati.', ['n' => $skippedInvalid]);
+        }
+        if ($notified > 0) {
+            $parts[] = __(':n pelanggan dinotifikasi (Notification Hub & Telegram).', ['n' => $notified]);
+        }
+        if ($failed > 0) {
+            $parts[] = __(':n gagal (:err).', ['n' => $failed, 'err' => implode('; ', array_slice($errors, 0, 2))]);
+        }
+
+        $this->logAudit('vpn_accounts_bulk_move', $target, sprintf(
+            'requested=%d; zero_config=%d; physical=%d; protected=%d; same=%d; failed=%d; notified=%d',
+            count($ids),
+            $zeroConfigMoved,
+            $physicalMoved,
+            $skippedProtected,
+            $skippedSameServer,
+            $failed,
+            $notified
+        ));
+
+        return [
+            'success' => $totalMoved > 0 || ($failed === 0 && ($skippedProtected > 0 || $skippedSameServer > 0)),
+            'moved' => $totalMoved,
+            'zero_config_moved' => $zeroConfigMoved,
+            'physical_moved' => $physicalMoved,
+            'skipped_protected' => $skippedProtected,
+            'skipped_same_server' => $skippedSameServer,
+            'skipped_invalid' => $skippedInvalid,
+            'failed' => $failed,
+            'notified' => $notified,
+            'errors' => $errors,
+            'message' => implode(' ', $parts),
         ];
     }
 
@@ -422,8 +658,12 @@ class VpnFailoverService
             return ['success' => false, 'message' => __('Akun dengan status gagal/provisioning tidak dapat dipindahkan. Lakukan Retry terlebih dahulu.')];
         }
 
-        // Fast path: Zero-Config Gateway Region Switch (preserves dev.serverope.tech & UUID, < 1s)
         $gatewaySvc = app(VpnGatewayService::class);
+        if ($gatewaySvc->isProtectedRelayAccount($account)) {
+            return ['success' => false, 'message' => __('Akun ini terdaftar sebagai akun Relay infrastruktur Exit Node sehingga dilindungi dan tidak dapat dipindahkan.')];
+        }
+
+        // Fast path: Zero-Config Gateway Region Switch (preserves dev.serverope.tech & UUID, < 1s)
         if ($gatewaySvc->canZeroConfigMove($account, $target)) {
             return $gatewaySvc->switchAccountRegion($account, $target, $notifyCustomer, $reason);
         }

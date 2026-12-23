@@ -814,10 +814,12 @@ class TelegramService
                 $text .= "Catatan: " . htmlspecialchars($reasonText) . "\n";
             }
 
-            $text .= "\n⚠️ <b>Penting:</b> Konfigurasi/server akun VPN Anda telah berubah. "
-                   . ($subUrl
-                        ? "Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
-                        : "Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan.");
+            $text .= "\n⚠️ <b>Penting:</b> "
+                   . (strtolower((string) $account->protocol) === 'ssh'
+                        ? "Host/Domain server SSH & konfigurasi SlowDNS (NS / Public Key) akun Anda telah berubah. Silakan salin ulang konfigurasi SSH terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan."
+                        : ($subUrl
+                            ? "Konfigurasi/server akun VPN Anda telah berubah. Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
+                            : "Konfigurasi/server akun VPN Anda telah berubah. Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan."));
         }
 
         $myVpnUrl = self::resolveBaseDomain() . '/my-vpn';

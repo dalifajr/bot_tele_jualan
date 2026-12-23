@@ -510,11 +510,13 @@ class VpnServerController extends Controller
             'target_server_id' => ['required', 'integer', 'exists:vpn_servers,id', 'not_in:' . $source->id],
             'switch_dns' => ['nullable', 'boolean'],
             'notify_customers' => ['nullable', 'boolean'],
+            'migration_scope' => ['nullable', 'in:all,xray_gateway_only'],
         ]);
 
         $target = VpnServer::findOrFail($validated['target_server_id']);
         $switchDns = $request->boolean('switch_dns');
         $notifyCustomers = $request->has('notify_customers') ? $request->boolean('notify_customers') : true;
+        $scope = (string) ($validated['migration_scope'] ?? 'all');
 
         $this->prepareBackgroundExecution(180);
         $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'servers']);
@@ -527,7 +529,7 @@ class VpnServerController extends Controller
             __('Lihat Server VPN')
         );
 
-        $res = $failoverService->migrateAllAccounts($source, $target, $switchDns, $notifyCustomers);
+        $res = $failoverService->migrateAllAccounts($source, $target, $switchDns, $notifyCustomers, $scope);
         $ok = !empty($res['success']) || !empty($res['ok']);
         $msg = $res['message'] ?? __('Proses migrasi massal selesai.');
 
