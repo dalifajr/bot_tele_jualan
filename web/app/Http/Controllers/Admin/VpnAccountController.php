@@ -91,8 +91,12 @@ class VpnAccountController extends Controller
             });
         }
 
-        $trafficRange = in_array((string) $request->query('traffic_range', 'all'), ['all', 'today', '7d', '30d', 'month'], true)
-            ? (string) $request->query('traffic_range', 'all')
+        $rawTrafficRange = (string) $request->query('traffic_range', 'all');
+        if ($rawTrafficRange === '1d') {
+            $rawTrafficRange = 'today';
+        }
+        $trafficRange = in_array($rawTrafficRange, ['all', 'today', '7d', '30d', 'month'], true)
+            ? $rawTrafficRange
             : 'all';
 
         $accounts = $query->paginate(20)->withQueryString();
@@ -777,8 +781,225 @@ class VpnAccountController extends Controller
     }
 
     /**
-     * Create a new custom SNI / Bug Host template (Admin only).
+     * Admin-only: Bulk suspend selected VPN accounts (protects Relay infrastructure accounts).
      */
+    public function bulkSuspend(Request $request, VpnService $vpnService)
+    {
+        $validated = $request->validate([
+            'account_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'account_ids.*' => ['integer', 'exists:vpn_accounts,id'],
+            'reason' => ['nullable', 'string', 'max:200'],
+            'notify_customer' => ['nullable', 'boolean'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['account_ids'])));
+        $rawReason = trim((string) ($validated['reason'] ?? ''));
+        $effectiveReason = $rawReason !== '' ? $rawReason : __('Ditangguhkan oleh Admin');
+        $notifyCustomer = $request->has('notify_customer') ? $request->boolean('notify_customer') : true;
+
+        $this->prepareBackgroundExecution(180);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'accounts']);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_bulk_suspend',
+            __('Suspend Massal :n Akun VPN', ['n' => count($ids)]),
+            __('Menangguhkan akun VPN terpilih di server...'),
+            $redirectUrl,
+            __('Lihat Akun VPN')
+        );
+
+        $gatewaySvc = app(\App\Services\Vpn\VpnGatewayService::class);
+        $protectedUuids = $gatewaySvc->protectedRelayUuids();
+        $accounts = VpnAccount::with(['vpnServer', 'gatewayServer', 'user'])
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get();
+
+        $suspended = 0;
+        $skippedProtected = 0;
+        $skippedState = 0;
+        $failed = 0;
+        $errors = [];
+
+        foreach ($accounts as $acc) {
+            if ($gatewaySvc->isProtectedRelayAccount($acc, $protectedUuids)) {
+                $skippedProtected++;
+                continue;
+            }
+            if ($acc->status === 'suspended' || in_array($acc->status, ['failed', 'provisioning'], true)) {
+                $skippedState++;
+                continue;
+            }
+
+            $res = $vpnService->suspendAccount($acc, 'admin', Auth::id(), $effectiveReason);
+            if (!empty($res['success'])) {
+                $suspended++;
+                if ($notifyCustomer && $acc->user) {
+                    try {
+                        $acc->refresh();
+                        $acc->user->notify(new \App\Notifications\VpnStatusNotification($acc, 'suspended', $effectiveReason));
+                        TelegramService::notifyVpnStatusChanged($acc, 'suspended', $effectiveReason);
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Bulk suspend notify failed: ' . $e->getMessage());
+                    }
+                }
+            } else {
+                $failed++;
+                $errors[] = "{$acc->username}: " . ($res['message'] ?? 'error');
+            }
+        }
+
+        DB::table('audit_logs')->insert([
+            'action' => 'admin_vpn_bulk_suspend',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_account',
+            'entity_id' => null,
+            'detail' => AuditLog::maskSensitiveData(sprintf(
+                'requested=%d; suspended=%d; protected=%d; skipped=%d; failed=%d; reason=%s',
+                count($ids),
+                $suspended,
+                $skippedProtected,
+                $skippedState,
+                $failed,
+                $effectiveReason
+            )),
+            'created_at' => now(),
+        ]);
+
+        $parts = [
+            $suspended > 0
+                ? __(':n akun VPN berhasil disuspend.', ['n' => $suspended])
+                : __('Tidak ada akun VPN yang disuspend.'),
+        ];
+        if ($skippedProtected > 0) {
+            $parts[] = __(':n akun Relay dilindungi & dilewati.', ['n' => $skippedProtected]);
+        }
+        if ($skippedState > 0) {
+            $parts[] = __(':n akun sudah disuspend / gagal dilewati.', ['n' => $skippedState]);
+        }
+        if ($failed > 0) {
+            $parts[] = __(':n gagal (:err).', ['n' => $failed, 'err' => implode('; ', array_slice($errors, 0, 2))]);
+        }
+
+        $msg = implode(' ', $parts);
+        $ok = $suspended > 0 || ($failed === 0 && ($skippedProtected > 0 || $skippedState > 0));
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Akun VPN'));
+            return $this->bgSuccess($request, $msg, $redirectUrl, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 422, $redirectUrl, $bgTask);
+    }
+
+    /**
+     * Admin-only: Bulk permanently delete selected VPN accounts (protects Relay infrastructure accounts,
+     * syncs affected Unified Gateways once at the end).
+     */
+    public function bulkDelete(Request $request, VpnService $vpnService)
+    {
+        $validated = $request->validate([
+            'account_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'account_ids.*' => ['integer', 'exists:vpn_accounts,id'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['account_ids'])));
+
+        $this->prepareBackgroundExecution(180);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'accounts']);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_bulk_delete',
+            __('Hapus Massal :n Akun VPN', ['n' => count($ids)]),
+            __('Menghapus akun VPN terpilih secara permanen dari server...'),
+            $redirectUrl,
+            __('Lihat Akun VPN')
+        );
+
+        $gatewaySvc = app(\App\Services\Vpn\VpnGatewayService::class);
+        $protectedUuids = $gatewaySvc->protectedRelayUuids();
+        $accounts = VpnAccount::with(['vpnServer', 'gatewayServer'])
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get();
+
+        $deleted = 0;
+        $skippedProtected = 0;
+        $failed = 0;
+        $errors = [];
+        $affectedGatewayIds = [];
+
+        foreach ($accounts as $acc) {
+            if ($gatewaySvc->isProtectedRelayAccount($acc, $protectedUuids)) {
+                $skippedProtected++;
+                continue;
+            }
+
+            $gwId = $acc->isGatewayRouted() ? $acc->gateway_server_id : null;
+            $uname = $acc->username;
+            $res = $vpnService->deleteAccount($acc, true, false);
+            if (!empty($res['success'])) {
+                $deleted++;
+                if ($gwId) {
+                    $affectedGatewayIds[(int) $gwId] = true;
+                }
+            } else {
+                $failed++;
+                $errors[] = "{$uname}: " . ($res['message'] ?? 'error');
+            }
+        }
+
+        // Single batched Gateway sync per affected Gateway after deletions
+        foreach (array_keys($affectedGatewayIds) as $gwId) {
+            $gw = VpnServer::find($gwId);
+            if ($gw) {
+                try {
+                    $gatewaySvc->syncGateway($gw);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Bulk delete gateway sync warning: ' . $e->getMessage());
+                }
+            }
+        }
+
+        DB::table('audit_logs')->insert([
+            'action' => 'admin_vpn_bulk_delete',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_account',
+            'entity_id' => null,
+            'detail' => sprintf(
+                'requested=%d; deleted=%d; protected=%d; failed=%d',
+                count($ids),
+                $deleted,
+                $skippedProtected,
+                $failed
+            ),
+            'created_at' => now(),
+        ]);
+
+        $parts = [
+            $deleted > 0
+                ? __(':n akun VPN berhasil dihapus permanen.', ['n' => $deleted])
+                : __('Tidak ada akun VPN yang dihapus.'),
+        ];
+        if ($skippedProtected > 0) {
+            $parts[] = __(':n akun Relay infrastruktur dilindungi & tidak dihapus.', ['n' => $skippedProtected]);
+        }
+        if ($failed > 0) {
+            $parts[] = __(':n gagal (:err).', ['n' => $failed, 'err' => implode('; ', array_slice($errors, 0, 2))]);
+        }
+
+        $msg = implode(' ', $parts);
+        $ok = $deleted > 0 || ($failed === 0 && $skippedProtected > 0);
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Akun VPN'));
+            return $this->bgSuccess($request, $msg, $redirectUrl, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 422, $redirectUrl, $bgTask);
+    }
     public function storeSniPreset(Request $request)
     {
         $validated = $request->validate([
@@ -977,8 +1198,12 @@ class VpnAccountController extends Controller
      */
     public function liveSync(Request $request, VpnService $vpnService)
     {
-        $trafficRange = in_array((string) $request->input('traffic_range', 'all'), ['all', 'today', '7d', '30d', 'month'], true)
-            ? (string) $request->input('traffic_range', 'all')
+        $rawTrafficRange = (string) $request->input('traffic_range', 'all');
+        if ($rawTrafficRange === '1d') {
+            $rawTrafficRange = 'today';
+        }
+        $trafficRange = in_array($rawTrafficRange, ['all', 'today', '7d', '30d', 'month'], true)
+            ? $rawTrafficRange
             : 'all';
 
         $accountIds = collect((array) $request->input('account_ids', []))

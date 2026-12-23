@@ -698,4 +698,210 @@ class VpnUnifiedGatewayTest extends TestCase
         $this->assertSame($this->exitSg->id, $sshAcc->vpn_server_id);
         $this->assertSame($this->exitSg->id, $relayAcc->vpn_server_id);
     }
+
+    public function test_telegram_ssh_move_notification_includes_full_latest_config_and_slowdns(): void
+    {
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+        $sentTexts = [];
+
+        Http::fake([
+            'https://api.telegram.org/*' => function (HttpClientRequest $req) use (&$sentTexts) {
+                $sentTexts[] = (string) ($req->data()['text'] ?? '');
+                return Http::response(['ok' => true, 'result' => ['message_id' => 303]], 200);
+            },
+        ]);
+
+        $sshAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'server_ip' => 'ini.belajaridn.us.ci',
+            'protocol' => 'ssh',
+            'username' => 'dzuloracle',
+            'password' => 'RahasiaSSH99',
+            'ip_limit' => 2,
+            'expired_at' => now()->addDays(60),
+            'status' => 'active',
+            'config_payload' => [
+                'domain' => 'ini.belajaridn.us.ci',
+                'ssh_info' => [
+                    'host' => 'ini.belajaridn.us.ci',
+                    'username' => 'dzuloracle',
+                    'password' => 'RahasiaSSH99',
+                    'ports' => [
+                        'openssh' => 22,
+                        'dropbear' => '109, 143',
+                        'ws_tls' => 443,
+                        'ws_ntls' => 80,
+                        'udp_custom' => '1-65535',
+                    ],
+                    'slowdns' => [
+                        'active' => true,
+                        'ns_domain' => 'ns.ini.belajaridn.us.ci',
+                        'ns_hc_domain' => 'hc.ini.belajaridn.us.ci',
+                        'public_key' => 'abcdef0123456789pubkeytest',
+                        'ports' => '53, 5300',
+                    ],
+                ],
+            ],
+        ]);
+
+        $ok = \App\Services\TelegramService::notifyVpnServerMoved(
+            $sshAcc,
+            'Oracle Batam ID',
+            'Singapore Linode',
+            null,
+            false
+        );
+
+        $this->assertTrue($ok);
+        $this->assertCount(1, $sentTexts);
+        $msg = $sentTexts[0];
+        $this->assertStringContainsString('Konfigurasi SSH Terbaru', $msg);
+        $this->assertStringContainsString('ini.belajaridn.us.ci', $msg);
+        $this->assertStringContainsString('dzuloracle', $msg);
+        $this->assertStringContainsString('RahasiaSSH99', $msg);
+        $this->assertStringContainsString('ns.ini.belajaridn.us.ci', $msg);
+        $this->assertStringContainsString('hc.ini.belajaridn.us.ci', $msg);
+        $this->assertStringContainsString('abcdef0123456789pubkeytest', $msg);
+    }
+
+    public function test_bulk_suspend_and_bulk_delete_protect_relay_and_sync_gateway_once(): void
+    {
+        $syncCalls = 0;
+
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/accounts/vless/bs_gw1/suspend' => Http::response(['success' => true, 'message' => 'Suspended'], 200),
+            'https://dev.serverope.tech/api/v1/vpn/accounts/ssh/bs_ssh1/suspend' => Http::response(['success' => true, 'message' => 'Suspended'], 200),
+            'https://dev.serverope.tech/api/v1/vpn/accounts/vless/bs_gw1' => Http::response(['success' => true, 'message' => 'Deleted'], 200),
+            'https://dev.serverope.tech/api/v1/vpn/accounts/vless/bs_gw2' => Http::response(['success' => true, 'message' => 'Deleted'], 200),
+            'https://dev.serverope.tech/api/v1/vpn/accounts/ssh/bs_ssh1' => Http::response(['success' => true, 'message' => 'Deleted'], 200),
+            'https://dev.serverope.tech/api/v1/vpn/gateway/sync' => function () use (&$syncCalls) {
+                $syncCalls++;
+                return Http::response(['success' => true, 'message' => 'Synced'], 200);
+            },
+        ]);
+
+        $gw1 = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'bs_gw1',
+            'uuid' => '44444444-1111-2222-3333-000000000001',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $gw2 = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'bs_gw2',
+            'uuid' => '44444444-1111-2222-3333-000000000002',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $ssh1 = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->gatewayId->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'ssh',
+            'username' => 'bs_ssh1',
+            'password' => 'pass1234',
+            'expired_at' => now()->addDays(20),
+            'status' => 'active',
+        ]);
+        $relay = VpnAccount::create([
+            'user_id' => $this->admin->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'server_ip' => 'ini.belajaridn.us.ci',
+            'protocol' => 'vless',
+            'username' => 'relay_gw_sg',
+            'uuid' => '11111111-2222-3333-4444-555555555555',
+            'expired_at' => now()->addDays(365),
+            'status' => 'active',
+        ]);
+
+        // Non-admin blocked (403)
+        $this->actingAs($this->customer)
+            ->postJson(route('admin.vpn-accounts.bulk-suspend'), ['account_ids' => [$gw1->id]])
+            ->assertStatus(403);
+        $this->actingAs($this->customer)
+            ->postJson(route('admin.vpn-accounts.bulk-delete'), ['account_ids' => [$gw1->id]])
+            ->assertStatus(403);
+
+        // Bulk suspend (gw1, ssh1, relay) -> relay stays active
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-accounts.bulk-suspend'), [
+                'account_ids' => [$gw1->id, $ssh1->id, $relay->id],
+                'reason' => 'Testing bulk suspend',
+                'notify_customer' => 0,
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertSame('suspended', $gw1->fresh()->status);
+        $this->assertSame('suspended', $ssh1->fresh()->status);
+        $this->assertSame('active', $relay->fresh()->status);
+
+        // Bulk delete (gw1, gw2, ssh1, relay) -> relay stays untouched, gateway synced ONCE
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-accounts.bulk-delete'), [
+                'account_ids' => [$gw1->id, $gw2->id, $ssh1->id, $relay->id],
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertNull(VpnAccount::find($gw1->id));
+        $this->assertNull(VpnAccount::find($gw2->id));
+        $this->assertNull(VpnAccount::find($ssh1->id));
+        $this->assertNotNull(VpnAccount::find($relay->id));
+        $this->assertSame(1, $syncCalls);
+    }
+
+    public function test_admin_vpn_index_renders_gateway_column_traffic_filters_and_1d_range(): void
+    {
+        $gwAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->exitSg->id,
+            'gateway_server_id' => $this->gatewayId->id,
+            'routed_server_id' => $this->exitSg->id,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'ui_gw_check',
+            'uuid' => '66666666-1111-2222-3333-000000000001',
+            'expired_at' => now()->addDays(15),
+            'status' => 'active',
+        ]);
+
+        \App\Models\VpnTrafficLog::create([
+            'vpn_account_id' => $gwAcc->id,
+            'date' => now()->toDateString(),
+            'uplink_bytes' => 1048576,
+            'downlink_bytes' => 2097152,
+        ]);
+
+        $resp = $this->actingAs($this->admin)->get(route('admin.vpn-accounts.index', [
+            'tab' => 'accounts',
+            'traffic_range' => '1d',
+        ]));
+
+        $resp->assertStatus(200);
+        $resp->assertSee('Gateway');
+        $resp->assertSee('1 Hari');
+        $resp->assertSee('7 Hari');
+        $resp->assertSee('30 Hari');
+        $resp->assertSee('All Time');
+        $resp->assertSee('3.00 MB');
+        $resp->assertSee('btnOpenBulkSuspendModal');
+        $resp->assertSee('btnOpenBulkDeleteModal');
+        // Ensure endless-spinner class is NOT rendered active in server HTML
+        $resp->assertDontSee('class="m3-inline-spinner is-xs text-primary vpn-live-spinner"', false);
+        $resp->assertDontSee('m3-traffic-syncing"', false);
+        $resp->assertDontSee('is-loading"', false);
+    }
 }

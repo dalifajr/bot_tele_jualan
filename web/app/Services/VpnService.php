@@ -836,7 +836,7 @@ class VpnService
         return $res;
     }
 
-    public function deleteAccount(VpnAccount $account, bool $deleteLocalOnSuccess = true): array
+    public function deleteAccount(VpnAccount $account, bool $deleteLocalOnSuccess = true, bool $syncGateway = true): array
     {
         $wasGatewayRouted = $account->isGatewayRouted();
         $gatewayServer = $wasGatewayRouted ? $account->effectivePanelServer() : null;
@@ -855,7 +855,7 @@ class VpnService
             if ($deleteLocalOnSuccess) {
                 $account->delete();
             }
-            if ($wasGatewayRouted && $gatewayServer && $gatewayServer->exists) {
+            if ($syncGateway && $wasGatewayRouted && $gatewayServer && $gatewayServer->exists) {
                 try {
                     app(VpnGatewayService::class)->syncGateway($gatewayServer);
                 } catch (\Throwable) {
@@ -1455,6 +1455,9 @@ class VpnService
      */
     public function resolveTrafficForRange(string $range, ?int $userId = null, array $pageAccountIds = []): array
     {
+        if ($range === '1d') {
+            $range = 'today';
+        }
         $range = in_array($range, ['all', 'today', '7d', '30d', 'month'], true) ? $range : 'all';
 
         if ($range === 'all') {

@@ -284,11 +284,11 @@
             @if($needsLiveSync ?? false)
             <button type="button"
                     id="adminVpnLiveSyncPill"
-                    class="m3-sync-pill is-loading"
+                    class="m3-sync-pill is-synced"
                     title="{{ __('Klik untuk menyinkronkan ulang traffic & status live dari server VPS') }}">
-                <span class="m3-inline-spinner is-xs" id="adminVpnLiveSyncSpinner" aria-hidden="true"></span>
-                <i class="fas fa-check-circle d-none" id="adminVpnLiveSyncIcon" aria-hidden="true"></i>
-                <span id="adminVpnLiveSyncText">{{ __('Menyinkronkan traffic live...') }}</span>
+                <span class="m3-inline-spinner is-xs d-none" id="adminVpnLiveSyncSpinner" aria-hidden="true"></span>
+                <i class="fas fa-check-circle" id="adminVpnLiveSyncIcon" aria-hidden="true"></i>
+                <span id="adminVpnLiveSyncText">{{ $lastSyncedAt ? __('Live') . ' • ' . $lastSyncedAt : __('Live Sync') }}</span>
             </button>
             @endif
         </div>
@@ -419,13 +419,20 @@
     <div class="tab-pane fade {{ $isAccountsTab ? 'show active' : '' }}" id="pane-vpn-accounts" role="tabpanel" aria-labelledby="tab-vpn-accounts-btn">
         {{-- KPI Summary --}}
         @php
-            $trafficRangeLabel = match($trafficRange ?? 'all') {
-                'today' => __('Hari Ini'),
+            $normalizedRange = ($trafficRange ?? 'all') === '1d' ? 'today' : ($trafficRange ?? 'all');
+            $trafficRangeLabel = match($normalizedRange) {
+                'today' => __('1 Hari'),
                 '7d' => __('7 Hari'),
                 '30d' => __('30 Hari'),
                 'month' => __('Bulan Ini'),
-                default => __('Semua Waktu'),
+                default => __('All Time'),
             };
+            $quickTrafficRanges = [
+                'today' => __('1 Hari'),
+                '7d' => __('7 Hari'),
+                '30d' => __('30 Hari'),
+                'all' => __('All Time'),
+            ];
         @endphp
         <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3" data-m3-island="admin-vpn-stats">
             <div class="col">
@@ -464,20 +471,34 @@
                 </div></div>
             </div>
             <div class="col col-12 col-md-6 col-xl">
-                <div class="card h-100 border-primary-subtle" id="adminVpnTotalTrafficCard"><div class="card-body p-3">
+                <div class="card h-100 border-primary-subtle" id="adminVpnTotalTrafficCard" data-traffic-range="{{ $normalizedRange }}"><div class="card-body p-3">
                     <div class="text-muted small fw-semibold d-flex align-items-center justify-content-between gap-1">
                         <span class="d-inline-flex align-items-center gap-1.5">
                             <span>{{ __('Total Traffic') }}</span>
-                            @if($needsLiveSync ?? false)
-                                <span class="m3-inline-spinner is-xs text-primary vpn-live-spinner" aria-hidden="true" title="{{ __('Memuat traffic terbaru...') }}"></span>
-                            @endif
+                            <span class="m3-inline-spinner is-xs text-primary vpn-live-spinner d-none" aria-hidden="true" title="{{ __('Memuat traffic terbaru...') }}"></span>
                         </span>
-                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">{{ $trafficRangeLabel }}</span>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" id="adminVpnTotalTrafficBadge" style="font-size: 0.65rem;">{{ $trafficRangeLabel }}</span>
                     </div>
-                    <div class="fs-5 fw-bold text-primary {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" id="adminVpnTotalTrafficBytes">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_bytes'] ?? 0)) }}</div>
-                    <div class="d-flex flex-wrap gap-2 mt-0.5 {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" style="font-size: 0.72rem;" id="adminVpnTotalTrafficSplit">
+                    <div class="fs-5 fw-bold text-primary" id="adminVpnTotalTrafficBytes">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_bytes'] ?? 0)) }}</div>
+                    <div class="d-flex flex-wrap gap-2 mt-0.5" style="font-size: 0.72rem;" id="adminVpnTotalTrafficSplit">
                         <span class="text-info fw-semibold" title="{{ __('Total Upload') }}"><i class="fas fa-arrow-up me-0.5"></i><span id="adminVpnTotalTrafficUp">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_uplink'] ?? 0)) }}</span></span>
                         <span class="text-success fw-semibold" title="{{ __('Total Download') }}"><i class="fas fa-arrow-down me-0.5"></i><span id="adminVpnTotalTrafficDown">{{ \App\Models\VpnAccount::formatBytes((int) ($trafficSummary['total_downlink'] ?? 0)) }}</span></span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mt-2" role="group" aria-label="{{ __('Filter cepat traffic') }}">
+                        @foreach($quickTrafficRanges as $rKey => $rLabel)
+                            @php
+                                $isActiveRange = $normalizedRange === $rKey;
+                                $rangeUrl = request()->fullUrlWithQuery(['tab' => 'accounts', 'traffic_range' => $rKey, 'page' => 1]);
+                            @endphp
+                            <button type="button"
+                                    class="btn btn-sm rounded-pill px-2 py-0.5 fw-semibold btn-vpn-quick-traffic {{ $isActiveRange ? 'btn-primary' : 'btn-light border text-muted' }}"
+                                    style="font-size: 0.66rem;"
+                                    data-range="{{ $rKey }}"
+                                    data-url="{{ $rangeUrl }}"
+                                    aria-pressed="{{ $isActiveRange ? 'true' : 'false' }}">
+                                {{ $rLabel }}
+                            </button>
+                        @endforeach
                     </div>
                 </div></div>
             </div>
@@ -519,12 +540,12 @@
                         </select>
                     </div>
                     <div class="col-6 col-md-2">
-                        <select name="traffic_range" class="form-select form-select-sm" title="{{ __('Rentang Waktu Traffic') }}">
-                            <option value="all" {{ ($trafficRange ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('Traffic: Semua Waktu') }}</option>
-                            <option value="today" {{ ($trafficRange ?? 'all') === 'today' ? 'selected' : '' }}>{{ __('Traffic: Hari Ini') }}</option>
-                            <option value="7d" {{ ($trafficRange ?? 'all') === '7d' ? 'selected' : '' }}>{{ __('Traffic: 7 Hari Terakhir') }}</option>
-                            <option value="30d" {{ ($trafficRange ?? 'all') === '30d' ? 'selected' : '' }}>{{ __('Traffic: 30 Hari Terakhir') }}</option>
-                            <option value="month" {{ ($trafficRange ?? 'all') === 'month' ? 'selected' : '' }}>{{ __('Traffic: Bulan Ini') }}</option>
+                        <select name="traffic_range" id="adminVpnTrafficRangeSelect" class="form-select form-select-sm" title="{{ __('Rentang Waktu Traffic') }}">
+                            <option value="all" {{ $normalizedRange === 'all' ? 'selected' : '' }}>{{ __('Traffic: All Time') }}</option>
+                            <option value="today" {{ $normalizedRange === 'today' ? 'selected' : '' }}>{{ __('Traffic: 1 Hari') }}</option>
+                            <option value="7d" {{ $normalizedRange === '7d' ? 'selected' : '' }}>{{ __('Traffic: 7 Hari') }}</option>
+                            <option value="30d" {{ $normalizedRange === '30d' ? 'selected' : '' }}>{{ __('Traffic: 30 Hari') }}</option>
+                            <option value="month" {{ $normalizedRange === 'month' ? 'selected' : '' }}>{{ __('Traffic: Bulan Ini') }}</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-1 d-flex gap-1">
@@ -562,6 +583,7 @@
                                 <th>{{ __('Username & Protokol') }}</th>
                                 <th>{{ __('Pemilik') }}</th>
                                 <th>{{ __('Server') }}</th>
+                                <th class="text-center text-nowrap">{{ __('Gateway') }}</th>
                                 <th>{{ __('Kuota / IP') }}</th>
                                 <th>{{ __('Traffic (↑ / ↓)') }}</th>
                                 <th>{{ __('Masa Aktif') }}</th>
@@ -603,6 +625,7 @@
                                                data-server-id="{{ $acc->vpn_server_id }}"
                                                data-gateway-routed="{{ $isGwEligible ? '1' : '0' }}"
                                                data-gateway-id="{{ $gwEligibleId }}"
+                                               data-status="{{ $acc->status }}"
                                                aria-label="{{ __('Pilih :u', ['u' => $acc->username]) }}">
                                     @else
                                         <input type="checkbox"
@@ -632,15 +655,25 @@
                                     @endif
                                 </td>
                                 <td class="small">
-                                    <div class="fw-semibold text-body d-flex align-items-center gap-1 flex-wrap">
-                                        <span>{{ $acc->vpnServer?->name ?: __('Legacy/Default') }}</span>
-                                        @if($acc->isGatewayRouted())
-                                            <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.64rem;" title="{{ __('Unified Gateway melalui :gw (Zero-Config Switch siap)', ['gw' => $acc->gatewayServer?->name ?: 'Gateway']) }}">
-                                                <i class="fas fa-route me-0.5"></i>Gateway
-                                            </span>
-                                        @endif
-                                    </div>
+                                    <div class="fw-semibold text-body">{{ $acc->vpnServer?->name ?: __('Legacy/Default') }}</div>
                                     <div class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $acc->display_domain }}</div>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if($isRelayProtected)
+                                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1" style="font-size: 0.68rem;" title="{{ __('Akun Relay Exit Node (dilindungi dari pindah/suspend/hapus massal)') }}">
+                                            <i class="fas fa-shield-halved me-1"></i>{{ __('Relay') }}
+                                        </span>
+                                    @elseif($acc->isGatewayRouted())
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.68rem;" title="{{ __('Unified Gateway via :gw (Zero-Config Switch siap)', ['gw' => $acc->gatewayServer?->name ?: 'Gateway']) }}">
+                                            <i class="fas fa-circle-check me-1"></i>{{ __('OK') }}
+                                        </span>
+                                    @elseif($isGwEligible)
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.68rem;" title="{{ __('Berada di Gateway Utama — siap Zero-Config Switch') }}">
+                                            <i class="fas fa-circle-check me-1"></i>{{ __('OK') }}
+                                        </span>
+                                    @else
+                                        <span class="text-muted small" title="{{ $acc->protocol === 'ssh' ? __('SSH manual per-server') : __('Non-Gateway / Standalone') }}">—</span>
+                                    @endif
                                 </td>
                                 <td class="small" style="min-width: 130px;">
                                     <div class="d-flex align-items-center justify-content-between gap-1">
@@ -656,13 +689,11 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="small {{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" style="min-width: 124px;" data-vpn-traffic-row="{{ $acc->id }}">
+                                <td class="small" style="min-width: 124px;" data-vpn-traffic-row="{{ $acc->id }}">
                                     <div class="text-info fw-semibold d-flex align-items-center gap-1" style="font-size: 0.76rem;" title="{{ __('Upload') }}">
                                         <i class="fas fa-arrow-up"></i>
                                         <span data-vpn-up="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}</span>
-                                        @if($needsLiveSync ?? false)
-                                            <span class="m3-inline-spinner is-xs text-primary ms-auto vpn-live-spinner" aria-hidden="true"></span>
-                                        @endif
+                                        <span class="m3-inline-spinner is-xs text-primary ms-auto vpn-live-spinner d-none" aria-hidden="true"></span>
                                     </div>
                                     <div class="text-success fw-semibold d-flex align-items-center gap-1" style="font-size: 0.76rem;" title="{{ __('Download') }}">
                                         <i class="fas fa-arrow-down"></i>
@@ -932,6 +963,7 @@
                                        data-server-id="{{ $acc->vpn_server_id }}"
                                        data-gateway-routed="{{ $isGwEligible ? '1' : '0' }}"
                                        data-gateway-id="{{ $gwEligibleId }}"
+                                       data-status="{{ $acc->status }}"
                                        aria-label="{{ __('Pilih :u', ['u' => $acc->username]) }}">
                             @else
                                 <input type="checkbox" class="form-check-input m-0" disabled title="{{ $isRelayProtected ? __('Akun Relay dilindungi') : __('Tidak dapat dipilih') }}">
@@ -964,7 +996,17 @@
                     <div id="adminVpnCollapse{{ $acc->id }}" class="collapse" data-bs-parent="#adminVpnAccountsAccordion">
                         <div class="m3-collapsible-body">
                             <div class="small mb-2.5 d-flex flex-column gap-1">
-                                <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Default') }}</strong> @if($acc->isGatewayRouted())<span class="badge bg-success-subtle text-success rounded-pill ms-1" style="font-size: 0.62rem;"><i class="fas fa-route me-0.5"></i>Gateway</span>@endif <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
+                                <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Default') }}</strong> <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
+                                <div>
+                                    <span class="text-muted">{{ __('Gateway:') }}</span>
+                                    @if($isRelayProtected)
+                                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-0.5" style="font-size: 0.65rem;"><i class="fas fa-shield-halved me-0.5"></i>{{ __('Relay') }}</span>
+                                    @elseif($acc->isGatewayRouted() || $isGwEligible)
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.65rem;"><i class="fas fa-circle-check me-0.5"></i>{{ __('OK') }}</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </div>
                                 @if($acc->expired_at && $expHl['auto_suspend_at'])
                                     <div><span class="text-muted">{{ __('Auto-Suspend:') }}</span> <span class="fw-semibold">{{ $expHl['auto_suspend_at']->format('d M Y, H:i') }} {{ $expHl['tz_abbr'] ?? 'WIB' }}</span></div>
                                 @endif
@@ -977,13 +1019,11 @@
                                         <div class="{{ $quotaInfo['text_class'] }}" style="font-size: 0.7rem;">{{ __('Sisa Kuota:') }} {{ \App\Models\VpnAccount::formatBytes($quotaInfo['remaining_bytes']) }} / {{ $acc->quota_gb }} GB ({{ $quotaInfo['remaining_percent'] }}%)</div>
                                     @endif
                                 </div>
-                                <div class="{{ ($needsLiveSync ?? false) ? 'm3-traffic-syncing' : '' }}" data-vpn-traffic-row="{{ $acc->id }}">
+                                <div data-vpn-traffic-row="{{ $acc->id }}">
                                     <span class="text-muted">{{ __('Traffic') }} ({{ $trafficRangeLabel }}):</span>
                                     <span class="text-info fw-semibold ms-1"><i class="fas fa-arrow-up"></i> <span data-vpn-up="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['uplink']) }}</span></span>
                                     <span class="text-success fw-semibold ms-2"><i class="fas fa-arrow-down"></i> <span data-vpn-down="{{ $acc->id }}">{{ \App\Models\VpnAccount::formatBytes((int) $accTraffic['downlink']) }}</span></span>
-                                    @if($needsLiveSync ?? false)
-                                        <span class="m3-inline-spinner is-xs text-primary ms-1 vpn-live-spinner" aria-hidden="true"></span>
-                                    @endif
+                                    <span class="m3-inline-spinner is-xs text-primary ms-1 vpn-live-spinner d-none" aria-hidden="true"></span>
                                 </div>
                                 @if($acc->isSystemSuspended())
                                     <div class="text-danger fw-semibold mt-1"><i class="fas fa-shield-exclamation me-1"></i>{{ __('Disuspend Sistem:') }} {{ $acc->suspended_reason }}</div>
@@ -3479,8 +3519,8 @@
 {{-- M3 FLOATING BULK ACTION BAR (TAB 1 PILIH BANYAK AKUN VPN)             --}}
 {{-- ===================================================================== --}}
 <div id="vpnBulkActionBar"
-     class="d-none position-fixed start-50 translate-middle-x px-3 py-2.5 border d-flex flex-wrap align-items-center justify-content-between gap-2.5"
-     style="z-index: 1035; bottom: 82px; max-width: calc(100vw - 24px); width: min(640px, calc(100vw - 24px)); border-radius: 20px; background: var(--surface-container-highest); border-color: var(--outline-variant) !important;">
+     class="d-none position-fixed start-50 translate-middle-x px-3 py-2.5 border d-flex flex-wrap align-items-center justify-content-between gap-2"
+     style="z-index: 1035; bottom: 82px; max-width: calc(100vw - 24px); width: min(720px, calc(100vw - 24px)); border-radius: 20px; background: var(--surface-container-highest); border-color: var(--outline-variant) !important;">
     <div class="d-flex align-items-center gap-2 min-w-0">
         <span class="badge bg-primary rounded-pill px-2.5 py-1.5 fw-bold" id="vpnBulkCountBadge">0</span>
         <div class="small min-w-0">
@@ -3488,13 +3528,107 @@
             <div class="text-muted text-truncate" id="vpnBulkBreakdownText" style="font-size: 0.72rem;">-</div>
         </div>
     </div>
-    <div class="d-flex align-items-center gap-1.5 ms-auto">
-        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold" id="btnCancelBulkVpn">
+    <div class="d-flex flex-wrap align-items-center gap-1.5 ms-auto">
+        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 fw-semibold" id="btnCancelBulkVpn" title="{{ __('Batalkan semua pilihan lintas halaman') }}">
             {{ __('Batal') }}
         </button>
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" id="btnOpenBulkMoveModal">
-            <i class="fas fa-right-left me-1"></i>{{ __('Pindah Server') }}
+        <button type="button" class="btn btn-sm btn-warning rounded-pill px-2.5 fw-semibold text-dark" id="btnOpenBulkSuspendModal">
+            <i class="fas fa-ban me-1"></i>{{ __('Suspend') }}
         </button>
+        <button type="button" class="btn btn-sm btn-danger rounded-pill px-2.5 fw-semibold" id="btnOpenBulkDeleteModal">
+            <i class="fas fa-trash me-1"></i>{{ __('Hapus') }}
+        </button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" id="btnOpenBulkMoveModal">
+            <i class="fas fa-right-left me-1"></i>{{ __('Pindah') }}
+        </button>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: SUSPEND MASSAL AKUN TERPILIH (ADMIN ONLY)                      --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="bulkSuspendVpnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 460px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning-emphasis" style="width: 36px; height: 36px;">
+                        <i class="fas fa-ban"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">{{ __('Suspend Massal Akun VPN') }}</h5>
+                        <div class="small text-muted" id="bulkSuspendSubtitle">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="bulkSuspendVpnForm" action="{{ route('admin.vpn-accounts.bulk-suspend') }}" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_bulk_suspend" data-bg-title="{{ __('Suspend Massal Akun VPN') }}">
+                @csrf
+                <div id="bulkSuspendHiddenInputs"></div>
+                <div class="modal-body pt-1 pb-2">
+                    <div class="alert alert-warning border-0 py-2 px-3 small mb-3" style="border-radius: 12px;">
+                        <i class="fas fa-shield-halved me-1"></i><span id="bulkSuspendInfoText">{{ __('Akun terpilih akan dikunci Admin (pelanggan tidak dapat membuka suspend mandiri). Akun Relay otomatis dilindungi.') }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Alasan Suspend (Opsional)') }}</label>
+                        <input type="text" name="reason" id="bulkSuspendReason" class="form-control" maxlength="200" placeholder="{{ __('Misal: Maintenance / Pelanggaran TOS') }}">
+                    </div>
+                    <div class="d-flex align-items-center gap-2.5 mb-1">
+                        <input type="hidden" name="notify_customer" value="0">
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="bulkSuspendNotify" name="notify_customer" value="1" checked>
+                        </div>
+                        <label class="form-check-label small fw-semibold mb-0" for="bulkSuspendNotify">{{ __('Beritahu pelanggan via Notification Hub & Telegram') }}</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-ban me-1"></i>{{ __('Suspend Terpilih') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: HAPUS MASSAL AKUN TERPILIH (ADMIN ONLY)                        --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="bulkDeleteVpnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 460px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger" style="width: 36px; height: 36px;">
+                        <i class="fas fa-trash"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">{{ __('Hapus Permanen Massal') }}</h5>
+                        <div class="small text-muted" id="bulkDeleteSubtitle">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="bulkDeleteVpnForm" action="{{ route('admin.vpn-accounts.bulk-delete') }}" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_bulk_delete" data-bg-title="{{ __('Hapus Massal Akun VPN') }}">
+                @csrf
+                <div id="bulkDeleteHiddenInputs"></div>
+                <div class="modal-body pt-1 pb-2">
+                    <div class="alert alert-danger border-0 py-2.5 px-3 small mb-2" style="border-radius: 12px;">
+                        <div class="fw-bold mb-0.5"><i class="fas fa-triangle-exclamation me-1"></i>{{ __('Tindakan tidak dapat dibatalkan!') }}</div>
+                        <div id="bulkDeleteInfoText">{{ __('Akun terpilih akan dihapus permanen dari VPS dan database lokal. Routing Gateway disinkronkan 1 kali otomatis di akhir, dan akun Relay infrastruktur tetap dilindungi.') }}</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-trash me-1"></i>{{ __('Hapus Permanen') }}
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -5911,17 +6045,47 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================================
     (function initAdminVpnDeferredLiveSync() {
         const shouldSync = @json((bool) ($needsLiveSync ?? false));
-        if (!shouldSync) return;
-
         const liveSyncUrl = @json(route('admin.vpn-accounts.live-sync'));
-        const trafficRange = @json($trafficRange ?? 'all');
-        const visibleIds = @json($accounts->pluck('id')->values()->all());
         const pill = document.getElementById('adminVpnLiveSyncPill');
         const pillSpinner = document.getElementById('adminVpnLiveSyncSpinner');
         const pillIcon = document.getElementById('adminVpnLiveSyncIcon');
         const pillText = document.getElementById('adminVpnLiveSyncText');
 
+        const RANGE_LABELS = {
+            'today': @json(__('1 Hari')),
+            '1d': @json(__('1 Hari')),
+            '7d': @json(__('7 Hari')),
+            '30d': @json(__('30 Hari')),
+            'month': @json(__('Bulan Ini')),
+            'all': @json(__('All Time')),
+        };
+
+        let syncInFlight = false;
+        let safetyTimer = null;
+
+        function getActiveTrafficRange() {
+            const card = document.getElementById('adminVpnTotalTrafficCard');
+            const fromCard = card ? String(card.dataset.trafficRange || '').trim() : '';
+            if (fromCard) return fromCard;
+            const sel = document.getElementById('adminVpnTrafficRangeSelect');
+            if (sel && sel.value) return String(sel.value);
+            return new URLSearchParams(window.location.search).get('traffic_range') || 'all';
+        }
+
+        function getVisibleAccountIds() {
+            const seen = new Set();
+            document.querySelectorAll('[data-vpn-traffic-row]').forEach((el) => {
+                const id = parseInt(el.getAttribute('data-vpn-traffic-row') || '0', 10);
+                if (id > 0) seen.add(id);
+            });
+            return Array.from(seen);
+        }
+
         function setSpinning(active) {
+            if (safetyTimer) {
+                clearTimeout(safetyTimer);
+                safetyTimer = null;
+            }
             document.querySelectorAll('.vpn-live-spinner').forEach((sp) => {
                 sp.classList.toggle('d-none', !active);
             });
@@ -5935,19 +6099,37 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (pillSpinner) pillSpinner.classList.remove('d-none');
                     if (pillIcon) pillIcon.classList.add('d-none');
                     if (pillText) pillText.textContent = @json(__('Menyinkronkan traffic live...'));
+                } else {
+                    if (pillSpinner) pillSpinner.classList.add('d-none');
                 }
+            }
+            if (active) {
+                // Hard safety ceiling so spinner can NEVER spin indefinitely
+                safetyTimer = setTimeout(() => {
+                    syncInFlight = false;
+                    setSpinning(false);
+                }, 20000);
             }
         }
 
         async function runLiveSync(force) {
-            if (!window.M3Deferred) return;
+            if (!window.M3Deferred) {
+                setSpinning(false);
+                return;
+            }
+            if (syncInFlight && !force) return;
+            syncInFlight = true;
             setSpinning(true);
+
+            const activeRange = getActiveTrafficRange();
+            const visibleIds = getVisibleAccountIds();
+
             try {
                 const res = await window.M3Deferred.fetchJson('admin-vpn-live-sync', liveSyncUrl, {
                     method: 'POST',
                     body: {
                         account_ids: visibleIds,
-                        traffic_range: trafficRange,
+                        traffic_range: activeRange,
                         force: force ? 1 : 0,
                     },
                 });
@@ -5961,12 +6143,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     const totEl = document.getElementById('adminVpnTotalTrafficBytes');
                     const upEl = document.getElementById('adminVpnTotalTrafficUp');
                     const dnEl = document.getElementById('adminVpnTotalTrafficDown');
+                    const badgeEl = document.getElementById('adminVpnTotalTrafficBadge');
                     if (totEl && totEl.textContent !== data.traffic_summary.total_bytes_fmt) {
                         totEl.textContent = data.traffic_summary.total_bytes_fmt;
                         window.M3Deferred.flashUpdated(totEl);
                     }
                     if (upEl) upEl.textContent = data.traffic_summary.total_uplink_fmt;
                     if (dnEl) dnEl.textContent = data.traffic_summary.total_downlink_fmt;
+                    if (badgeEl && RANGE_LABELS[activeRange]) badgeEl.textContent = RANGE_LABELS[activeRange];
                 }
 
                 // Patch per-account rows (Desktop + Mobile)
@@ -5988,10 +6172,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     });
                 }
 
-                setSpinning(false);
                 const failed = Array.isArray(data.failed_servers) ? data.failed_servers : [];
                 if (pill) {
-                    if (pillSpinner) pillSpinner.classList.add('d-none');
                     if (pillIcon) {
                         pillIcon.classList.remove('d-none', 'fa-check-circle', 'fa-triangle-exclamation');
                         pillIcon.classList.add(failed.length > 0 ? 'fa-triangle-exclamation' : 'fa-check-circle');
@@ -5999,15 +6181,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     pill.classList.add(failed.length > 0 ? 'is-warn' : 'is-synced');
                     if (pillText) {
                         pillText.textContent = failed.length > 0
-                            ? (failed.length + ' {{ __("server lambat — klik ulang") }}')
-                            : ('{{ __("Live") }} • ' + (data.synced_at || ''));
+                            ? (failed.length + ' ' + @json(__('server lambat — klik ulang')))
+                            : (@json(__('Live')) + ' • ' + (data.synced_at || ''));
                     }
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
-                setSpinning(false);
                 if (pill) {
-                    if (pillSpinner) pillSpinner.classList.add('d-none');
                     if (pillIcon) {
                         pillIcon.classList.remove('d-none', 'fa-check-circle');
                         pillIcon.classList.add('fa-triangle-exclamation');
@@ -6015,15 +6195,89 @@ document.addEventListener('DOMContentLoaded', function () {
                     pill.classList.add('is-warn');
                     if (pillText) pillText.textContent = @json(__('Gagal sync live — klik coba lagi'));
                 }
+            } finally {
+                syncInFlight = false;
+                setSpinning(false);
             }
         }
+
+        async function switchTrafficRangeZeroReload(rangeKey, targetUrl) {
+            const url = new URL(targetUrl || window.location.href, window.location.origin);
+            url.searchParams.set('tab', 'accounts');
+            url.searchParams.set('traffic_range', rangeKey);
+            url.searchParams.set('page', '1');
+
+            const sel = document.getElementById('adminVpnTrafficRangeSelect');
+            if (sel) sel.value = rangeKey;
+
+            const card = document.getElementById('adminVpnTotalTrafficCard');
+            if (card) card.dataset.trafficRange = rangeKey;
+
+            document.querySelectorAll('.btn-vpn-quick-traffic').forEach((b) => {
+                const active = String(b.dataset.range || '') === rangeKey;
+                b.classList.toggle('btn-primary', active);
+                b.classList.toggle('btn-light', !active);
+                b.classList.toggle('border', !active);
+                b.classList.toggle('text-muted', !active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', url.toString());
+            }
+
+            if (window.M3Deferred && window.M3Deferred.swapIslandsFromHtml) {
+                setSpinning(true);
+                try {
+                    const resp = await fetch(url.toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-M3-Partial-Refresh': '1' },
+                        credentials: 'same-origin',
+                    });
+                    if (resp.ok) {
+                        const html = await resp.text();
+                        window.M3Deferred.swapIslandsFromHtml(html, ['admin-vpn-stats', 'admin-vpn-accounts']);
+                        document.dispatchEvent(new CustomEvent('m3:island-updated', { detail: { name: 'admin-vpn-accounts' } }));
+                    }
+                } catch (e) {
+                    // Fallback to direct liveSync below
+                } finally {
+                    setSpinning(false);
+                }
+            }
+            if (shouldSync) {
+                runLiveSync(false);
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-vpn-quick-traffic');
+            if (!btn) return;
+            e.preventDefault();
+            switchTrafficRangeZeroReload(btn.dataset.range || 'all', btn.dataset.url || '');
+        });
+
+        document.getElementById('adminVpnTrafficRangeSelect')?.addEventListener('change', function () {
+            const val = this.value || 'all';
+            switchTrafficRangeZeroReload(val, window.location.href);
+        });
 
         if (pill) {
             pill.addEventListener('click', () => runLiveSync(true));
         }
 
-        // Start deferred live sync immediately after first paint
-        window.requestAnimationFrame(() => runLiveSync(false));
+        // Always ensure freshly swapped islands never show stuck spinners
+        document.addEventListener('m3:island-updated', function (ev) {
+            const name = ev?.detail?.name || '';
+            if (name === 'admin-vpn-accounts' || name === 'admin-vpn-stats') {
+                if (!syncInFlight) setSpinning(false);
+            }
+        });
+
+        window.adminVpnRunLiveSync = runLiveSync;
+        setSpinning(false);
+        if (shouldSync) {
+            window.requestAnimationFrame(() => runLiveSync(false));
+        }
     })();
 
     // =========================================================================
@@ -6672,73 +6926,130 @@ document.addEventListener('DOMContentLoaded', function () {
     })();
 
     // =========================================================================
-    // TAB 1: BULK SELECT CHECKBOXES + FLOATING BAR + HYBRID BULK MOVE MODAL
+    // TAB 1: CROSS-PAGE PERSISTENT BULK SELECT + MOVE / SUSPEND / DELETE MODALS
     // =========================================================================
     (function initBulkMoveVpnAccounts() {
+        const STORAGE_KEY = 'admin_vpn_bulk_selection_v1';
         const barEl = document.getElementById('vpnBulkActionBar');
         const countBadge = document.getElementById('vpnBulkCountBadge');
         const breakdownEl = document.getElementById('vpnBulkBreakdownText');
         const mobileHint = document.getElementById('vpnMobileSelectedHint');
-        const modalEl = document.getElementById('bulkMoveVpnModal');
-        const formEl = document.getElementById('bulkMoveVpnForm');
+
+        const moveModalEl = document.getElementById('bulkMoveVpnModal');
+        const moveFormEl = document.getElementById('bulkMoveVpnForm');
         const targetSelect = document.getElementById('bulkMoveTargetServer');
-        const hiddenWrap = document.getElementById('bulkMoveHiddenInputs');
+        const moveHiddenWrap = document.getElementById('bulkMoveHiddenInputs');
         const zcAlert = document.getElementById('bulkMoveZeroConfigAlert');
         const zcText = document.getElementById('bulkMoveZeroConfigText');
         const physAlert = document.getElementById('bulkMovePhysicalAlert');
         const physText = document.getElementById('bulkMovePhysicalText');
         const sameNote = document.getElementById('bulkMoveSameServerNote');
         const delWrap = document.getElementById('bulkMoveDeleteSourceWrap');
-        const submitBtn = document.getElementById('bulkMoveSubmitBtn');
-        if (!barEl || !modalEl || !formEl || !targetSelect) return;
+        const moveSubmitBtn = document.getElementById('bulkMoveSubmitBtn');
 
-        // Position floating bar cleanly: lower on desktop, above bottom-nav on mobile
+        const suspendModalEl = document.getElementById('bulkSuspendVpnModal');
+        const suspendFormEl = document.getElementById('bulkSuspendVpnForm');
+        const suspendHiddenWrap = document.getElementById('bulkSuspendHiddenInputs');
+
+        const deleteModalEl = document.getElementById('bulkDeleteVpnModal');
+        const deleteFormEl = document.getElementById('bulkDeleteVpnForm');
+        const deleteHiddenWrap = document.getElementById('bulkDeleteHiddenInputs');
+
+        if (!barEl || !moveModalEl || !moveFormEl || !targetSelect) return;
+
+        // Persistent selection store (survives Zero-Reload Pagination & page reloads within tab)
+        const selectedStore = new Map();
+
+        function loadStore() {
+            selectedStore.clear();
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    parsed.forEach((it) => {
+                        if (it && it.id) selectedStore.set(String(it.id), it);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function saveStore() {
+            try {
+                if (selectedStore.size === 0) {
+                    sessionStorage.removeItem(STORAGE_KEY);
+                } else {
+                    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(selectedStore.values())));
+                }
+            } catch (e) {}
+        }
+
+        function clearAllSelections() {
+            selectedStore.clear();
+            saveStore();
+            document.querySelectorAll('.vpn-bulk-chk').forEach((chk) => { chk.checked = false; });
+            updateBulkBar();
+        }
+
         function adjustBarOffset() {
             barEl.style.bottom = window.innerWidth >= 992 ? '20px' : '82px';
         }
         adjustBarOffset();
         window.addEventListener('resize', adjustBarOffset);
 
+        function readItemFromCheckbox(chk) {
+            return {
+                id: String(chk.value || ''),
+                username: chk.dataset.username || '',
+                protocol: String(chk.dataset.protocol || '').toUpperCase(),
+                serverId: String(chk.dataset.serverId || ''),
+                gatewayRouted: chk.dataset.gatewayRouted === '1',
+                gatewayId: String(chk.dataset.gatewayId || ''),
+                status: String(chk.dataset.status || ''),
+            };
+        }
+
         function getSelectedItems() {
-            const byId = new Map();
-            document.querySelectorAll('.vpn-bulk-chk:checked').forEach(function (chk) {
+            return Array.from(selectedStore.values());
+        }
+
+        function syncVisibleCheckboxesFromStore() {
+            document.querySelectorAll('.vpn-bulk-chk').forEach((chk) => {
                 const id = String(chk.value || '');
-                if (!id || byId.has(id)) return;
-                byId.set(id, {
-                    id: id,
-                    username: chk.dataset.username || '',
-                    protocol: String(chk.dataset.protocol || '').toUpperCase(),
-                    serverId: String(chk.dataset.serverId || ''),
-                    gatewayRouted: chk.dataset.gatewayRouted === '1',
-                    gatewayId: String(chk.dataset.gatewayId || ''),
-                });
+                const inStore = selectedStore.has(id);
+                chk.checked = inStore;
+                if (inStore) {
+                    // Refresh metadata if row exists on current page
+                    selectedStore.set(id, readItemFromCheckbox(chk));
+                }
             });
-            return Array.from(byId.values());
+            saveStore();
         }
 
         function syncSelectAllStates() {
-            const allIds = new Set();
-            const checkedIds = new Set();
-            document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
+            const pageIds = new Set();
+            const pageCheckedIds = new Set();
+            document.querySelectorAll('.vpn-bulk-chk').forEach((chk) => {
                 const id = String(chk.value || '');
                 if (!id) return;
-                allIds.add(id);
-                if (chk.checked) checkedIds.add(id);
+                pageIds.add(id);
+                if (selectedStore.has(id)) pageCheckedIds.add(id);
             });
-            const allChecked = allIds.size > 0 && checkedIds.size === allIds.size;
-            const indeterminate = checkedIds.size > 0 && checkedIds.size < allIds.size;
-            ['vpnSelectAllDesktop', 'vpnSelectAllMobile'].forEach(function (elId) {
+            const allChecked = pageIds.size > 0 && pageCheckedIds.size === pageIds.size;
+            const indeterminate = pageCheckedIds.size > 0 && pageCheckedIds.size < pageIds.size;
+            ['vpnSelectAllDesktop', 'vpnSelectAllMobile'].forEach((elId) => {
                 const el = document.getElementById(elId);
                 if (!el) return;
                 el.checked = allChecked;
                 el.indeterminate = indeterminate;
             });
+            return { pageIds, pageCheckedCount: pageCheckedIds.size };
         }
 
         function updateBulkBar() {
             const items = getSelectedItems();
             const total = items.length;
-            syncSelectAllStates();
+            const { pageCheckedCount } = syncSelectAllStates();
 
             if (total === 0) {
                 barEl.classList.add('d-none');
@@ -6749,21 +7060,35 @@ document.addEventListener('DOMContentLoaded', function () {
             let gwCount = 0;
             let sshCount = 0;
             let otherCount = 0;
-            items.forEach(function (it) {
+            items.forEach((it) => {
                 if (it.protocol === 'SSH') sshCount++;
                 else if (it.gatewayRouted) gwCount++;
                 else otherCount++;
             });
 
+            const otherPagesCount = Math.max(0, total - pageCheckedCount);
             const parts = [];
-            if (gwCount > 0) parts.push(gwCount + ' Xray Gateway');
+            if (gwCount > 0) parts.push(gwCount + ' Gateway');
             if (sshCount > 0) parts.push(sshCount + ' SSH');
             if (otherCount > 0) parts.push(otherCount + ' Standalone');
+            if (otherPagesCount > 0) parts.push('+' + otherPagesCount + ' ' + @json(__('di hal. lain')));
 
             if (countBadge) countBadge.textContent = String(total);
             if (breakdownEl) breakdownEl.textContent = parts.join(' • ');
             if (mobileHint) mobileHint.textContent = total + ' ' + @json(__('dipilih'));
             barEl.classList.remove('d-none');
+        }
+
+        function fillHiddenInputs(container, items) {
+            if (!container) return;
+            container.innerHTML = '';
+            items.forEach((it) => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'account_ids[]';
+                inp.value = it.id;
+                container.appendChild(inp);
+            });
         }
 
         function refreshBulkModalBreakdown() {
@@ -6777,7 +7102,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let sshPhysCount = 0;
             let sameCount = 0;
 
-            items.forEach(function (it) {
+            items.forEach((it) => {
                 if (targetId && it.serverId === targetId) {
                     sameCount++;
                     return;
@@ -6798,7 +7123,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (physAlert && physText) {
                 physAlert.classList.toggle('d-none', physCount === 0);
-                physText.textContent = physCount + ' ' + @json(__('akun')) + (sshPhysCount > 0 ? (' (' + sshPhysCount + ' SSH)') : '') + ' ' + @json(__('akan dipindahkan secara fisik — pelanggan otomatis menerima notifikasi untuk memperbarui konfigurasi.'));
+                physText.textContent = physCount + ' ' + @json(__('akun')) + (sshPhysCount > 0 ? (' (' + sshPhysCount + ' SSH)') : '') + ' ' + @json(__('akan dipindahkan secara fisik — pelanggan otomatis menerima detail konfigurasi terbaru via Telegram & Notification Hub.'));
             }
             if (sameNote) {
                 sameNote.classList.toggle('d-none', sameCount === 0);
@@ -6807,8 +7132,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (delWrap) {
                 delWrap.classList.toggle('d-none', physCount === 0);
             }
-            if (submitBtn) {
-                submitBtn.disabled = !targetId || (zcCount + physCount) === 0;
+            if (moveSubmitBtn) {
+                moveSubmitBtn.disabled = !targetId || (zcCount + physCount) === 0;
             }
         }
 
@@ -6818,56 +7143,106 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (target.id === 'vpnSelectAllDesktop' || target.id === 'vpnSelectAllMobile') {
                 const checked = !!target.checked;
-                document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
+                document.querySelectorAll('.vpn-bulk-chk').forEach((chk) => {
                     chk.checked = checked;
+                    const item = readItemFromCheckbox(chk);
+                    if (!item.id) return;
+                    if (checked) selectedStore.set(item.id, item);
+                    else selectedStore.delete(item.id);
                 });
+                saveStore();
                 updateBulkBar();
                 return;
             }
 
             if (target.classList && target.classList.contains('vpn-bulk-chk')) {
-                const val = String(target.value || '');
+                const item = readItemFromCheckbox(target);
                 const checked = !!target.checked;
+                if (item.id) {
+                    if (checked) selectedStore.set(item.id, item);
+                    else selectedStore.delete(item.id);
+                    saveStore();
+                }
                 // Keep Desktop & Mobile checkboxes for the same account ID in sync
-                document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) {
-                    if (String(chk.value || '') === val) chk.checked = checked;
+                document.querySelectorAll('.vpn-bulk-chk').forEach((chk) => {
+                    if (String(chk.value || '') === item.id) chk.checked = checked;
                 });
                 updateBulkBar();
             }
         });
 
-        document.getElementById('btnCancelBulkVpn')?.addEventListener('click', function () {
-            document.querySelectorAll('.vpn-bulk-chk').forEach(function (chk) { chk.checked = false; });
-            updateBulkBar();
-        });
+        document.getElementById('btnCancelBulkVpn')?.addEventListener('click', clearAllSelections);
 
         document.getElementById('btnOpenBulkMoveModal')?.addEventListener('click', function () {
             const items = getSelectedItems();
             if (items.length === 0) return;
-
-            if (hiddenWrap) {
-                hiddenWrap.innerHTML = '';
-                items.forEach(function (it) {
-                    const inp = document.createElement('input');
-                    inp.type = 'hidden';
-                    inp.name = 'account_ids[]';
-                    inp.value = it.id;
-                    hiddenWrap.appendChild(inp);
-                });
-            }
-
+            fillHiddenInputs(moveHiddenWrap, items);
             const sub = document.getElementById('bulkMoveSubtitle');
             if (sub) sub.textContent = items.length + ' ' + @json(__('akun terpilih siap dipindahkan'));
-            formEl.dataset.bgTitle = @json(__('Pindah Massal')) + ' ' + items.length + ' ' + @json(__('Akun VPN'));
+            moveFormEl.dataset.bgTitle = @json(__('Pindah Massal')) + ' ' + items.length + ' ' + @json(__('Akun VPN'));
             const reasonEl = document.getElementById('bulkMoveReason');
             if (reasonEl) reasonEl.value = '';
             targetSelect.value = '';
             refreshBulkModalBreakdown();
+            bootstrap.Modal.getOrCreateInstance(moveModalEl).show();
+        });
 
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        document.getElementById('btnOpenBulkSuspendModal')?.addEventListener('click', function () {
+            const items = getSelectedItems();
+            if (items.length === 0 || !suspendModalEl || !suspendFormEl) return;
+            fillHiddenInputs(suspendHiddenWrap, items);
+            const alreadySusp = items.filter((it) => it.status === 'suspended').length;
+            const sub = document.getElementById('bulkSuspendSubtitle');
+            if (sub) sub.textContent = items.length + ' ' + @json(__('akun terpilih'));
+            const info = document.getElementById('bulkSuspendInfoText');
+            if (info) {
+                info.textContent = (alreadySusp > 0)
+                    ? (@json(__('Akun aktif akan dikunci Admin (akun Relay dilindungi).')) + ' ' + alreadySusp + ' ' + @json(__('akun sudah berstatus suspend dan akan dilewati.')))
+                    : @json(__('Seluruh akun terpilih akan dikunci Admin (pelanggan tidak dapat membuka suspend mandiri). Akun Relay otomatis dilindungi.'));
+            }
+            suspendFormEl.dataset.bgTitle = @json(__('Suspend Massal')) + ' ' + items.length + ' ' + @json(__('Akun VPN'));
+            const reasonEl = document.getElementById('bulkSuspendReason');
+            if (reasonEl) reasonEl.value = '';
+            bootstrap.Modal.getOrCreateInstance(suspendModalEl).show();
+        });
+
+        document.getElementById('btnOpenBulkDeleteModal')?.addEventListener('click', function () {
+            const items = getSelectedItems();
+            if (items.length === 0 || !deleteModalEl || !deleteFormEl) return;
+            fillHiddenInputs(deleteHiddenWrap, items);
+            const sub = document.getElementById('bulkDeleteSubtitle');
+            if (sub) sub.textContent = items.length + ' ' + @json(__('akun terpilih akan dihapus permanen'));
+            const info = document.getElementById('bulkDeleteInfoText');
+            if (info) {
+                info.textContent = items.length + ' ' + @json(__('akun VPN terpilih akan dihapus permanen dari VPS dan database lokal. Routing Gateway disinkronkan 1 kali otomatis di akhir, dan akun Relay infrastruktur tetap dilindungi.'));
+            }
+            deleteFormEl.dataset.bgTitle = @json(__('Hapus Massal')) + ' ' + items.length + ' ' + @json(__('Akun VPN'));
+            bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
         });
 
         targetSelect.addEventListener('change', refreshBulkModalBreakdown);
+
+        // Re-hydrate checkboxes cleanly whenever pagination/filter swaps admin-vpn-accounts island
+        document.addEventListener('m3:island-updated', function (ev) {
+            if (ev?.detail?.name === 'admin-vpn-accounts') {
+                syncVisibleCheckboxesFromStore();
+                updateBulkBar();
+            }
+        });
+
+        // Clear persisted selection after any bulk action succeeds
+        document.addEventListener('m3:bg-task-result', function (ev) {
+            const form = ev?.detail?.form;
+            if (!form || !ev?.detail?.ok) return;
+            if (form.id === 'bulkMoveVpnForm' || form.id === 'bulkSuspendVpnForm' || form.id === 'bulkDeleteVpnForm') {
+                clearAllSelections();
+            }
+        });
+
+        // Initial hydration on load
+        loadStore();
+        syncVisibleCheckboxesFromStore();
+        updateBulkBar();
     })();
 
     // =========================================================================

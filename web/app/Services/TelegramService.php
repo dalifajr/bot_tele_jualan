@@ -816,10 +816,14 @@ class TelegramService
 
             $text .= "\n⚠️ <b>Penting:</b> "
                    . (strtolower((string) $account->protocol) === 'ssh'
-                        ? "Host/Domain server SSH & konfigurasi SlowDNS (NS / Public Key) akun Anda telah berubah. Silakan salin ulang konfigurasi SSH terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan."
-                        : ($subUrl
-                            ? "Konfigurasi/server akun VPN Anda telah berubah. Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
-                            : "Konfigurasi/server akun VPN Anda telah berubah. Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan."));
+                        ? "Host/Domain server SSH & konfigurasi SlowDNS (NS / Public Key) akun Anda telah berubah. Gunakan detail konfigurasi terbaru di bawah ini:"
+                        : "Konfigurasi/server akun VPN Anda telah berubah. Gunakan konfigurasi terbaru di bawah ini"
+                            . ($subUrl ? " atau <b>refresh Link Subscription</b> Anda:" : ":"));
+
+            $configBlock = self::formatMovedConfigForTelegram($account, $newDomain, $subUrl);
+            if ($configBlock !== '') {
+                $text .= "\n\n" . $configBlock;
+            }
         }
 
         $myVpnUrl = self::resolveBaseDomain() . '/my-vpn';
@@ -852,6 +856,127 @@ class TelegramService
             Log::error("Gagal mengirim notifikasi pindah server VPN ke {$user->telegram_id}: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Format latest SSH/SlowDNS or Xray config details as HTML-safe, 1-tap-copyable Telegram lines
+     * while respecting Telegram's 4096-character message limit.
+     */
+    private static function formatMovedConfigForTelegram(\App\Models\VpnAccount $account, string $escapedDomain, ?string $subUrl): string
+    {
+        $payload = is_array($account->config_payload) ? $account->config_payload : [];
+        $proto = strtolower((string) $account->protocol);
+        $lines = [];
+
+        if ($proto === 'ssh') {
+            $ssh = is_array($payload['ssh_info'] ?? null) ? $payload['ssh_info'] : [];
+            $host = trim((string) ($ssh['host'] ?? $payload['domain'] ?? $account->display_domain ?: ''));
+            $sshUser = trim((string) ($ssh['username'] ?? $account->username ?: ''));
+            $sshPass = (string) ($ssh['password'] ?? $account->password ?? '');
+            $ports = is_array($ssh['ports'] ?? null) ? $ssh['ports'] : [];
+            $slowDns = is_array($ssh['slowdns'] ?? null) ? $ssh['slowdns'] : [];
+
+            $lines[] = "📋 <b>Konfigurasi SSH Terbaru:</b>";
+            $lines[] = "Host / Domain: <code>" . htmlspecialchars($host !== '' ? $host : '-') . "</code>";
+            $lines[] = "Username: <code>" . htmlspecialchars($sshUser !== '' ? $sshUser : '-') . "</code>";
+            if ($sshPass !== '') {
+                $lines[] = "Password: <code>" . htmlspecialchars($sshPass) . "</code>";
+            }
+
+            if (!empty($ports)) {
+                $openSsh = $ports['openssh'] ?? 22;
+                $dropbear = $ports['dropbear'] ?? '109, 143';
+                $wsTls = $ports['ws_tls'] ?? 443;
+                $wsNtls = $ports['ws_ntls'] ?? 80;
+                $udp = $ports['udp_custom'] ?? '1-65535';
+                $lines[] = "OpenSSH / Dropbear: <code>" . htmlspecialchars((string) $openSsh) . " / " . htmlspecialchars((string) $dropbear) . "</code>";
+                $lines[] = "WS TLS / Non-TLS: <code>" . htmlspecialchars((string) $wsTls) . " / " . htmlspecialchars((string) $wsNtls) . "</code>";
+                $lines[] = "UDP Custom: <code>" . htmlspecialchars((string) $udp) . "</code>";
+            } else {
+                $lines[] = "OpenSSH / Dropbear: <code>22 / 109, 143</code>";
+                $lines[] = "WS TLS / Non-TLS: <code>443 / 80</code>";
+            }
+
+            $nsDomain = trim((string) ($slowDns['ns_domain'] ?? $payload['slowdns']['ns_domain'] ?? ''));
+            $nsHcDomain = trim((string) ($slowDns['ns_hc_domain'] ?? $payload['slowdns']['ns_hc_domain'] ?? ''));
+            $pubKey = trim((string) ($slowDns['public_key'] ?? $payload['slowdns']['public_key'] ?? ''));
+            $sdPorts = trim((string) ($slowDns['ports'] ?? $payload['slowdns']['ports'] ?? ''));
+
+            if ($nsDomain !== '' || $nsHcDomain !== '' || $pubKey !== '') {
+                $lines[] = "";
+                $lines[] = "🐢 <b>SlowDNS Terbaru:</b>";
+                if ($nsDomain !== '') {
+                    $lines[] = "NS Domain: <code>" . htmlspecialchars($nsDomain) . "</code>";
+                }
+                if ($nsHcDomain !== '') {
+                    $lines[] = "NS Domain (HC): <code>" . htmlspecialchars($nsHcDomain) . "</code>";
+                }
+                if ($sdPorts !== '') {
+                    $lines[] = "Port SlowDNS: <code>" . htmlspecialchars($sdPorts) . "</code>";
+                }
+                if ($pubKey !== '') {
+                    $lines[] = "Public Key: <code>" . htmlspecialchars($pubKey) . "</code>";
+                }
+            }
+
+            $wsPayload = trim((string) ($ssh['ws_payload'] ?? ''));
+            if ($wsPayload !== '') {
+                $lines[] = "";
+                $lines[] = "Payload WS:\n<code>" . htmlspecialchars($wsPayload) . "</code>";
+            }
+
+            // Fallback to raw formatted_text / config_link if structured ssh_info is completely empty
+            if (empty($ssh) && $nsDomain === '' && $pubKey === '') {
+                $rawText = trim((string) ($payload['formatted_text'] ?? $account->config_link ?? ''));
+                if ($rawText !== '' && !str_starts_with($rawText, 'Failed:')) {
+                    $cleanRaw = mb_substr($rawText, 0, 1800);
+                    $lines[] = "";
+                    $lines[] = "<pre>" . htmlspecialchars($cleanRaw) . "</pre>";
+                }
+            }
+        } else {
+            $links = is_array($payload['links'] ?? null) ? $payload['links'] : [];
+            $lines[] = "📋 <b>Konfigurasi " . strtoupper($proto) . " Terbaru:</b>";
+            $uuid = trim((string) ($account->uuid ?? $payload['uuid'] ?? ''));
+            if ($uuid !== '') {
+                $lines[] = "UUID / Password: <code>" . htmlspecialchars($uuid) . "</code>";
+            }
+            $lines[] = "Host / Domain: <code>{$escapedDomain}</code>";
+
+            $addedLink = false;
+            foreach (['tls' => 'Link TLS', 'ntls' => 'Link Non-TLS', 'grpc' => 'Link gRPC'] as $k => $lbl) {
+                $val = trim((string) ($links[$k] ?? ''));
+                if ($val !== '') {
+                    $lines[] = "";
+                    $lines[] = "<b>{$lbl}:</b>\n<code>" . htmlspecialchars($val) . "</code>";
+                    $addedLink = true;
+                }
+            }
+
+            if (!$addedLink) {
+                $rawText = trim((string) ($payload['formatted_text'] ?? $account->config_link ?? ''));
+                if ($rawText !== '' && !str_starts_with($rawText, 'Failed:')) {
+                    $lines[] = "";
+                    $lines[] = "<pre>" . htmlspecialchars(mb_substr($rawText, 0, 1600)) . "</pre>";
+                }
+            }
+
+            if ($subUrl) {
+                $lines[] = "";
+                $lines[] = "<b>Link Subscription:</b>\n<code>" . htmlspecialchars($subUrl) . "</code>";
+            }
+        }
+
+        $block = implode("\n", $lines);
+        // Keep safe margin below Telegram's 4096-char limit without breaking HTML tags
+        if (mb_strlen($block) > 2900) {
+            $fallback = $subUrl
+                ? "📋 Detail lengkap tersedia di menu <b>Akun VPN Saya</b>.\n\n<b>Link Subscription:</b>\n<code>" . htmlspecialchars($subUrl) . "</code>"
+                : "📋 Detail konfigurasi lengkap telah diperbarui. Silakan salin ulang di menu <b>Akun VPN Saya</b>.";
+            return $fallback;
+        }
+
+        return $block;
     }
 
     /**
