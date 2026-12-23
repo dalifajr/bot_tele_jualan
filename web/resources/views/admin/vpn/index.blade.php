@@ -6661,9 +6661,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     obs.forEach(function (o) {
                         const rMatch = rts.find(r => r.outbound_tag === o.tag);
                         const uCnt = rMatch ? (rMatch.users_count || 0) : 0;
+                        const uList = rMatch && Array.isArray(rMatch.users) && rMatch.users.length
+                            ? (': ' + rMatch.users.slice(0, 5).join(', ') + (rMatch.users.length > 5 ? ' +' + (rMatch.users.length - 5) : ''))
+                            : '';
                         const badgeCls = o.reachable ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
                         const lat = o.reachable && o.latency_ms !== null ? (o.latency_ms + ' ms') : 'Unreachable';
-                        html += '<span class="badge ' + badgeCls + ' rounded-pill px-2.5 py-1.5">' + o.tag + ' (' + o.host + ') &bull; ' + lat + ' &bull; ' + uCnt + ' user</span>';
+                        html += '<span class="badge ' + badgeCls + ' rounded-pill px-2.5 py-1.5">' + o.tag + ' (' + o.host + ') &bull; ' + lat + ' &bull; ' + uCnt + ' user' + uList + '</span>';
                     });
                     html += '</div>';
                 }
