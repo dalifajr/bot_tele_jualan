@@ -137,6 +137,19 @@ class VpnGatewayService
 
             if ($primaryServerId) {
                 VpnServer::where('id', $primaryServerId)->update(['gateway_role' => VpnServer::GATEWAY_ROLE_PRIMARY]);
+
+                // Auto-adopt existing active/suspended Xray accounts already living on the Primary Gateway
+                // so they are immediately ready for Zero-Config region switching!
+                if ($enabled && Schema::hasColumn('vpn_accounts', 'gateway_server_id')) {
+                    VpnAccount::where('vpn_server_id', $primaryServerId)
+                        ->whereNull('gateway_server_id')
+                        ->where('protocol', '!=', 'ssh')
+                        ->whereNotIn('status', ['failed', 'provisioning'])
+                        ->update([
+                            'gateway_server_id' => $primaryServerId,
+                            'routed_server_id' => $primaryServerId,
+                        ]);
+                }
             }
 
             // Demote previous standby to exit_node if it has relay config, otherwise standalone
@@ -184,6 +197,8 @@ class VpnGatewayService
 
     /**
      * True when moving $account to $target can be completed instantaneously via Zero-Config Xray routing switch.
+     * Also automatically recognizes existing Xray accounts already living on the Primary Gateway (even if created
+     * before Unified Gateway was enabled).
      */
     public function canZeroConfigMove(VpnAccount $account, VpnServer $target): bool
     {
@@ -191,11 +206,16 @@ class VpnGatewayService
             return false;
         }
 
-        if (!$account->isGatewayRouted()) {
-            return false;
+        $gateway = null;
+        if ($account->isGatewayRouted()) {
+            $gateway = $account->effectivePanelServer();
+        } elseif ($this->isEnabled()) {
+            $primary = $this->primaryGateway();
+            if ($primary && (int) $account->vpn_server_id === (int) $primary->id) {
+                $gateway = $primary;
+            }
         }
 
-        $gateway = $account->effectivePanelServer();
         if (!$gateway || !$gateway->isApiDriver() || !$gateway->isConfigured()) {
             return false;
         }
@@ -377,7 +397,11 @@ class VpnGatewayService
     ): array {
         $account->loadMissing(['vpnServer', 'gatewayServer', 'routedServer', 'user']);
         $source = $account->vpnServer;
-        $gateway = $account->effectivePanelServer();
+        $gateway = $account->isGatewayRouted()
+            ? $account->effectivePanelServer()
+            : ($this->isEnabled() && $this->primaryGateway() && (int) $account->vpn_server_id === (int) $this->primaryGateway()->id
+                ? $this->primaryGateway()
+                : null);
 
         if ($source && $source->id === $targetRegion->id) {
             return ['success' => false, 'message' => __('Region/server tujuan harus berbeda dari region saat ini.')];
@@ -392,6 +416,7 @@ class VpnGatewayService
         }
 
         $prevServerId = $account->vpn_server_id;
+        $prevGatewayId = $account->gateway_server_id;
         $prevRoutedId = $account->routed_server_id;
         $prevOriginId = $account->origin_server_id;
         $sourceName = $source?->name ?: ($account->server_ip ?: __('Server Lama'));
@@ -399,6 +424,7 @@ class VpnGatewayService
         $account->forceFill([
             'origin_server_id' => $account->origin_server_id ?: $prevServerId,
             'vpn_server_id' => $targetRegion->id,
+            'gateway_server_id' => $gateway->id,
             'routed_server_id' => $targetRegion->id,
             'last_synced_at' => now(),
             'last_error' => null,
@@ -410,6 +436,7 @@ class VpnGatewayService
             $account->forceFill([
                 'origin_server_id' => $prevOriginId,
                 'vpn_server_id' => $prevServerId,
+                'gateway_server_id' => $prevGatewayId,
                 'routed_server_id' => $prevRoutedId,
             ])->save();
 

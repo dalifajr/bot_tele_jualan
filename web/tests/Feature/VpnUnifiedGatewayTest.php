@@ -415,5 +415,65 @@ class VpnUnifiedGatewayTest extends TestCase
         $this->exitAu->refresh();
         $this->assertSame('relay_au_new', $this->exitAu->relay_outbound_tag);
         $this->assertTrue($this->exitAu->hasRelayConfig());
+
+        // Anti-self-loop protection: Exit Node relay_host cannot point to Primary Gateway domain (dev.serverope.tech)
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.vpn-servers.relay-config', $this->exitSg->id), [
+                'gateway_role' => 'exit_node',
+                'relay_outbound_tag' => 'relay_sg_loop',
+                'relay_protocol' => 'vmess',
+                'relay_network' => 'ws',
+                'relay_host' => 'dev.serverope.tech',
+                'relay_port' => 443,
+                'relay_uuid' => 'deadbeef-1111-2222-3333-444444444444',
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+    }
+
+    public function test_existing_xray_account_on_primary_gateway_auto_adopts_for_zero_config_move(): void
+    {
+        $syncPayloads = [];
+        Http::fake([
+            'https://dev.serverope.tech/api/v1/vpn/gateway/sync' => function (HttpClientRequest $req) use (&$syncPayloads) {
+                $syncPayloads[] = $req->data();
+                return Http::response([
+                    'success' => true,
+                    'message' => 'Gateway synced',
+                    'data' => ['ok' => true, 'changed' => true, 'outbounds_count' => 2, 'routed_users_count' => 1],
+                ], 200);
+            },
+        ]);
+
+        // Legacy account already living on Oracle Batam ID (gateway_server_id = null)
+        $legacyAcc = VpnAccount::create([
+            'user_id' => $this->customer->id,
+            'vpn_server_id' => $this->gatewayId->id,
+            'gateway_server_id' => null,
+            'routed_server_id' => null,
+            'server_ip' => 'dev.serverope.tech',
+            'protocol' => 'vless',
+            'username' => 'dzul_legacy',
+            'uuid' => '55555555-6666-7777-8888-999999999999',
+            'expired_at' => now()->addDays(25),
+            'status' => 'active',
+        ]);
+
+        $res = $this->actingAs($this->admin)->postJson(
+            route('admin.vpn-accounts.move-server', $legacyAcc->id),
+            [
+                'target_server_id' => $this->exitSg->id,
+                'notify_customer' => 0,
+            ]
+        );
+
+        $res->assertStatus(200)->assertJson(['success' => true]);
+
+        $legacyAcc->refresh();
+        $this->assertSame($this->gatewayId->id, $legacyAcc->gateway_server_id);
+        $this->assertSame($this->exitSg->id, $legacyAcc->vpn_server_id);
+        $this->assertSame($this->exitSg->id, $legacyAcc->routed_server_id);
+        $this->assertSame('dev.serverope.tech', $legacyAcc->server_ip);
+        $this->assertSame(['dzul_legacy'], $syncPayloads[0]['routes']['relay_sg1'] ?? []);
     }
 }

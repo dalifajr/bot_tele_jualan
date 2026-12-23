@@ -737,8 +737,8 @@
                                                             data-protocol="{{ strtoupper($acc->protocol) }}"
                                                             data-server="{{ $acc->vpnServer?->name ?: __('Default') }}"
                                                             data-server-id="{{ $acc->vpn_server_id }}"
-                                                            data-gateway-routed="{{ $acc->isGatewayRouted() ? '1' : '0' }}"
-                                                            data-gateway-id="{{ $acc->gateway_server_id ?? '' }}"
+                                                            data-gateway-routed="{{ ($acc->isGatewayRouted() || (!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id)) ? '1' : '0' }}"
+                                                            data-gateway-id="{{ $acc->gateway_server_id ?? ((!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id) ? $gatewaySummary['primary']->id : '') }}"
                                                             data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
                                                             data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}">
                                                         <i class="fas fa-right-left text-primary fa-fw"></i>
@@ -960,8 +960,8 @@
                                         data-devices-url="{{ route('admin.vpn-accounts.devices', $acc->id) }}"
                                         data-transfer-url="{{ route('admin.vpn-accounts.transfer-owner', $acc->id) }}"
                                         data-move-url="{{ $movableServersCount >= 2 ? route('admin.vpn-accounts.move-server', $acc->id) : '' }}"
-                                        data-gateway-routed="{{ $acc->isGatewayRouted() ? '1' : '0' }}"
-                                        data-gateway-id="{{ $acc->gateway_server_id ?? '' }}"
+                                        data-gateway-routed="{{ ($acc->isGatewayRouted() || (!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id)) ? '1' : '0' }}"
+                                        data-gateway-id="{{ $acc->gateway_server_id ?? ((!empty($gatewaySummary['enabled']) && !empty($gatewaySummary['primary']) && $acc->protocol !== 'ssh' && (int) $acc->vpn_server_id === (int) $gatewaySummary['primary']->id) ? $gatewaySummary['primary']->id : '') }}"
                                         data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}"
                                         data-owner-id="{{ $acc->user_id }}"
                                         data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
@@ -3578,10 +3578,12 @@
                             </div>
                         </div>
 
-                        <div class="form-check form-switch mb-1">
+                        <div class="d-flex align-items-center gap-2.5 mt-2 mb-1">
                             <input type="hidden" name="relay_allow_insecure" value="0">
-                            <input class="form-check-input" type="checkbox" role="switch" id="relayAllowInsecureInput" name="relay_allow_insecure" value="1">
-                            <label class="form-check-label small" for="relayAllowInsecureInput">{{ __('Izinkan Sertifikat Self-Signed (allowInsecure)') }}</label>
+                            <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                                <input class="form-check-input m-0" type="checkbox" role="switch" id="relayAllowInsecureInput" name="relay_allow_insecure" value="1">
+                            </div>
+                            <label class="form-check-label small mb-0" for="relayAllowInsecureInput">{{ __('Izinkan Sertifikat Self-Signed (allowInsecure)') }}</label>
                         </div>
                     </div>
                 </div>

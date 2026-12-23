@@ -582,6 +582,36 @@ class VpnServerController extends Controller
         ]);
 
         $role = (string) $validated['gateway_role'];
+
+        // Prevent accidental self-routing loop (Exit Node relay_host pointing back to Primary Gateway domain!)
+        if (in_array($role, [VpnServer::GATEWAY_ROLE_EXIT, VpnServer::GATEWAY_ROLE_STANDBY], true)) {
+            $gwSvc = app(VpnGatewayService::class);
+            $resolvedHost = !empty($validated['relay_host'])
+                ? strtolower(trim((string) $validated['relay_host']))
+                : $server->resolvedRelayHost();
+            $primaryGw = $gwSvc->primaryGateway();
+            $primaryHost = $primaryGw ? strtolower((string) parse_url((string) $primaryGw->base_url, PHP_URL_HOST)) : '';
+            $unifiedDomain = $gwSvc->unifiedDomain();
+
+            if (
+                $resolvedHost !== ''
+                && (
+                    $resolvedHost === $unifiedDomain
+                    || ($primaryGw && $primaryGw->id !== $server->id && $primaryHost !== '' && $resolvedHost === $primaryHost)
+                )
+            ) {
+                $ownHost = strtolower((string) parse_url((string) $server->base_url, PHP_URL_HOST)) ?: $server->public_ip ?: 'domain-exit-node.com';
+                $errMsg = __('Host Exit Node tidak boleh sama dengan domain Gateway Utama (:gw) karena akan menyebabkan routing loop! Masukkan domain asli server :srv (misal: :own) dan gunakan UUID akun relay yang dibuat DI server :srv.', [
+                    'gw' => $resolvedHost,
+                    'srv' => $server->name,
+                    'own' => $ownHost,
+                ]);
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $errMsg], 422);
+                }
+                return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])->with('error', $errMsg);
+            }
+        }
         DB::transaction(function () use ($server, $validated, $request, $role) {
             if ($role === VpnServer::GATEWAY_ROLE_PRIMARY) {
                 VpnServer::where('id', '!=', $server->id)
