@@ -539,6 +539,10 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/{id}/failover', [\App\Http\Controllers\Admin\VpnServerController::class, 'failover'])->whereNumber('id')->name('failover');
             Route::post('/{id}/failback', [\App\Http\Controllers\Admin\VpnServerController::class, 'failback'])->whereNumber('id')->name('failback');
             Route::post('/{id}/migrate-accounts', [\App\Http\Controllers\Admin\VpnServerController::class, 'migrateAccounts'])->whereNumber('id')->name('migrate-accounts');
+            Route::post('/gateway/settings', [\App\Http\Controllers\Admin\VpnServerController::class, 'updateGatewaySettings'])->name('gateway.settings');
+            Route::post('/gateway/sync', [\App\Http\Controllers\Admin\VpnServerController::class, 'syncGateway'])->name('gateway.sync');
+            Route::get('/gateway/status', [\App\Http\Controllers\Admin\VpnServerController::class, 'gatewayStatus'])->name('gateway.status');
+            Route::post('/{id}/relay-config', [\App\Http\Controllers\Admin\VpnServerController::class, 'updateRelayConfig'])->whereNumber('id')->name('relay-config');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\VpnServerController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });
 

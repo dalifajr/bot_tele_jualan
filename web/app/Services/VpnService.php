@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\VpnAccount;
 use App\Models\VpnServer;
 use App\Services\Vpn\LegacySshVpnDriver;
+use App\Services\Vpn\VpnGatewayService;
 use App\Services\Vpn\VpnProviderInterface;
 use App\Services\Vpn\VpnXrayApiDriver;
 use App\Support\SystemTimezone;
@@ -310,11 +311,30 @@ class VpnService
             ];
         }
 
+        // When Unified Gateway is active for Xray protocols, check username against Primary Gateway namespace
+        $gatewaySvc = app(VpnGatewayService::class);
+        $checkServer = $resolved;
+        $viaGateway = $protocol !== null && strtolower($protocol) !== 'ssh'
+            ? $gatewaySvc->shouldRouteViaGateway($resolved, $protocol)
+            : ($protocol === null && $gatewaySvc->isEnabled() && $gatewaySvc->primaryGateway() !== null && ($resolved->id === $gatewaySvc->primaryGateway()->id || $resolved->hasRelayConfig()));
+        if ($viaGateway) {
+            $checkServer = $gatewaySvc->primaryGateway() ?? $resolved;
+        }
+
         // Global cross-protocol uniqueness check in local DB first (prevents duplicate username across VMESS/VLESS/Trojan/SS/SSH)
         $localExists = VpnAccount::query()
             ->whereRaw('LOWER(username) = ?', [strtolower($username)])
             ->where('status', '!=', 'failed')
-            ->when($resolved->exists, fn ($q) => $q->where('vpn_server_id', $resolved->id))
+            ->when($checkServer->exists, function ($q) use ($checkServer, $viaGateway) {
+                if ($viaGateway) {
+                    $q->where(function ($sub) use ($checkServer) {
+                        $sub->where('gateway_server_id', $checkServer->id)
+                            ->orWhere('vpn_server_id', $checkServer->id);
+                    });
+                } else {
+                    $q->where('vpn_server_id', $checkServer->id);
+                }
+            })
             ->exists();
 
         if ($localExists) {
@@ -327,7 +347,7 @@ class VpnService
         }
 
         // Always query panel globally (protocol = null) so cross-protocol collisions on the VPS are caught too
-        $res = $this->driverFor($resolved)->checkUsername($username, null);
+        $res = $this->driverFor($checkServer)->checkUsername($username, null);
         if (!empty($res['success']) && empty($res['available'])) {
             $res['message'] = __('Username sudah terpakai.');
         }
@@ -389,8 +409,8 @@ class VpnService
         ?string $idempotencyKey = null,
         string $sniMode = '3'
     ): VpnAccount {
-        $server = $this->resolveServer($account->vpnServer, null, true);
-        if (!$server) {
+        $chosenServer = $this->resolveServer($account->vpnServer, null, true);
+        if (!$chosenServer) {
             $account->forceFill([
                 'status' => 'failed',
                 'last_error' => __('Tidak ada server VPN aktif yang dikonfigurasi.'),
@@ -399,6 +419,10 @@ class VpnService
 
             return $account->fresh();
         }
+
+        $gatewaySvc = app(VpnGatewayService::class);
+        $useGateway = $gatewaySvc->shouldRouteViaGateway($chosenServer, (string) $account->protocol);
+        $server = $useGateway ? ($gatewaySvc->primaryGateway() ?? $chosenServer) : $chosenServer;
 
         $key = $idempotencyKey ?: ("vpn-acct-{$account->id}-create");
         $priorTimedOut = $account->status === 'failed' && $this->isTimeoutOrTransientError((string) ($account->last_error ?? ''));
@@ -456,9 +480,15 @@ class VpnService
             $expiredAt = self::parseRemoteExpiryDate($data['expired_at'] ?? null)
                 ?? SystemTimezone::now()->addDays(max(1, $days))->endOfDay();
 
+            $publicDomain = $useGateway
+                ? ($data['domain'] ?? $gatewaySvc->unifiedDomain())
+                : ($data['domain'] ?? $chosenServer->ssh_host ?? parse_url((string) $chosenServer->base_url, PHP_URL_HOST) ?? $account->server_ip);
+
             $account->forceFill([
-                'vpn_server_id' => $server->exists ? $server->id : $account->vpn_server_id,
-                'server_ip' => $data['domain'] ?? $server->ssh_host ?? parse_url((string) $server->base_url, PHP_URL_HOST) ?? $account->server_ip,
+                'vpn_server_id' => $chosenServer->exists ? $chosenServer->id : $account->vpn_server_id,
+                'gateway_server_id' => ($useGateway && $server->exists) ? $server->id : null,
+                'routed_server_id' => ($useGateway && $chosenServer->exists) ? $chosenServer->id : null,
+                'server_ip' => $publicDomain,
                 'uuid' => $data['uuid'] ?? $account->uuid,
                 'quota_gb' => (int) ($data['quota_gb'] ?? $account->quota_gb ?? 0),
                 'ip_limit' => max(1, (int) ($data['ip_limit'] ?? $account->ip_limit ?? 1)),
@@ -473,6 +503,23 @@ class VpnService
                 'last_synced_at' => now(),
                 'last_error' => null,
             ])->save();
+
+            // If routed to an Exit Node (different from Primary Gateway), sync Gateway Xray routing rules immediately
+            if ($useGateway && $chosenServer->exists && $server->exists && $chosenServer->id !== $server->id) {
+                try {
+                    $syncRes = $gatewaySvc->syncGateway($server);
+                    if (empty($syncRes['success'])) {
+                        \Illuminate\Support\Facades\Log::warning('Unified Gateway route sync after provision failed', [
+                            'vpn_account_id' => $account->id,
+                            'gateway_id' => $server->id,
+                            'routed_id' => $chosenServer->id,
+                            'message' => $syncRes['message'] ?? '',
+                        ]);
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Unified Gateway route sync exception after provision: ' . $e->getMessage());
+                }
+            }
         } else {
             $rawErr = (string) ($res['message'] ?? $res['output'] ?? 'Provisioning failed');
             $cleanErr = self::sanitizeErrorMessage($rawErr);
@@ -482,7 +529,7 @@ class VpnService
                 : $existingLink;
 
             $account->forceFill([
-                'vpn_server_id' => $server->exists ? $server->id : $account->vpn_server_id,
+                'vpn_server_id' => $chosenServer->exists ? $chosenServer->id : $account->vpn_server_id,
                 'status' => 'failed',
                 'last_error' => Str::limit($cleanErr, 1000),
                 'config_link' => $nextConfigLink,
@@ -499,7 +546,7 @@ class VpnService
         ?int $ipLimit = null,
         ?string $idempotencyKey = null
     ): array {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -556,7 +603,7 @@ class VpnService
 
     public function updateAccountInfo(VpnAccount $account, array $payload): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -675,7 +722,7 @@ class VpnService
         ?int $quotaGb = null,
         ?int $ipLimit = null
     ): array {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -733,7 +780,7 @@ class VpnService
 
     public function suspendAccount(VpnAccount $account, string $actorRole, ?int $actorUserId = null, ?string $reason = null): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -765,7 +812,7 @@ class VpnService
 
     public function unsuspendAccount(VpnAccount $account): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -791,7 +838,9 @@ class VpnService
 
     public function deleteAccount(VpnAccount $account, bool $deleteLocalOnSuccess = true): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $wasGatewayRouted = $account->isGatewayRouted();
+        $gatewayServer = $wasGatewayRouted ? $account->effectivePanelServer() : null;
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             if ($deleteLocalOnSuccess) {
                 $account->delete();
@@ -805,6 +854,13 @@ class VpnService
         if (!empty($res['success']) || ($res['status'] ?? null) === 404) {
             if ($deleteLocalOnSuccess) {
                 $account->delete();
+            }
+            if ($wasGatewayRouted && $gatewayServer && $gatewayServer->exists) {
+                try {
+                    app(VpnGatewayService::class)->syncGateway($gatewayServer);
+                } catch (\Throwable) {
+                    // Non-blocking route cleanup
+                }
             }
             return ['success' => true, 'message' => __('Akun VPN berhasil dihapus permanen.')];
         }
@@ -924,7 +980,7 @@ class VpnService
 
     public function syncAccountFromPanel(VpnAccount $account): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN tidak ditemukan.')];
         }
@@ -1194,7 +1250,14 @@ class VpnService
             ];
         }
 
-        $localAccounts = VpnAccount::where('vpn_server_id', $server->id)
+        $localAccounts = VpnAccount::query()
+            ->where(function ($q) use ($server) {
+                $q->where('gateway_server_id', $server->id)
+                  ->orWhere(function ($q2) use ($server) {
+                      $q2->whereNull('gateway_server_id')
+                         ->where('vpn_server_id', $server->id);
+                  });
+            })
             ->whereNotIn('status', ['failed', 'provisioning'])
             ->get()
             ->keyBy(fn (VpnAccount $a) => strtolower($a->protocol . ':' . $a->username));
@@ -1262,7 +1325,7 @@ class VpnService
      */
     public function getAccountDevices(VpnAccount $account, int $windowMinutes = 60): array
     {
-        $server = $this->resolveServer($account->vpnServer);
+        $server = $this->resolveServer($account->effectivePanelServer());
         if (!$server) {
             return ['success' => false, 'message' => __('Server VPN untuk akun ini tidak ditemukan.')];
         }
@@ -1311,7 +1374,15 @@ class VpnService
             ];
         }
 
-        $localAccounts = VpnAccount::where('vpn_server_id', $server->id)->get();
+        $localAccounts = VpnAccount::query()
+            ->where(function ($q) use ($server) {
+                $q->where('gateway_server_id', $server->id)
+                  ->orWhere(function ($q2) use ($server) {
+                      $q2->whereNull('gateway_server_id')
+                         ->where('vpn_server_id', $server->id);
+                  });
+            })
+            ->get();
         $today = now()->toDateString();
         $updated = 0;
 

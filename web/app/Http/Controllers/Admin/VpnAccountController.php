@@ -41,7 +41,7 @@ class VpnAccountController extends Controller
         // Instant Blade Shell: do NOT block initial HTML render on external VPS REST/SSH sync.
         // Fresh traffic & remote statuses are hydrated asynchronously right after page paint via POST /admin/vpn-accounts/live-sync.
 
-        $query = VpnAccount::with(['user', 'order', 'vpnServer', 'suspendedBy'])
+        $query = VpnAccount::with(['user', 'order', 'vpnServer', 'gatewayServer', 'routedServer', 'suspendedBy'])
             ->orderByDesc('created_at');
 
         if ($request->filled('server_id')) {
@@ -161,6 +161,7 @@ class VpnAccountController extends Controller
 
         $needsLiveSync = $servers->where('is_active', true)->isNotEmpty();
         $lastSyncedAt = \Illuminate\Support\Facades\Cache::get('admin_vpn_last_synced_at');
+        $gatewaySummary = app(\App\Services\Vpn\VpnGatewayService::class)->getSettingsSummary();
 
         return view('admin.vpn.index', compact(
             'activeTab',
@@ -178,7 +179,8 @@ class VpnAccountController extends Controller
             'trafficRange',
             'trafficSummary',
             'needsLiveSync',
-            'lastSyncedAt'
+            'lastSyncedAt',
+            'gatewaySummary'
         ));
     }
 

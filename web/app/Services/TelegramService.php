@@ -763,7 +763,8 @@ class TelegramService
         \App\Models\VpnAccount $account,
         ?string $sourceServerName,
         string $targetServerName,
-        ?string $reason = null
+        ?string $reason = null,
+        bool $zeroConfig = false
     ): bool {
         $botToken = config('services.telegram.bot_token');
         if (empty($botToken)) {
@@ -786,22 +787,38 @@ class TelegramService
         $subUrl = $account->subscription_url;
         $reasonText = trim((string) ($reason ?? ''));
 
-        $text = "🔄 <b>Server Akun VPN Anda Dipindahkan</b>\n\n"
-              . "Username: <code>{$username}</code>\n"
-              . "Protokol: <b>{$proto}</b>\n"
-              . "Server Asal: {$from}\n"
-              . "Server Tujuan: <b>{$to}</b>\n"
-              . "Domain Baru: <code>{$newDomain}</code>\n"
-              . "Masa Aktif: <b>{$expStr}</b> (tetap utuh)\n";
+        if ($zeroConfig) {
+            $text = "⚡ <b>Rute Server VPN Anda Dialihkan (Zero-Config)</b>\n\n"
+                  . "Username: <code>{$username}</code>\n"
+                  . "Protokol: <b>{$proto}</b>\n"
+                  . "Region Asal: {$from}\n"
+                  . "Region Tujuan: <b>{$to}</b>\n"
+                  . "Domain Tetap: <code>{$newDomain}</code>\n"
+                  . "Masa Aktif: <b>{$expStr}</b> (tetap utuh)\n";
 
-        if ($reasonText !== '') {
-            $text .= "Catatan: " . htmlspecialchars($reasonText) . "\n";
+            if ($reasonText !== '') {
+                $text .= "Catatan: " . htmlspecialchars($reasonText) . "\n";
+            }
+
+            $text .= "\n✅ <b>Zero-Config:</b> Anda <b>TIDAK perlu mengganti konfigurasi VPN</b>. Cukup <i>reconnect</i> aplikasi VPN Anda apabila koneksi sempat jeda 1–2 detik.";
+        } else {
+            $text = "🔄 <b>Server Akun VPN Anda Dipindahkan</b>\n\n"
+                  . "Username: <code>{$username}</code>\n"
+                  . "Protokol: <b>{$proto}</b>\n"
+                  . "Server Asal: {$from}\n"
+                  . "Server Tujuan: <b>{$to}</b>\n"
+                  . "Domain Baru: <code>{$newDomain}</code>\n"
+                  . "Masa Aktif: <b>{$expStr}</b> (tetap utuh)\n";
+
+            if ($reasonText !== '') {
+                $text .= "Catatan: " . htmlspecialchars($reasonText) . "\n";
+            }
+
+            $text .= "\n⚠️ <b>Penting:</b> Konfigurasi/server akun VPN Anda telah berubah. "
+                   . ($subUrl
+                        ? "Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
+                        : "Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan.");
         }
-
-        $text .= "\n⚠️ <b>Penting:</b> Konfigurasi/server akun VPN Anda telah berubah. "
-               . ($subUrl
-                    ? "Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
-                    : "Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan.");
 
         $myVpnUrl = self::resolveBaseDomain() . '/my-vpn';
         $openBtn = str_starts_with($myVpnUrl, 'https://')

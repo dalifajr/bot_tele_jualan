@@ -597,7 +597,14 @@
                                     @endif
                                 </td>
                                 <td class="small">
-                                    <div class="fw-semibold text-body">{{ $acc->vpnServer?->name ?: __('Legacy/Default') }}</div>
+                                    <div class="fw-semibold text-body d-flex align-items-center gap-1 flex-wrap">
+                                        <span>{{ $acc->vpnServer?->name ?: __('Legacy/Default') }}</span>
+                                        @if($acc->isGatewayRouted())
+                                            <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.64rem;" title="{{ __('Unified Gateway melalui :gw (Zero-Config Switch siap)', ['gw' => $acc->gatewayServer?->name ?: 'Gateway']) }}">
+                                                <i class="fas fa-route me-0.5"></i>Gateway
+                                            </span>
+                                        @endif
+                                    </div>
                                     <div class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $acc->display_domain }}</div>
                                 </td>
                                 <td class="small" style="min-width: 130px;">
@@ -730,6 +737,8 @@
                                                             data-protocol="{{ strtoupper($acc->protocol) }}"
                                                             data-server="{{ $acc->vpnServer?->name ?: __('Default') }}"
                                                             data-server-id="{{ $acc->vpn_server_id }}"
+                                                            data-gateway-routed="{{ $acc->isGatewayRouted() ? '1' : '0' }}"
+                                                            data-gateway-id="{{ $acc->gateway_server_id ?? '' }}"
                                                             data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
                                                             data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}">
                                                         <i class="fas fa-right-left text-primary fa-fw"></i>
@@ -889,7 +898,7 @@
                     <div id="adminVpnCollapse{{ $acc->id }}" class="collapse" data-bs-parent="#adminVpnAccountsAccordion">
                         <div class="m3-collapsible-body">
                             <div class="small mb-2.5 d-flex flex-column gap-1">
-                                <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Default') }}</strong> <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
+                                <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Default') }}</strong> @if($acc->isGatewayRouted())<span class="badge bg-success-subtle text-success rounded-pill ms-1" style="font-size: 0.62rem;"><i class="fas fa-route me-0.5"></i>Gateway</span>@endif <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
                                 @if($acc->expired_at && $expHl['auto_suspend_at'])
                                     <div><span class="text-muted">{{ __('Auto-Suspend:') }}</span> <span class="fw-semibold">{{ $expHl['auto_suspend_at']->format('d M Y, H:i') }} {{ $expHl['tz_abbr'] ?? 'WIB' }}</span></div>
                                 @endif
@@ -951,6 +960,8 @@
                                         data-devices-url="{{ route('admin.vpn-accounts.devices', $acc->id) }}"
                                         data-transfer-url="{{ route('admin.vpn-accounts.transfer-owner', $acc->id) }}"
                                         data-move-url="{{ $movableServersCount >= 2 ? route('admin.vpn-accounts.move-server', $acc->id) : '' }}"
+                                        data-gateway-routed="{{ $acc->isGatewayRouted() ? '1' : '0' }}"
+                                        data-gateway-id="{{ $acc->gateway_server_id ?? '' }}"
                                         data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}"
                                         data-owner-id="{{ $acc->user_id }}"
                                         data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
@@ -1012,6 +1023,95 @@
             </div>
         </div>
 
+        {{-- Unified Single-Domain Multi-Region Gateway Card --}}
+        @php
+            $gwEnabled = !empty($gatewaySummary['enabled']);
+            $gwDomain = $gatewaySummary['domain'] ?? \App\Services\Vpn\VpnGatewayService::DEFAULT_DOMAIN;
+            $gwPrimary = $gatewaySummary['primary'] ?? null;
+            $gwStandby = $gatewaySummary['standby'] ?? null;
+            $gwExitCount = isset($gatewaySummary['exit_nodes']) ? $gatewaySummary['exit_nodes']->count() : 0;
+            $gwRoutedCount = (int) ($gatewaySummary['routed_accounts_count'] ?? 0);
+            $apiServerCandidates = $servers->filter(fn ($s) => $s->isApiDriver());
+        @endphp
+        <div class="card mb-3 border" style="border-radius: 20px; background: var(--surface-container-low);">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                    <div class="d-flex align-items-start gap-2.5">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle {{ $gwEnabled ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary' }} flex-shrink-0" style="width: 40px; height: 40px;">
+                            <i class="fas fa-route"></i>
+                        </span>
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-1.5">
+                                <h6 class="fw-bold mb-0 text-body">{{ __('Unified Single-Domain Gateway') }}</h6>
+                                @if($gwEnabled)
+                                    <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.68rem;">{{ __('Aktif') }} &bull; {{ $gwDomain }}</span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.68rem;">{{ __('Nonaktif') }}</span>
+                                @endif
+                                <span class="badge bg-info-subtle text-info-emphasis rounded-pill" style="font-size: 0.68rem;">{{ __('Xray Zero-Config · SSH Manual') }}</span>
+                            </div>
+                            <div class="small text-muted mt-0.5">
+                                {{ __('Semua akun Xray (VLESS/VMess/Trojan/SS) memakai 1 domain (:dom + wildcard), user tetap bebas pilih region ID/SG/AU, dan pindah server tidak mengubah config pelanggan.', ['dom' => $gwDomain]) }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-1.5">
+                        <span class="badge bg-body-secondary text-body rounded-pill px-2.5 py-1.5 small fw-semibold">
+                            {{ $gwExitCount }} {{ __('Exit Node') }} &bull; {{ $gwRoutedCount }} {{ __('Akun Gateway') }}
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold" id="btnCheckGatewayStatus" data-url="{{ route('admin.vpn-servers.gateway.status') }}">
+                            <i class="fas fa-tower-broadcast me-1"></i>{{ __('Cek Status Relay') }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" id="btnSyncGatewayRoutes" data-url="{{ route('admin.vpn-servers.gateway.sync') }}">
+                            <i class="fas fa-rotate me-1"></i>{{ __('Sync Routing Gateway') }}
+                        </button>
+                    </div>
+                </div>
+
+                <form action="{{ route('admin.vpn-servers.gateway.settings') }}" method="POST" class="row g-2.5 align-items-end">
+                    @csrf
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold mb-1">{{ __('Unified Domain') }}</label>
+                        <input type="text" name="unified_gateway_domain" class="form-control form-control-sm font-monospace" value="{{ $gwDomain }}" placeholder="dev.serverope.tech" required>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold mb-1">{{ __('Gateway Utama (Direct Egress)') }}</label>
+                        <select name="primary_gateway_server_id" class="form-select form-select-sm">
+                            <option value="">{{ __('-- Pilih Gateway Utama --') }}</option>
+                            @foreach($apiServerCandidates as $srvOpt)
+                                <option value="{{ $srvOpt->id }}" {{ $gwPrimary && $gwPrimary->id === $srvOpt->id ? 'selected' : '' }}>
+                                    {{ $srvOpt->name }} ({{ $srvOpt->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold mb-1">{{ __('Standby Failover Gateway') }}</label>
+                        <select name="standby_gateway_server_id" class="form-select form-select-sm">
+                            <option value="">{{ __('-- Opsional --') }}</option>
+                            @foreach($apiServerCandidates as $srvOpt)
+                                <option value="{{ $srvOpt->id }}" {{ $gwStandby && $gwStandby->id === $srvOpt->id ? 'selected' : '' }}>
+                                    {{ $srvOpt->name }} ({{ $srvOpt->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="form-check form-switch mb-0">
+                            <input type="hidden" name="unified_gateway_enabled" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="unifiedGatewayEnabledSwitch" name="unified_gateway_enabled" value="1" {{ $gwEnabled ? 'checked' : '' }}>
+                            <label class="form-check-label small fw-semibold" for="unifiedGatewayEnabledSwitch">{{ __('Aktifkan') }}</label>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                            <i class="fas fa-save me-1"></i>{{ __('Simpan') }}
+                        </button>
+                    </div>
+                </form>
+
+                <div id="gatewayLiveStatusBox" class="d-none mt-3 p-2.5 rounded-4 border small" style="background: var(--surface-container-lowest);"></div>
+            </div>
+        </div>
+
         {{-- Quick Integration Guide --}}
         <div class="alert alert-info border-0 mb-3 d-flex align-items-start gap-2.5" style="border-radius: 16px;">
             <i class="fas fa-shield-halved fs-5 mt-0.5 text-info"></i>
@@ -1058,6 +1158,17 @@
                                         <span>{{ $server->name }}</span>
                                         @if($server->is_default)
                                             <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">{{ __('Default') }}</span>
+                                        @endif
+                                        @if($server->isGatewayPrimary())
+                                            <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.68rem;"><i class="fas fa-route me-0.5"></i>{{ __('Gateway Utama') }}</span>
+                                        @elseif($server->isGatewayStandby())
+                                            <span class="badge bg-info-subtle text-info-emphasis rounded-pill" style="font-size: 0.68rem;"><i class="fas fa-shield-halved me-0.5"></i>{{ __('Standby') }}@if($server->hasRelayConfig()) &bull; {{ $server->resolvedRelayTag() }}@endif</span>
+                                        @elseif($server->isExitNode())
+                                            @if($server->hasRelayConfig())
+                                                <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.68rem;"><i class="fas fa-right-from-bracket me-0.5"></i>Exit: {{ $server->resolvedRelayTag() }}</span>
+                                            @else
+                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" style="font-size: 0.68rem;"><i class="fas fa-triangle-exclamation me-0.5"></i>{{ __('Exit (Relay belum diset)') }}</span>
+                                            @endif
                                         @endif
                                         @if(!$server->is_active)
                                             <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.68rem;">{{ __('Nonaktif') }}</span>
@@ -1262,6 +1373,26 @@
                                             </li>
                                             @endif
                                             <li>
+                                                <button type="button"
+                                                        class="dropdown-item py-2 d-flex align-items-center gap-2 btn-open-relay-config"
+                                                        data-action="{{ route('admin.vpn-servers.relay-config', $server->id) }}"
+                                                        data-name="{{ $server->name }}"
+                                                        data-code="{{ $server->code }}"
+                                                        data-role="{{ $server->gateway_role ?: 'standalone' }}"
+                                                        data-tag="{{ $server->resolvedRelayTag() }}"
+                                                        data-protocol="{{ $server->relay_protocol ?: 'vless' }}"
+                                                        data-host="{{ $server->resolvedRelayHost() }}"
+                                                        data-port="{{ $server->relay_port ?: 443 }}"
+                                                        data-network="{{ $server->relay_network ?: 'ws' }}"
+                                                        data-path="{{ $server->relay_path ?: '' }}"
+                                                        data-sni="{{ $server->relay_sni ?: '' }}"
+                                                        data-allow-insecure="{{ $server->relay_allow_insecure ? '1' : '0' }}"
+                                                        data-has-uuid="{{ !empty($server->relay_uuid) ? '1' : '0' }}">
+                                                    <i class="fas fa-route text-success fa-fw"></i>
+                                                    <span>{{ __('Peran Gateway & Relay') }}</span>
+                                                </button>
+                                            </li>
+                                            <li>
                                                 <button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}">
                                                     <i class="fas fa-pen text-secondary fa-fw"></i>
                                                     <span>{{ __('Edit Pengaturan Server') }}</span>
@@ -1306,6 +1437,13 @@
                                     {{ $server->name }}
                                     @if($server->is_default)
                                         <span class="badge bg-primary-subtle text-primary ms-1" style="font-size: 0.64rem;">Default</span>
+                                    @endif
+                                    @if($server->isGatewayPrimary())
+                                        <span class="badge bg-success-subtle text-success ms-1" style="font-size: 0.62rem;">Gateway</span>
+                                    @elseif($server->isGatewayStandby())
+                                        <span class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size: 0.62rem;">Standby</span>
+                                    @elseif($server->isExitNode())
+                                        <span class="badge {{ $server->hasRelayConfig() ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }} ms-1" style="font-size: 0.62rem;">{{ $server->hasRelayConfig() ? $server->resolvedRelayTag() : 'Exit' }}</span>
                                     @endif
                                     @if($server->is_failed_over)
                                         <span class="badge bg-warning text-dark ms-1" style="font-size: 0.62rem;">FAILOVER</span>
@@ -1395,6 +1533,23 @@
                                     <i class="fas fa-truck-moving me-1"></i>{{ __('Migrasi Massal') }}
                                 </button>
                                 @endif
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success rounded-pill flex-grow-1 btn-open-relay-config"
+                                        data-action="{{ route('admin.vpn-servers.relay-config', $server->id) }}"
+                                        data-name="{{ $server->name }}"
+                                        data-code="{{ $server->code }}"
+                                        data-role="{{ $server->gateway_role ?: 'standalone' }}"
+                                        data-tag="{{ $server->resolvedRelayTag() }}"
+                                        data-protocol="{{ $server->relay_protocol ?: 'vless' }}"
+                                        data-host="{{ $server->resolvedRelayHost() }}"
+                                        data-port="{{ $server->relay_port ?: 443 }}"
+                                        data-network="{{ $server->relay_network ?: 'ws' }}"
+                                        data-path="{{ $server->relay_path ?: '' }}"
+                                        data-sni="{{ $server->relay_sni ?: '' }}"
+                                        data-allow-insecure="{{ $server->relay_allow_insecure ? '1' : '0' }}"
+                                        data-has-uuid="{{ !empty($server->relay_uuid) ? '1' : '0' }}">
+                                    <i class="fas fa-route me-1"></i>{{ __('Gateway/Relay') }}
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1" data-bs-toggle="modal" data-bs-target="#editVpnServerModal{{ $server->id }}">
                                     <i class="fas fa-pen me-1"></i>{{ __('Edit') }}
                                 </button>
@@ -3288,9 +3443,18 @@
                         <select name="target_server_id" id="moveVpnTargetServer" class="form-select" required>
                             <option value="">{{ __('-- Pilih Server Tujuan --') }}</option>
                             @foreach($servers->where('is_active', true) as $srvOpt)
-                                <option value="{{ $srvOpt->id }}">{{ $srvOpt->name }} ({{ $srvOpt->code }}){{ $srvOpt->last_status === 'online' ? ' — Online' : '' }}</option>
+                                <option value="{{ $srvOpt->id }}"
+                                        data-relay-ready="{{ ($srvOpt->isGatewayPrimary() || $srvOpt->hasRelayConfig()) ? '1' : '0' }}"
+                                        data-is-primary="{{ $srvOpt->isGatewayPrimary() ? '1' : '0' }}">
+                                    {{ $srvOpt->name }} ({{ $srvOpt->code }}){{ $srvOpt->last_status === 'online' ? ' — Online' : '' }}{{ $srvOpt->hasRelayConfig() ? ' • Relay Ready' : ($srvOpt->isGatewayPrimary() ? ' • Gateway Utama' : '') }}
+                                </option>
                             @endforeach
                         </select>
+                    </div>
+
+                    <div id="moveVpnZeroConfigBadge" class="alert alert-success border-0 py-2 px-3 small mb-3 d-none" style="border-radius: 12px;">
+                        <div class="fw-bold mb-0.5"><i class="fas fa-bolt me-1"></i>{{ __('Zero-Config Switch Aktif') }}</div>
+                        <div>{{ __('Rute server akun ini akan dialihkan otomatis di Gateway dalam < 1 detik. Domain & konfigurasi di HP pelanggan TIDAK berubah sama sekali.') }}</div>
                     </div>
 
                     <div class="mb-3">
@@ -3298,7 +3462,7 @@
                         <input type="text" name="reason" id="moveVpnReason" class="form-control" maxlength="200" placeholder="{{ __('Misal: Maintenance server lama / Optimasi rute') }}">
                     </div>
 
-                    <div class="form-check form-switch mb-2">
+                    <div class="form-check form-switch mb-2" id="moveVpnDeleteSourceWrap">
                         <input type="hidden" name="delete_from_source" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" id="moveVpnDeleteSource" name="delete_from_source" value="1" checked>
                         <label class="form-check-label small fw-semibold" for="moveVpnDeleteSource">{{ __('Hapus akun dari server asal setelah berhasil dipindahkan') }}</label>
@@ -3307,10 +3471,10 @@
                     <div class="form-check form-switch mb-3">
                         <input type="hidden" name="notify_customer" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" id="moveVpnNotifyCustomer" name="notify_customer" value="1" checked>
-                        <label class="form-check-label small fw-semibold" for="moveVpnNotifyCustomer">{{ __('Beritahu pelanggan via Notification Hub & Telegram (info konfigurasi baru)') }}</label>
+                        <label class="form-check-label small fw-semibold" for="moveVpnNotifyCustomer" id="moveVpnNotifyLabel">{{ __('Beritahu pelanggan via Notification Hub & Telegram (info konfigurasi baru)') }}</label>
                     </div>
 
-                    <div class="alert alert-info border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
+                    <div class="alert alert-info border-0 py-2 px-3 small mb-0" id="moveVpnStandardInfo" style="border-radius: 12px;">
                         <i class="fas fa-circle-info me-1"></i>{{ __('UUID/password, kuota, limit IP, dan sisa masa aktif akan dipertahankan. Domain & konfigurasi akun akan diperbarui otomatis sesuai server tujuan.') }}
                     </div>
                 </div>
@@ -3318,6 +3482,113 @@
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
                         <i class="fas fa-right-left me-1"></i>{{ __('Pindahkan Sekarang') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: KONFIGURASI PERAN GATEWAY & RELAY EXIT NODE (ADMIN ONLY)       --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="relayConfigModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 520px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width: 36px; height: 36px;">
+                        <i class="fas fa-route"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">{{ __('Peran Gateway & Relay Exit Node') }}</h5>
+                        <div class="small text-muted" id="relayModalSub">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="relayConfigForm" method="POST">
+                @csrf
+                <div class="modal-body pt-1 pb-2">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Peran Server dalam Topologi Gateway') }}</label>
+                        <select name="gateway_role" id="relayRoleSelect" class="form-select" required>
+                            <option value="standalone">{{ __('Standalone (Server Mandiri / Non-Gateway)') }}</option>
+                            <option value="gateway_primary">{{ __('Gateway Utama (dev.serverope.tech — Direct Egress)') }}</option>
+                            <option value="gateway_standby">{{ __('Standby Failover Gateway + Exit Node Relay') }}</option>
+                            <option value="exit_node">{{ __('Exit Node (Penerima Trafik Relay dari Gateway)') }}</option>
+                        </select>
+                    </div>
+
+                    <div id="relayOutboundFields">
+                        <div class="alert alert-info border-0 py-2 px-3 small mb-3" style="border-radius: 12px;">
+                            <i class="fas fa-circle-info me-1"></i>{{ __('Buat 1 akun VLESS/VMess/Trojan khusus di server Exit Node ini (mis. username relay_gw), lalu masukkan UUID & detailnya agar Gateway Utama bisa meneruskan trafik user ke region ini.') }}
+                        </div>
+
+                        <div class="row g-2.5 mb-2.5">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">{{ __('Tag Outbound') }}</label>
+                                <input type="text" name="relay_outbound_tag" id="relayTagInput" class="form-control form-control-sm font-monospace" placeholder="relay_sg1" pattern="relay_[a-zA-Z0-9_-]{1,32}">
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label small fw-bold">{{ __('Protokol') }}</label>
+                                <select name="relay_protocol" id="relayProtoSelect" class="form-select form-select-sm">
+                                    <option value="vless">VLESS</option>
+                                    <option value="vmess">VMess</option>
+                                    <option value="trojan">Trojan</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label small fw-bold">{{ __('Transport') }}</label>
+                                <select name="relay_network" id="relayNetSelect" class="form-select form-select-sm">
+                                    <option value="ws">WS</option>
+                                    <option value="grpc">gRPC</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-2.5 mb-2.5">
+                            <div class="col-8">
+                                <label class="form-label small fw-bold">{{ __('Host / Domain Exit Node') }}</label>
+                                <input type="text" name="relay_host" id="relayHostInput" class="form-control form-control-sm font-monospace" placeholder="ini.belajaridn.us.ci">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-bold">{{ __('Port TLS') }}</label>
+                                <input type="number" name="relay_port" id="relayPortInput" class="form-control form-control-sm" value="443" min="1" max="65535">
+                            </div>
+                        </div>
+
+                        <div class="mb-2.5">
+                            <label class="form-label small fw-bold d-flex align-items-center justify-content-between">
+                                <span>{{ __('UUID / Password Akun Relay') }}</span>
+                                <span id="relayUuidSavedBadge" class="badge bg-success-subtle text-success rounded-pill d-none" style="font-size: 0.65rem;">{{ __('Tersimpan (kosongkan jika tidak ganti)') }}</span>
+                            </label>
+                            <input type="text" name="relay_uuid" id="relayUuidInput" class="form-control form-control-sm font-monospace" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
+                        </div>
+
+                        <div class="row g-2.5 mb-2.5">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">{{ __('Path / ServiceName') }}</label>
+                                <input type="text" name="relay_path" id="relayPathInput" class="form-control form-control-sm font-monospace" placeholder="/vless atau vless-grpc">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">{{ __('SNI (Opsional)') }}</label>
+                                <input type="text" name="relay_sni" id="relaySniInput" class="form-control form-control-sm font-monospace" placeholder="Sama dengan Host">
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mb-1">
+                            <input type="hidden" name="relay_allow_insecure" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="relayAllowInsecureInput" name="relay_allow_insecure" value="1">
+                            <label class="form-check-label small" for="relayAllowInsecureInput">{{ __('Izinkan Sertifikat Self-Signed (allowInsecure)') }}</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-save me-1"></i>{{ __('Simpan Peran & Relay') }}
                     </button>
                 </div>
             </form>
@@ -3903,6 +4174,8 @@ document.addEventListener('DOMContentLoaded', function () {
             devicesUrl: btn.dataset.devicesUrl || '',
             transferUrl: btn.dataset.transferUrl || '',
             moveUrl: btn.dataset.moveUrl || '',
+            gatewayRouted: btn.dataset.gatewayRouted === '1',
+            gatewayId: btn.dataset.gatewayId || '',
             expiredLabel: btn.dataset.expiredLabel || '-',
             ownerId: btn.dataset.ownerId || '',
             ownerName: btn.dataset.ownerName || '-',
@@ -6221,16 +6494,42 @@ document.addEventListener('DOMContentLoaded', function () {
     })();
 
     // =========================================================================
-    // MOVE SINGLE VPN ACCOUNT TO ANOTHER SERVER (MODAL + SHEET)
+    // MOVE SINGLE VPN ACCOUNT TO ANOTHER SERVER (MODAL + SHEET + ZERO-CONFIG)
     // =========================================================================
     (function initMoveVpnAccountModal() {
         const modalEl = document.getElementById('moveVpnAccountModal');
         const formEl = document.getElementById('moveVpnAccountForm');
         const targetSelect = document.getElementById('moveVpnTargetServer');
+        const zcBadge = document.getElementById('moveVpnZeroConfigBadge');
+        const delSourceWrap = document.getElementById('moveVpnDeleteSourceWrap');
+        const stdInfo = document.getElementById('moveVpnStandardInfo');
+        const notifyLabel = document.getElementById('moveVpnNotifyLabel');
         if (!modalEl || !formEl || !targetSelect) return;
+
+        let currentMoveData = null;
+
+        function refreshZeroConfigHint() {
+            const opt = targetSelect.options[targetSelect.selectedIndex];
+            const isGatewayAcc = !!(currentMoveData && currentMoveData.gatewayRouted && String(currentMoveData.protocol || '').toUpperCase() !== 'SSH');
+            const targetIsGateway = !!(opt && currentMoveData && currentMoveData.gatewayId && String(opt.value) === String(currentMoveData.gatewayId));
+            const targetRelayReady = !!(opt && opt.dataset.relayReady === '1');
+            const isZeroConfig = isGatewayAcc && (targetIsGateway || targetRelayReady);
+
+            if (zcBadge) zcBadge.classList.toggle('d-none', !isZeroConfig);
+            if (delSourceWrap) delSourceWrap.classList.toggle('d-none', isZeroConfig);
+            if (stdInfo) stdInfo.classList.toggle('d-none', isZeroConfig);
+            if (notifyLabel) {
+                notifyLabel.textContent = isZeroConfig
+                    ? @json(__('Beritahu pelanggan via Notification Hub & Telegram (info Zero-Config — tidak perlu ganti config)'))
+                    : @json(__('Beritahu pelanggan via Notification Hub & Telegram (info konfigurasi baru)'));
+            }
+        }
+
+        targetSelect.addEventListener('change', refreshZeroConfigHint);
 
         function openMoveModal(data) {
             if (!data || !data.action) return;
+            currentMoveData = data;
             formEl.action = data.action;
             formEl.dataset.bgTitle = @json(__('Pindah Server')) + ' ' + (data.username || '');
             document.getElementById('moveVpnSub').textContent = (data.username || '-') + ' • ' + (data.protocol || '');
@@ -6249,6 +6548,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!isSame && !firstValid) firstValid = opt.value;
             });
             targetSelect.value = firstValid;
+            refreshZeroConfigHint();
 
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
@@ -6262,6 +6562,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 protocol: btn.dataset.protocol || '',
                 server: btn.dataset.server || '',
                 serverId: btn.dataset.serverId || '',
+                gatewayRouted: btn.dataset.gatewayRouted === '1',
+                gatewayId: btn.dataset.gatewayId || '',
                 ownerName: btn.dataset.ownerName || '-',
                 expiredLabel: btn.dataset.expiredLabel || '-',
             });
@@ -6276,9 +6578,126 @@ document.addEventListener('DOMContentLoaded', function () {
                 protocol: activeSheetData.protocol,
                 server: activeSheetData.server,
                 serverId: activeSheetData.serverId,
+                gatewayRouted: !!activeSheetData.gatewayRouted,
+                gatewayId: activeSheetData.gatewayId || '',
                 ownerName: activeSheetData.ownerName,
                 expiredLabel: activeSheetData.expiredLabel,
             });
+        });
+    })();
+
+    // =========================================================================
+    // UNIFIED GATEWAY RELAY CONFIG MODAL + LIVE STATUS & SYNC ACTIONS
+    // =========================================================================
+    (function initUnifiedGatewayControls() {
+        const relayModalEl = document.getElementById('relayConfigModal');
+        const relayForm = document.getElementById('relayConfigForm');
+        const roleSelect = document.getElementById('relayRoleSelect');
+        const outboundWrap = document.getElementById('relayOutboundFields');
+
+        function toggleOutboundFields() {
+            if (!roleSelect || !outboundWrap) return;
+            const role = roleSelect.value;
+            const needsRelay = role === 'exit_node' || role === 'gateway_standby';
+            outboundWrap.classList.toggle('d-none', !needsRelay);
+        }
+
+        roleSelect?.addEventListener('change', toggleOutboundFields);
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-open-relay-config');
+            if (!btn || !relayModalEl || !relayForm) return;
+            relayForm.action = btn.dataset.action || '';
+            document.getElementById('relayModalSub').textContent = (btn.dataset.name || '-') + ' (' + (btn.dataset.code || '-') + ')';
+            if (roleSelect) roleSelect.value = btn.dataset.role || 'standalone';
+            document.getElementById('relayTagInput').value = btn.dataset.tag || '';
+            document.getElementById('relayProtoSelect').value = btn.dataset.protocol || 'vless';
+            document.getElementById('relayHostInput').value = btn.dataset.host || '';
+            document.getElementById('relayPortInput').value = btn.dataset.port || '443';
+            document.getElementById('relayNetSelect').value = btn.dataset.network || 'ws';
+            document.getElementById('relayPathInput').value = btn.dataset.path || '';
+            document.getElementById('relaySniInput').value = btn.dataset.sni || '';
+            document.getElementById('relayUuidInput').value = '';
+            document.getElementById('relayAllowInsecureInput').checked = btn.dataset.allowInsecure === '1';
+            document.getElementById('relayUuidSavedBadge')?.classList.toggle('d-none', btn.dataset.hasUuid !== '1');
+            toggleOutboundFields();
+            bootstrap.Modal.getOrCreateInstance(relayModalEl).show();
+        });
+
+        const statusBox = document.getElementById('gatewayLiveStatusBox');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        function renderStatusMessage(ok, htmlContent) {
+            if (!statusBox) return;
+            statusBox.classList.remove('d-none', 'border-success', 'border-danger');
+            statusBox.classList.add(ok ? 'border-success' : 'border-danger');
+            statusBox.innerHTML = htmlContent;
+        }
+
+        document.getElementById('btnCheckGatewayStatus')?.addEventListener('click', async function () {
+            const btn = this;
+            const url = btn.dataset.url;
+            if (!url) return;
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>' + @json(__('Memeriksa...'));
+            try {
+                const resp = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                const json = await resp.json();
+                if (!resp.ok || !json.success) {
+                    renderStatusMessage(false, '<div class="text-danger fw-semibold"><i class="fas fa-circle-exclamation me-1"></i>' + (json.message || @json(__('Gagal memeriksa status Gateway.'))) + '</div>');
+                    return;
+                }
+                const d = json.data || {};
+                const obs = Array.isArray(d.outbounds) ? d.outbounds : [];
+                const rts = Array.isArray(d.routes) ? d.routes : [];
+                let html = '<div class="fw-bold text-success mb-1.5"><i class="fas fa-circle-check me-1"></i>Gateway: ' + (d.gateway_name || '-') + ' (' + (d.unified_domain || '-') + ') &bull; ' + (d.total_routed_users || 0) + ' ' + @json(__('user ter-route')) + '</div>';
+                if (obs.length === 0) {
+                    html += '<div class="text-muted">' + @json(__('Belum ada outbound relay aktif di Xray Gateway. Atur Exit Node lalu klik Sync Routing Gateway.')) + '</div>';
+                } else {
+                    html += '<div class="d-flex flex-wrap gap-1.5">';
+                    obs.forEach(function (o) {
+                        const rMatch = rts.find(r => r.outbound_tag === o.tag);
+                        const uCnt = rMatch ? (rMatch.users_count || 0) : 0;
+                        const badgeCls = o.reachable ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
+                        const lat = o.reachable && o.latency_ms !== null ? (o.latency_ms + ' ms') : 'Unreachable';
+                        html += '<span class="badge ' + badgeCls + ' rounded-pill px-2.5 py-1.5">' + o.tag + ' (' + o.host + ') &bull; ' + lat + ' &bull; ' + uCnt + ' user</span>';
+                    });
+                    html += '</div>';
+                }
+                renderStatusMessage(true, html);
+            } catch (err) {
+                renderStatusMessage(false, '<div class="text-danger">' + (err.message || 'Network error') + '</div>');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        });
+
+        document.getElementById('btnSyncGatewayRoutes')?.addEventListener('click', async function () {
+            const btn = this;
+            const url = btn.dataset.url;
+            if (!url) return;
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>' + @json(__('Menyinkronkan...'));
+            try {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                });
+                const json = await resp.json();
+                renderStatusMessage(!!json.success, '<div class="' + (json.success ? 'text-success' : 'text-danger') + ' fw-semibold"><i class="fas ' + (json.success ? 'fa-circle-check' : 'fa-circle-exclamation') + ' me-1"></i>' + (json.message || 'OK') + '</div>');
+            } catch (err) {
+                renderStatusMessage(false, '<div class="text-danger">' + (err.message || 'Network error') + '</div>');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
         });
     })();
 

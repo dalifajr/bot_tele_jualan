@@ -31,7 +31,7 @@ class CustomerVpnController extends Controller
         // Instant Blade Shell: skip blocking VPS REST/SSH traffic sync during initial HTML render.
         // Live traffic & remote status are hydrated asynchronously after paint via POST /my-vpn/live-sync.
 
-        $query = VpnAccount::with(['vpnServer', 'order.items.product', 'suspendedBy'])
+        $query = VpnAccount::with(['vpnServer', 'gatewayServer', 'routedServer', 'order.items.product', 'suspendedBy'])
             ->where('user_id', $user->id)
             ->orderByDesc('created_at');
 

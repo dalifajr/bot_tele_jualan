@@ -309,7 +309,14 @@
                             <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">{{ strtoupper($acc->protocol) }}</span>
                         </td>
                         <td class="small">
-                            <div class="fw-semibold text-body">{{ $acc->vpnServer?->name ?: __('Server VPN') }}</div>
+                            <div class="fw-semibold text-body d-flex align-items-center gap-1 flex-wrap">
+                                <span>{{ $acc->vpnServer?->name ?: __('Server VPN') }}</span>
+                                @if($acc->isGatewayRouted())
+                                    <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.64rem;" title="{{ __('Unified Gateway Zero-Config') }}">
+                                        <i class="fas fa-route me-0.5"></i>{{ __('Region Aktif') }}
+                                    </span>
+                                @endif
+                            </div>
                             <div class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $acc->display_domain }}</div>
                         </td>
                         <td class="small" style="min-width: 130px;">
@@ -594,7 +601,7 @@
             <div id="myVpnCollapse{{ $acc->id }}" class="collapse" data-bs-parent="#customerVpnAccordion">
                 <div class="m3-collapsible-body">
                     <div class="small mb-2.5 d-flex flex-column gap-1">
-                        <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Server VPN') }}</strong> <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
+                        <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Server VPN') }}</strong> @if($acc->isGatewayRouted())<span class="badge bg-success-subtle text-success rounded-pill ms-1" style="font-size: 0.62rem;"><i class="fas fa-route me-0.5"></i>{{ __('Region Aktif') }}</span>@endif <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
                         <div>
                             <span class="text-muted">{{ __('Limit:') }}</span> {{ $quotaInfo['limited'] ? $acc->quota_gb . ' GB' : 'Unlimited' }} &bull; {{ max(1, (int) ($acc->ip_limit ?? 1)) }} IP
                             @if($quotaInfo['limited'])

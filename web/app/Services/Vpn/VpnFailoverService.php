@@ -272,6 +272,38 @@ class VpnFailoverService
             return ['success' => false, 'message' => 'Server asal dan server tujuan tidak boleh sama.'];
         }
 
+        // First: handle all Unified Gateway-routed Xray accounts in 1 fast Zero-Config switch call
+        $gwRes = app(VpnGatewayService::class)->migrateRegionAccountsZeroConfig($source, $target, $notifyCustomers);
+        if (empty($gwRes['success']) && (int) ($gwRes['failed'] ?? 0) > 0) {
+            return $gwRes;
+        }
+        $zeroConfigIds = is_array($gwRes['handled_ids'] ?? null) ? $gwRes['handled_ids'] : [];
+        $zeroConfigMigrated = (int) ($gwRes['migrated'] ?? 0);
+        $zeroConfigNotified = (int) ($gwRes['notified'] ?? 0);
+
+        $accounts = VpnAccount::with('user')
+            ->where('vpn_server_id', $source->id)
+            ->where('status', 'active')
+            ->when(!empty($zeroConfigIds), fn ($q) => $q->whereNotIn('id', $zeroConfigIds))
+            ->get();
+
+        // If every active account was already switched via Zero-Config Gateway, finish immediately!
+        if ($accounts->isEmpty() && $zeroConfigMigrated > 0) {
+            $this->logAudit('vpn_server_mass_migrate', $source, "target={$target->code}; zero_config={$zeroConfigMigrated}; notified={$zeroConfigNotified}");
+
+            return [
+                'success' => true,
+                'zero_config' => true,
+                'migrated' => $zeroConfigMigrated,
+                'failed' => 0,
+                'notified' => $zeroConfigNotified,
+                'dns' => null,
+                'errors' => [],
+                'message' => ($gwRes['message'] ?? "Migrasi Zero-Config {$source->name} → {$target->name} selesai: {$zeroConfigMigrated} akun.")
+                    . ($zeroConfigNotified > 0 ? " {$zeroConfigNotified} pelanggan dinotifikasi." : ''),
+            ];
+        }
+
         $targetHealth = $this->vpnService->healthCheck($target);
         if (!$this->isHealthy($targetHealth)) {
             return [
@@ -280,14 +312,9 @@ class VpnFailoverService
             ];
         }
 
-        $accounts = VpnAccount::with('user')
-            ->where('vpn_server_id', $source->id)
-            ->where('status', 'active')
-            ->get();
-
-        $migrated = 0;
+        $migrated = $zeroConfigMigrated;
         $failed = 0;
-        $notified = 0;
+        $notified = $zeroConfigNotified;
         $errors = [];
 
         foreach ($accounts as $acc) {
@@ -393,6 +420,12 @@ class VpnFailoverService
 
         if (in_array($account->status, ['failed', 'provisioning'], true)) {
             return ['success' => false, 'message' => __('Akun dengan status gagal/provisioning tidak dapat dipindahkan. Lakukan Retry terlebih dahulu.')];
+        }
+
+        // Fast path: Zero-Config Gateway Region Switch (preserves dev.serverope.tech & UUID, < 1s)
+        $gatewaySvc = app(VpnGatewayService::class);
+        if ($gatewaySvc->canZeroConfigMove($account, $target)) {
+            return $gatewaySvc->switchAccountRegion($account, $target, $notifyCustomer, $reason);
         }
 
         if (!$target->isConfigured()) {

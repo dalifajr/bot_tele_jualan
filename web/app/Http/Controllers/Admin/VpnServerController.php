@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\VpnServer;
 use App\Services\Vpn\CloudflareDnsService;
 use App\Services\Vpn\VpnFailoverService;
+use App\Services\Vpn\VpnGatewayService;
 use App\Services\VpnService;
 use App\Support\RespondsWithBackgroundTask;
 use Illuminate\Http\Request;
@@ -537,6 +538,115 @@ class VpnServerController extends Controller
 
         $this->backgroundTasks()->fail($bgTask, $msg);
         return $this->bgError($request, $msg, 502, $redirectUrl, $bgTask);
+    }
+
+    public function updateGatewaySettings(Request $request, VpnGatewayService $gatewayService)
+    {
+        $validated = $request->validate([
+            'unified_gateway_enabled' => ['nullable', 'boolean'],
+            'unified_gateway_domain' => ['required', 'string', 'max:180'],
+            'primary_gateway_server_id' => ['nullable', 'integer', 'exists:vpn_servers,id'],
+            'standby_gateway_server_id' => ['nullable', 'integer', 'exists:vpn_servers,id'],
+        ]);
+
+        $res = $gatewayService->saveSettings(
+            $request->boolean('unified_gateway_enabled'),
+            (string) $validated['unified_gateway_domain'],
+            !empty($validated['primary_gateway_server_id']) ? (int) $validated['primary_gateway_server_id'] : null,
+            !empty($validated['standby_gateway_server_id']) ? (int) $validated['standby_gateway_server_id'] : null
+        );
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res, !empty($res['success']) ? 200 : 422);
+        }
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with(!empty($res['success']) ? 'success' : 'error', $res['message'] ?? __('Pengaturan Gateway diperbarui.'));
+    }
+
+    public function updateRelayConfig(Request $request, $id)
+    {
+        $server = VpnServer::findOrFail($id);
+
+        $validated = $request->validate([
+            'gateway_role' => ['required', 'in:standalone,gateway_primary,gateway_standby,exit_node'],
+            'relay_outbound_tag' => ['nullable', 'string', 'max:40', 'regex:/^relay_[a-z0-9_-]{1,32}$/i'],
+            'relay_protocol' => ['nullable', 'in:vless,vmess,trojan'],
+            'relay_host' => ['nullable', 'string', 'max:180'],
+            'relay_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'relay_uuid' => ['nullable', 'string', 'max:128'],
+            'relay_network' => ['nullable', 'in:ws,grpc'],
+            'relay_path' => ['nullable', 'string', 'max:128'],
+            'relay_sni' => ['nullable', 'string', 'max:180'],
+            'relay_allow_insecure' => ['nullable', 'boolean'],
+        ]);
+
+        $role = (string) $validated['gateway_role'];
+        DB::transaction(function () use ($server, $validated, $request, $role) {
+            if ($role === VpnServer::GATEWAY_ROLE_PRIMARY) {
+                VpnServer::where('id', '!=', $server->id)
+                    ->where('gateway_role', VpnServer::GATEWAY_ROLE_PRIMARY)
+                    ->update(['gateway_role' => VpnServer::GATEWAY_ROLE_STANDALONE]);
+            } elseif ($role === VpnServer::GATEWAY_ROLE_STANDBY) {
+                VpnServer::where('id', '!=', $server->id)
+                    ->where('gateway_role', VpnServer::GATEWAY_ROLE_STANDBY)
+                    ->update(['gateway_role' => VpnServer::GATEWAY_ROLE_EXIT]);
+            }
+
+            $data = [
+                'gateway_role' => $role,
+                'relay_outbound_tag' => !empty($validated['relay_outbound_tag']) ? strtolower(trim($validated['relay_outbound_tag'])) : $server->resolvedRelayTag(),
+                'relay_protocol' => strtolower((string) ($validated['relay_protocol'] ?? 'vless')),
+                'relay_host' => !empty($validated['relay_host']) ? strtolower(trim($validated['relay_host'])) : $server->resolvedRelayHost(),
+                'relay_port' => (int) ($validated['relay_port'] ?? 443),
+                'relay_network' => strtolower((string) ($validated['relay_network'] ?? 'ws')),
+                'relay_path' => !empty($validated['relay_path']) ? trim($validated['relay_path']) : null,
+                'relay_sni' => !empty($validated['relay_sni']) ? strtolower(trim($validated['relay_sni'])) : null,
+                'relay_allow_insecure' => $request->boolean('relay_allow_insecure'),
+            ];
+
+            if (!empty($validated['relay_uuid'])) {
+                $data['relay_uuid'] = trim((string) $validated['relay_uuid']);
+            }
+
+            $server->update($data);
+        });
+
+        DB::table('audit_logs')->insert([
+            'action' => 'vpn_server_relay_config_updated',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_server',
+            'entity_id' => $server->id,
+            'detail' => AuditLog::maskSensitiveData("code={$server->code}; role={$role}; tag={$server->resolvedRelayTag()}"),
+            'created_at' => now(),
+        ]);
+
+        $msg = __('Konfigurasi peran & relay server :name berhasil disimpan.', ['name' => $server->name]);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $msg]);
+        }
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])->with('success', $msg);
+    }
+
+    public function syncGateway(Request $request, VpnGatewayService $gatewayService)
+    {
+        $res = $gatewayService->syncGateway();
+        $ok = !empty($res['success']);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res, $ok ? 200 : max(422, (int) ($res['status'] ?? 502)));
+        }
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'servers'])
+            ->with($ok ? 'success' : 'error', $res['message'] ?? __('Sinkronisasi Gateway selesai.'));
+    }
+
+    public function gatewayStatus(VpnGatewayService $gatewayService)
+    {
+        $res = $gatewayService->getLiveStatus();
+        $ok = !empty($res['success']);
+        return response()->json($res, $ok ? 200 : max(422, (int) ($res['status'] ?? 502)));
     }
 
     /**

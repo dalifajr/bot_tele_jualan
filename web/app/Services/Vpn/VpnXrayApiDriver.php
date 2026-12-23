@@ -515,6 +515,36 @@ class VpnXrayApiDriver implements VpnProviderInterface
         return $res;
     }
 
+    public function getGatewayStatus(): array
+    {
+        $res = $this->request('GET', '/gateway/status', [], [], null, null, 15);
+        if (empty($res['success']) && (int) ($res['status'] ?? 0) === 404) {
+            $res['unsupported_version'] = true;
+            $res['message'] = __('PanelXray pada server :name belum mendukung Unified Gateway API (HTTP 404). Jalankan update PanelXray di VPS terlebih dahulu.', [
+                'name' => $this->server->name,
+            ]);
+        }
+
+        return $res;
+    }
+
+    public function syncGatewayConfig(array $outbounds, array $routes): array
+    {
+        $res = $this->request('POST', '/gateway/sync', [
+            'outbounds' => array_values($outbounds),
+            'routes' => (object) $routes,
+        ], [], null, 25, 35);
+
+        if (empty($res['success']) && (int) ($res['status'] ?? 0) === 404) {
+            $res['unsupported_version'] = true;
+            $res['message'] = __('PanelXray pada server :name belum mendukung sinkronisasi Unified Gateway (HTTP 404). Jalankan update PanelXray terlebih dahulu.', [
+                'name' => $this->server->name,
+            ]);
+        }
+
+        return $res;
+    }
+
     public function getPureApiStatus(): array
     {
         return $this->request('GET', '/pure-api');

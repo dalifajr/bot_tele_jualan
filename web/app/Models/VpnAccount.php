@@ -19,6 +19,8 @@ class VpnAccount extends Model
         'order_id',
         'vpn_server_id',
         'origin_server_id',
+        'gateway_server_id',
+        'routed_server_id',
         'server_ip',
         'protocol',
         'username',
@@ -84,6 +86,43 @@ class VpnAccount extends Model
     public function originServer()
     {
         return $this->belongsTo(VpnServer::class, 'origin_server_id');
+    }
+
+    public function gatewayServer()
+    {
+        return $this->belongsTo(VpnServer::class, 'gateway_server_id');
+    }
+
+    public function routedServer()
+    {
+        return $this->belongsTo(VpnServer::class, 'routed_server_id');
+    }
+
+    /**
+     * True when this Xray account is served through the Unified Single-Domain Gateway.
+     */
+    public function isGatewayRouted(): bool
+    {
+        return $this->protocol !== 'ssh' && !empty($this->gateway_server_id);
+    }
+
+    /**
+     * The PanelXray server where this account physically lives for API operations (renew/suspend/delete/devices).
+     */
+    public function effectivePanelServer(): ?VpnServer
+    {
+        if ($this->isGatewayRouted()) {
+            $gw = $this->relationLoaded('gatewayServer')
+                ? $this->gatewayServer
+                : VpnServer::find($this->gateway_server_id);
+            if ($gw) {
+                return $gw;
+            }
+        }
+
+        return $this->relationLoaded('vpnServer')
+            ? $this->vpnServer
+            : ($this->vpn_server_id ? VpnServer::find($this->vpn_server_id) : null);
     }
 
     protected static function booted(): void
