@@ -555,6 +555,11 @@ Route::middleware(EnsureTelegramAuthenticated::class)->group(function () {
             Route::post('/live-sync', [\App\Http\Controllers\Admin\VpnAccountController::class, 'liveSync'])->name('live-sync');
             Route::post('/{id}/notify-expiring', [\App\Http\Controllers\Admin\VpnAccountController::class, 'notifyExpiring'])->whereNumber('id')->name('notify-expiring');
             Route::post('/{id}/transfer-owner', [\App\Http\Controllers\Admin\VpnAccountController::class, 'transferOwner'])->whereNumber('id')->name('transfer-owner');
+            Route::post('/{id}/move-server', [\App\Http\Controllers\Admin\VpnAccountController::class, 'moveServer'])->whereNumber('id')->name('move-server');
+            Route::post('/sni-presets', [\App\Http\Controllers\Admin\VpnAccountController::class, 'storeSniPreset'])->name('sni-presets.store');
+            Route::put('/sni-presets/{id}', [\App\Http\Controllers\Admin\VpnAccountController::class, 'updateSniPreset'])->whereNumber('id')->name('sni-presets.update');
+            Route::post('/sni-presets/{id}/toggle', [\App\Http\Controllers\Admin\VpnAccountController::class, 'toggleSniPreset'])->whereNumber('id')->name('sni-presets.toggle');
+            Route::delete('/sni-presets/{id}', [\App\Http\Controllers\Admin\VpnAccountController::class, 'destroySniPreset'])->whereNumber('id')->name('sni-presets.destroy');
             Route::post('/{id}/update-info', [\App\Http\Controllers\Admin\VpnAccountController::class, 'updateInfo'])->whereNumber('id')->name('update-info');
             Route::post('/{id}/renew', [\App\Http\Controllers\Admin\VpnAccountController::class, 'renew'])->whereNumber('id')->name('renew');
             Route::post('/{id}/reduce-duration', [\App\Http\Controllers\Admin\VpnAccountController::class, 'reduceDuration'])->whereNumber('id')->name('reduce-duration');

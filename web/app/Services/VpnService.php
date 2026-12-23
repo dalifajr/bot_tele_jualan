@@ -367,7 +367,7 @@ class VpnService
             'days' => max(1, (int) $durationDays),
             'quota_gb' => max(0, (int) $quota),
             'ip_limit' => max(1, (int) $ipLimit),
-            'sni_mode' => \App\Support\VpnSniPresets::normalize($sniMode),
+            'sni_mode' => \App\Support\VpnSniPresets::vpsCompatibleKey($sniMode),
             'external_ref' => $externalRef ?: 'store',
         ];
         if ($customUuid !== null && trim($customUuid) !== '' && strtolower((string) $protocol) !== 'ssh') {
@@ -450,7 +450,7 @@ class VpnService
         if (!empty($res['success'])) {
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
             $resolvedSni = \App\Support\VpnSniPresets::normalize($sniMode);
-            if ($account->protocol !== 'ssh' && empty($data['sni_mode'])) {
+            if ($account->protocol !== 'ssh') {
                 $data['sni_mode'] = $resolvedSni;
             }
             $expiredAt = self::parseRemoteExpiryDate($data['expired_at'] ?? null)

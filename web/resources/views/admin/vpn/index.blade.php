@@ -264,11 +264,14 @@
 
 @section('content')
 @php
-    $currentVpnTab = in_array(($activeTab ?? 'accounts'), ['accounts', 'servers', 'activity'], true) ? $activeTab : 'accounts';
+    $currentVpnTab = in_array(($activeTab ?? 'accounts'), ['accounts', 'servers', 'activity', 'sni-templates'], true) ? $activeTab : 'accounts';
     $isAccountsTab = $currentVpnTab === 'accounts';
     $isServerTab = $currentVpnTab === 'servers';
     $isActivityTab = $currentVpnTab === 'activity';
+    $isSniTab = $currentVpnTab === 'sni-templates';
     $apiServersList = $servers->where('driver', \App\Models\VpnServer::DRIVER_VPNXRAY_API)->values();
+    $sniPresetsList = isset($sniPresets) ? collect($sniPresets) : collect(\App\Support\VpnSniPresets::all(true))->values();
+    $movableServersCount = $servers->where('is_active', true)->count();
 @endphp
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -330,10 +333,17 @@
                 <span>{{ __('Refresh Live') }}</span>
             </button>
         </div>
+        {{-- Contextual actions for SNI Templates Tab --}}
+        <div id="vpnHeaderActionsSniTemplates" class="d-flex flex-wrap gap-2 {{ $isSniTab ? '' : 'd-none' }}">
+            <button type="button" id="btnOpenCreateSniPreset" class="btn btn-primary rounded-pill px-3 fw-semibold btn-sm d-inline-flex align-items-center gap-1.5">
+                <i class="fas fa-plus"></i>
+                <span>{{ __('Tambah Template SNI') }}</span>
+            </button>
+        </div>
     </div>
 </div>
 
-{{-- Unified 3-Tab Navigation Pill Bar (Flat Material You) --}}
+{{-- Unified 4-Tab Navigation Pill Bar (Flat Material You) --}}
 <div class="card mb-3">
     <div class="card-body p-2">
         <ul class="nav nav-pills nav-fill gap-2" id="adminVpnMainTabs" role="tablist">
@@ -381,6 +391,21 @@
                     <span class="d-none d-sm-inline">{{ __('Aktivitas Traffic') }}</span>
                     <span class="d-inline d-sm-none">{{ __('Aktivitas') }}</span>
                     <span class="badge rounded-pill {{ $isActivityTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}" id="tabVpnActivityBadge">{{ __('Live') }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 {{ $isSniTab ? 'active' : '' }}"
+                        id="tab-vpn-sni-btn"
+                        data-bs-toggle="pill"
+                        data-bs-target="#pane-vpn-sni-templates"
+                        data-vpn-tab="sni-templates"
+                        type="button"
+                        role="tab"
+                        aria-controls="pane-vpn-sni-templates"
+                        aria-selected="{{ $isSniTab ? 'true' : 'false' }}">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>{{ __('Template SNI') }}</span>
+                    <span class="badge rounded-pill {{ $isSniTab ? 'bg-body text-primary border' : 'bg-primary-subtle text-primary' }}">{{ $sniPresetsList->count() }}</span>
                 </button>
             </li>
         </ul>
@@ -696,6 +721,22 @@
                                                         <span>{{ __('Ubah Pemilik') }}</span>
                                                     </button>
                                                 </li>
+                                                @if(!$isFailedOrProv && $movableServersCount >= 2)
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item py-2 d-flex align-items-center gap-2 btn-open-move-vpn-server"
+                                                            data-action="{{ route('admin.vpn-accounts.move-server', $acc->id) }}"
+                                                            data-username="{{ $acc->username }}"
+                                                            data-protocol="{{ strtoupper($acc->protocol) }}"
+                                                            data-server="{{ $acc->vpnServer?->name ?: __('Default') }}"
+                                                            data-server-id="{{ $acc->vpn_server_id }}"
+                                                            data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
+                                                            data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}">
+                                                        <i class="fas fa-right-left text-primary fa-fw"></i>
+                                                        <span>{{ __('Pindah Server') }}</span>
+                                                    </button>
+                                                </li>
+                                                @endif
                                                 @if(!$isFailedOrProv)
                                                 <li>
                                                     <button type="button"
@@ -909,6 +950,8 @@
                                         data-config-url="{{ route('admin.vpn-accounts.config', $acc->id) }}"
                                         data-devices-url="{{ route('admin.vpn-accounts.devices', $acc->id) }}"
                                         data-transfer-url="{{ route('admin.vpn-accounts.transfer-owner', $acc->id) }}"
+                                        data-move-url="{{ $movableServersCount >= 2 ? route('admin.vpn-accounts.move-server', $acc->id) : '' }}"
+                                        data-expired-label="{{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}"
                                         data-owner-id="{{ $acc->user_id }}"
                                         data-owner-name="{{ $acc->user ? ($acc->user->full_name ?: $acc->user->username) : __('Tidak ada') }}"
                                         data-owner-username="{{ $acc->user?->username ?? '' }}"
@@ -1612,6 +1655,218 @@
             </div>
         </div>
     </div>
+
+    {{-- ===================================================================== --}}
+    {{-- TAB 4: TEMPLATE SNI / BUG HOST VPN (ADMIN CRUD)                       --}}
+    {{-- ===================================================================== --}}
+    <div class="tab-pane fade {{ $isSniTab ? 'show active' : '' }}" id="pane-vpn-sni-templates" role="tabpanel" aria-labelledby="tab-vpn-sni-btn">
+        @php
+            $activeSniCount = $sniPresetsList->where('is_active', true)->count();
+        @endphp
+
+        <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2.5 px-3 mb-3 rounded-4 small">
+            <div class="d-flex align-items-center gap-2 text-body-secondary">
+                <i class="fas fa-wand-magic-sparkles text-primary flex-shrink-0"></i>
+                <span>{{ __('Kelola daftar template SNI / Bug Host (seperti TikTok, Zoom, Iflix, atau custom). Perubahan otomatis berlaku pada form Checkout, Detail Pesanan, Akun VPN Saya, dan Modal Config & QR.') }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto text-nowrap">
+                <span class="badge rounded-pill bg-success-subtle text-success-emphasis px-2.5 py-1">{{ $activeSniCount }} {{ __('Aktif') }}</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis px-2.5 py-1">{{ $sniPresetsList->count() }} {{ __('Total') }}</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                {{-- Desktop Table --}}
+                <div class="table-responsive d-none d-lg-block">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">{{ __('Template & Key') }}</th>
+                                <th>{{ __('Mode SNI') }}</th>
+                                <th>{{ __('Bug Host / Entry Config') }}</th>
+                                <th>{{ __('Preview Routing') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th class="text-end pe-3">{{ __('Aksi') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($sniPresetsList as $preset)
+                            @php
+                                $pType = (string) ($preset['type'] ?? 'wildcard');
+                                $pHost = $preset['host'] ?? null;
+                                $pIsSys = !empty($preset['is_system']);
+                                $pIsAct = !empty($preset['is_active']);
+                                $pId = $preset['id'] ?? null;
+                                $typeBadge = match($pType) {
+                                    'default' => ['bg' => 'secondary-subtle', 'text' => 'secondary-emphasis', 'label' => __('Default')],
+                                    'sni_only' => ['bg' => 'info-subtle', 'text' => 'info-emphasis', 'label' => __('SNI Only')],
+                                    default => ['bg' => 'primary-subtle', 'text' => 'primary-emphasis', 'label' => __('Wildcard')],
+                                };
+                            @endphp
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-bold text-body d-flex align-items-center gap-1.5 flex-wrap">
+                                        <span>{{ $preset['short_label'] }}</span>
+                                        @if($pIsSys)
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.64rem;">{{ __('Sistem') }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="small text-muted d-flex align-items-center gap-2">
+                                        <span class="font-monospace">key: {{ $preset['key'] }}</span>
+                                        @if(!empty($preset['tag']))
+                                            <span>&bull; Tag: <strong>{{ $preset['tag'] }}</strong></span>
+                                        @endif
+                                        <span>&bull; #{{ $preset['sort_order'] ?? 0 }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill bg-{{ $typeBadge['bg'] }} text-{{ $typeBadge['text'] }} px-2.5 py-1">{{ $typeBadge['label'] }}</span>
+                                </td>
+                                <td>
+                                    @if($pHost)
+                                        <code class="small px-2 py-1 rounded-3 bg-body-tertiary text-body border">{{ $pHost }}</code>
+                                    @else
+                                        <span class="small text-muted fst-italic">{{ __('Domain server asli') }}</span>
+                                    @endif
+                                </td>
+                                <td class="small text-muted font-monospace" style="font-size: 0.72rem;">
+                                    @if($pType === 'wildcard' && $pHost)
+                                        <div>Addr: <span class="text-body">{{ $pHost }}</span></div>
+                                        <div>SNI: <span class="text-body">{{ $pHost }}.server.tld</span></div>
+                                    @elseif($pType === 'sni_only' && $pHost)
+                                        <div>Addr: <span class="text-body">server.tld</span></div>
+                                        <div>SNI: <span class="text-body">{{ $pHost }}</span></div>
+                                    @else
+                                        <div>Addr/SNI: <span class="text-body">server.tld</span></div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($pIsAct)
+                                        <span class="badge rounded-pill bg-success-subtle text-success px-2.5 py-1">{{ __('Aktif') }}</span>
+                                    @else
+                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary px-2.5 py-1">{{ __('Nonaktif') }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end pe-3 text-nowrap">
+                                    @if($pId)
+                                    <div class="d-inline-flex align-items-center gap-1.5">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary rounded-pill px-2.5 fw-semibold btn-open-edit-sni-preset"
+                                                data-action="{{ route('admin.vpn-accounts.sni-presets.update', $pId) }}"
+                                                data-name="{{ $preset['name'] }}"
+                                                data-tag="{{ $preset['tag'] }}"
+                                                data-type="{{ $pType }}"
+                                                data-host="{{ $pHost ?? '' }}"
+                                                data-description="{{ $preset['description'] ?? '' }}"
+                                                data-sort-order="{{ $preset['sort_order'] ?? 10 }}"
+                                                data-is-active="{{ $pIsAct ? '1' : '0' }}"
+                                                data-is-system="{{ $pIsSys ? '1' : '0' }}">
+                                            <i class="fas fa-pen me-1"></i>{{ __('Edit') }}
+                                        </button>
+                                        @if(!$pIsSys)
+                                            <form action="{{ route('admin.vpn-accounts.sni-presets.toggle', $pId) }}" method="POST" class="d-inline m-0">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="{{ $pIsAct ? __('Nonaktifkan') : __('Aktifkan') }}">
+                                                    <i class="fas {{ $pIsAct ? 'fa-eye-slash' : 'fa-eye' }}"></i>
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('admin.vpn-accounts.sni-presets.destroy', $pId) }}" method="POST" class="d-inline m-0" onsubmit="confirmAction(event, @js(__('Hapus template SNI ini? Akun lama yang memakai template ini akan fallback aman ke Default SNI.')), @js(__('Hapus Template SNI?')))">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="{{ __('Hapus Template') }}">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                {{-- Mobile M3 Cards --}}
+                <div class="d-lg-none p-3 d-flex flex-column gap-2.5">
+                    @foreach($sniPresetsList as $preset)
+                    @php
+                        $pType = (string) ($preset['type'] ?? 'wildcard');
+                        $pHost = $preset['host'] ?? null;
+                        $pIsSys = !empty($preset['is_system']);
+                        $pIsAct = !empty($preset['is_active']);
+                        $pId = $preset['id'] ?? null;
+                        $typeBadge = match($pType) {
+                            'default' => ['bg' => 'secondary-subtle', 'text' => 'secondary-emphasis', 'label' => __('Default')],
+                            'sni_only' => ['bg' => 'info-subtle', 'text' => 'info-emphasis', 'label' => __('SNI Only')],
+                            default => ['bg' => 'primary-subtle', 'text' => 'primary-emphasis', 'label' => __('Wildcard')],
+                        };
+                    @endphp
+                    <div class="m3-activity-user-card">
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-1.5">
+                            <div class="min-w-0">
+                                <div class="fw-bold text-body d-flex align-items-center gap-1.5 flex-wrap">
+                                    <span>{{ $preset['short_label'] }}</span>
+                                    @if($pIsSys)
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill" style="font-size: 0.62rem;">{{ __('Sistem') }}</span>
+                                    @endif
+                                </div>
+                                <div class="small text-muted font-monospace mt-0.5">key: {{ $preset['key'] }} &bull; #{{ $preset['sort_order'] ?? 0 }}</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <span class="badge rounded-pill bg-{{ $typeBadge['bg'] }} text-{{ $typeBadge['text'] }}" style="font-size: 0.68rem;">{{ $typeBadge['label'] }}</span>
+                                <span class="badge rounded-pill {{ $pIsAct ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}" style="font-size: 0.68rem;">{{ $pIsAct ? __('Aktif') : __('Nonaktif') }}</span>
+                            </div>
+                        </div>
+                        <div class="p-2 rounded-3 bg-body-tertiary border mb-2 m3-activity-host">
+                            @if($pHost)
+                                <div class="text-body fw-semibold">{{ $pHost }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">
+                                    {{ $pType === 'wildcard' ? ('SNI: ' . $pHost . '.server.tld') : ('Addr: server.tld • SNI: ' . $pHost) }}
+                                </div>
+                            @else
+                                <span class="text-muted fst-italic">{{ __('Domain server asli (tanpa bug host)') }}</span>
+                            @endif
+                        </div>
+                        @if($pId)
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 fw-semibold btn-open-edit-sni-preset"
+                                    data-action="{{ route('admin.vpn-accounts.sni-presets.update', $pId) }}"
+                                    data-name="{{ $preset['name'] }}"
+                                    data-tag="{{ $preset['tag'] }}"
+                                    data-type="{{ $pType }}"
+                                    data-host="{{ $pHost ?? '' }}"
+                                    data-description="{{ $preset['description'] ?? '' }}"
+                                    data-sort-order="{{ $preset['sort_order'] ?? 10 }}"
+                                    data-is-active="{{ $pIsAct ? '1' : '0' }}"
+                                    data-is-system="{{ $pIsSys ? '1' : '0' }}">
+                                <i class="fas fa-pen me-1"></i>{{ __('Edit Template') }}
+                            </button>
+                            @if(!$pIsSys)
+                                <form action="{{ route('admin.vpn-accounts.sni-presets.toggle', $pId) }}" method="POST" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="{{ $pIsAct ? __('Nonaktifkan') : __('Aktifkan') }}">
+                                        <i class="fas {{ $pIsAct ? 'fa-eye-slash' : 'fa-eye' }}"></i>
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.vpn-accounts.sni-presets.destroy', $pId) }}" method="POST" class="m-0" onsubmit="confirmAction(event, @js(__('Hapus template SNI ini?')), @js(__('Hapus Template SNI?')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="{{ __('Hapus') }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                        @endif
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @push('modals')
@@ -1675,6 +1930,17 @@
                         <span class="m3-sheet-action-text">
                             <span class="m3-sheet-action-title">{{ __('Ubah Pemilik') }}</span>
                             <span class="m3-sheet-action-sub">{{ __('Pindahkan kepemilikan akun VPN ke user website lain') }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+
+                    <button type="button" class="m3-sheet-action-tile" id="sheetBtnMoveServer">
+                        <span class="m3-sheet-action-icon bg-primary-subtle text-primary">
+                            <i class="fas fa-right-left"></i>
+                        </span>
+                        <span class="m3-sheet-action-text">
+                            <span class="m3-sheet-action-title">{{ __('Pindah Server') }}</span>
+                            <span class="m3-sheet-action-sub">{{ __('Pindahkan akun ke server VPS lain & beri tahu pelanggan') }}</span>
                         </span>
                         <i class="fas fa-chevron-right text-muted small"></i>
                     </button>
@@ -2962,17 +3228,187 @@
                     <div class="form-check form-switch mb-3">
                         <input type="hidden" name="notify_customers" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" id="migrateNotifyCustomers" name="notify_customers" value="1" checked>
-                        <label class="form-check-label small fw-semibold" for="migrateNotifyCustomers">{{ __('Kirim notifikasi Telegram ke pelanggan terdampak (beserta Link Subscription)') }}</label>
+                        <label class="form-check-label small fw-semibold" for="migrateNotifyCustomers">{{ __('Beritahu pelanggan terdampak via Notification Hub & Telegram (info konfigurasi baru + Link Subscription)') }}</label>
                     </div>
 
                     <div class="alert alert-warning border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
-                        <i class="fas fa-circle-info me-1"></i>{{ __('Proses ini bersifat permanen (mengubah kepemilikan server akun pada database ke server tujuan). Pelanggan yang memakai URL Subscription akan otomatis mendapat config baru saat refresh.') }}
+                        <i class="fas fa-circle-info me-1"></i>{{ __('Proses ini bersifat permanen (mengubah kepemilikan server akun pada database ke server tujuan). Pelanggan akan menerima notifikasi bahwa konfigurasi server telah berubah dan dapat langsung memperbarui config atau refresh Link Subscription.') }}
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-1">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
                         <i class="fas fa-truck-moving me-1"></i>{{ __('Mulai Migrasi Sekarang') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: PINDAH SERVER AKUN VPN (PER-AKUN — ADMIN ONLY)                 --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="moveVpnAccountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 480px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width: 36px; height: 36px;">
+                        <i class="fas fa-right-left"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">{{ __('Pindah Server Akun VPN') }}</h5>
+                        <div class="small text-muted" id="moveVpnSub">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="moveVpnAccountForm" method="POST" class="no-loader" data-bg-task="true" data-bg-type="admin_vpn_move_server" data-bg-title="{{ __('Memindahkan Server Akun VPN') }}">
+                @csrf
+                <div class="modal-body pt-1 pb-2">
+                    <div class="p-3 rounded-4 border mb-3 small" style="background: var(--surface-container-low);">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                            <span class="text-muted">{{ __('Server Asal:') }}</span>
+                            <strong id="moveVpnSourceServer">-</strong>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                            <span class="text-muted">{{ __('Pemilik Akun:') }}</span>
+                            <strong id="moveVpnOwnerName">-</strong>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="text-muted">{{ __('Masa Aktif:') }}</span>
+                            <strong id="moveVpnExpiry">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Pilih Server Tujuan') }}</label>
+                        <select name="target_server_id" id="moveVpnTargetServer" class="form-select" required>
+                            <option value="">{{ __('-- Pilih Server Tujuan --') }}</option>
+                            @foreach($servers->where('is_active', true) as $srvOpt)
+                                <option value="{{ $srvOpt->id }}">{{ $srvOpt->name }} ({{ $srvOpt->code }}){{ $srvOpt->last_status === 'online' ? ' — Online' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ __('Catatan / Alasan Pemindahan (Opsional)') }}</label>
+                        <input type="text" name="reason" id="moveVpnReason" class="form-control" maxlength="200" placeholder="{{ __('Misal: Maintenance server lama / Optimasi rute') }}">
+                    </div>
+
+                    <div class="form-check form-switch mb-2">
+                        <input type="hidden" name="delete_from_source" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="moveVpnDeleteSource" name="delete_from_source" value="1" checked>
+                        <label class="form-check-label small fw-semibold" for="moveVpnDeleteSource">{{ __('Hapus akun dari server asal setelah berhasil dipindahkan') }}</label>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input type="hidden" name="notify_customer" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="moveVpnNotifyCustomer" name="notify_customer" value="1" checked>
+                        <label class="form-check-label small fw-semibold" for="moveVpnNotifyCustomer">{{ __('Beritahu pelanggan via Notification Hub & Telegram (info konfigurasi baru)') }}</label>
+                    </div>
+
+                    <div class="alert alert-info border-0 py-2 px-3 small mb-0" style="border-radius: 12px;">
+                        <i class="fas fa-circle-info me-1"></i>{{ __('UUID/password, kuota, limit IP, dan sisa masa aktif akan dipertahankan. Domain & konfigurasi akun akan diperbarui otomatis sesuai server tujuan.') }}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-right-left me-1"></i>{{ __('Pindahkan Sekarang') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- MODAL: TAMBAH / EDIT TEMPLATE SNI (ADMIN ONLY)                        --}}
+{{-- ===================================================================== --}}
+<div class="modal fade" id="sniPresetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered m3-sheet-modal" style="max-width: 500px;">
+        <div class="modal-content border-0" style="border-radius: 24px;">
+            <div class="m3-sheet-handle d-md-none"></div>
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width: 36px; height: 36px;">
+                        <i class="fas fa-wand-magic-sparkles"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="sniPresetModalTitle">{{ __('Tambah Template SNI') }}</h5>
+                        <div class="small text-muted">{{ __('Entry bug host / SNI untuk konfigurasi VPN Xray') }}</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="sniPresetForm" method="POST" action="{{ route('admin.vpn-accounts.sni-presets.store') }}">
+                @csrf
+                <input type="hidden" name="_method" id="sniPresetMethod" value="POST">
+                <div class="modal-body pt-1 pb-2">
+                    <div class="row g-2.5 mb-2.5">
+                        <div class="col-7">
+                            <label class="form-label small fw-bold">{{ __('Nama Template') }}</label>
+                            <input type="text" name="name" id="sniPresetName" class="form-control" required maxlength="80" placeholder="{{ __('Misal: TikTok / Zoom / Vidio') }}">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-bold">{{ __('Tag Label Config') }}</label>
+                            <input type="text" name="tag" id="sniPresetTag" class="form-control" maxlength="40" placeholder="{{ __('Misal: TikTok') }}">
+                        </div>
+                    </div>
+
+                    <div id="sniPresetCustomFields">
+                        <div class="row g-2.5 mb-2.5">
+                            <div class="col-5">
+                                <label class="form-label small fw-bold">{{ __('Mode SNI') }}</label>
+                                <select name="type" id="sniPresetType" class="form-select">
+                                    <option value="wildcard">{{ __('Wildcard (Addr + Host.Domain)') }}</option>
+                                    <option value="sni_only">{{ __('SNI Only (Server Addr + Bug SNI)') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small fw-bold">{{ __('Bug Host / Domain') }}</label>
+                                <input type="text" name="host" id="sniPresetHost" class="form-control font-monospace" maxlength="180" placeholder="api24-normal-alisg.tiktokv.com">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2.5 mb-2.5">
+                        <div class="col-8">
+                            <label class="form-label small fw-bold">{{ __('Keterangan (Opsional)') }}</label>
+                            <input type="text" name="description" id="sniPresetDesc" class="form-control" maxlength="255" placeholder="{{ __('Catatan operator / paket kuota') }}">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">{{ __('Urutan') }}</label>
+                            <input type="number" name="sort_order" id="sniPresetSort" class="form-control" min="1" max="9999" value="70">
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3" id="sniPresetActiveWrap">
+                        <input type="hidden" name="is_active" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="sniPresetActive" name="is_active" value="1" checked>
+                        <label class="form-check-label small fw-semibold" for="sniPresetActive">{{ __('Tampilkan template ini di Checkout & menu Akun VPN') }}</label>
+                    </div>
+
+                    {{-- Live Routing Preview Box --}}
+                    <div class="p-3 rounded-4 border small" style="background: var(--surface-container-low);">
+                        <div class="fw-bold text-primary mb-1.5 d-flex align-items-center gap-1.5">
+                            <i class="fas fa-eye"></i>
+                            <span>{{ __('Live Preview Config Xray') }}</span>
+                        </div>
+                        <div class="font-monospace d-flex flex-column gap-1" style="font-size: 0.74rem;">
+                            <div><span class="text-muted">Address :</span> <strong class="text-body" id="sniPrevAddr">-</strong></div>
+                            <div><span class="text-muted">Host/SNI:</span> <strong class="text-body" id="sniPrevSni">-</strong></div>
+                            <div><span class="text-muted">Remark  :</span> <strong class="text-body" id="sniPrevRemark">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                        <i class="fas fa-save me-1"></i><span id="sniPresetSubmitLabel">{{ __('Simpan Template') }}</span>
                     </button>
                 </div>
             </form>
@@ -2994,6 +3430,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const hdrAcc = document.getElementById('vpnHeaderActionsAccounts');
     const hdrSrv = document.getElementById('vpnHeaderActionsServers');
     const hdrAct = document.getElementById('vpnHeaderActionsActivity');
+    const hdrSni = document.getElementById('vpnHeaderActionsSniTemplates');
     let onActivityTabActivated = null;
     let onActivityTabDeactivated = null;
 
@@ -3003,6 +3440,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (hdrAcc) hdrAcc.classList.toggle('d-none', tab !== 'accounts');
             if (hdrSrv) hdrSrv.classList.toggle('d-none', tab !== 'servers');
             if (hdrAct) hdrAct.classList.toggle('d-none', tab !== 'activity');
+            if (hdrSni) hdrSni.classList.toggle('d-none', tab !== 'sni-templates');
+
+            if (typeof this.scrollIntoView === 'function') {
+                this.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
 
             // Update badge contrast on pills
             document.querySelectorAll('#adminVpnMainTabs [data-vpn-tab]').forEach(function (b) {
@@ -3460,6 +3902,8 @@ document.addEventListener('DOMContentLoaded', function () {
             configUrl: btn.dataset.configUrl || '',
             devicesUrl: btn.dataset.devicesUrl || '',
             transferUrl: btn.dataset.transferUrl || '',
+            moveUrl: btn.dataset.moveUrl || '',
+            expiredLabel: btn.dataset.expiredLabel || '-',
             ownerId: btn.dataset.ownerId || '',
             ownerName: btn.dataset.ownerName || '-',
             ownerUsername: btn.dataset.ownerUsername || '',
@@ -3483,6 +3927,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('sheetBtnDevices')?.classList.toggle('d-none', isFailed || !activeSheetData.devicesUrl);
         document.getElementById('sheetBtnActivity')?.classList.toggle('d-none', isFailed || isSshProto || !activeSheetData.username);
+        document.getElementById('sheetBtnMoveServer')?.classList.toggle('d-none', isFailed || !activeSheetData.moveUrl);
         const fNotify = document.getElementById('sheetFormNotify');
         if (fNotify) {
             fNotify.classList.toggle('d-none', isFailed || !activeSheetData.notifyUrl);
@@ -5766,6 +6211,164 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tabBtn.classList.contains('active')) {
             window.requestAnimationFrame(() => fetchActivity(false));
         }
+    })();
+
+    // =========================================================================
+    // MOVE SINGLE VPN ACCOUNT TO ANOTHER SERVER (MODAL + SHEET)
+    // =========================================================================
+    (function initMoveVpnAccountModal() {
+        const modalEl = document.getElementById('moveVpnAccountModal');
+        const formEl = document.getElementById('moveVpnAccountForm');
+        const targetSelect = document.getElementById('moveVpnTargetServer');
+        if (!modalEl || !formEl || !targetSelect) return;
+
+        function openMoveModal(data) {
+            if (!data || !data.action) return;
+            formEl.action = data.action;
+            formEl.dataset.bgTitle = @json(__('Pindah Server')) + ' ' + (data.username || '');
+            document.getElementById('moveVpnSub').textContent = (data.username || '-') + ' • ' + (data.protocol || '');
+            document.getElementById('moveVpnSourceServer').textContent = data.server || '-';
+            document.getElementById('moveVpnOwnerName').textContent = data.ownerName || '-';
+            document.getElementById('moveVpnExpiry').textContent = data.expiredLabel || '-';
+            const reasonEl = document.getElementById('moveVpnReason');
+            if (reasonEl) reasonEl.value = '';
+
+            let firstValid = '';
+            Array.from(targetSelect.options).forEach(function (opt) {
+                if (!opt.value) return;
+                const isSame = data.serverId && String(opt.value) === String(data.serverId);
+                opt.disabled = isSame;
+                opt.hidden = isSame;
+                if (!isSame && !firstValid) firstValid = opt.value;
+            });
+            targetSelect.value = firstValid;
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-open-move-vpn-server');
+            if (!btn) return;
+            openMoveModal({
+                action: btn.dataset.action || '',
+                username: btn.dataset.username || '',
+                protocol: btn.dataset.protocol || '',
+                server: btn.dataset.server || '',
+                serverId: btn.dataset.serverId || '',
+                ownerName: btn.dataset.ownerName || '-',
+                expiredLabel: btn.dataset.expiredLabel || '-',
+            });
+        });
+
+        document.getElementById('sheetBtnMoveServer')?.addEventListener('click', function () {
+            if (!activeSheetData || !activeSheetData.moveUrl) return;
+            bootstrap.Modal.getOrCreateInstance(sheetModalEl).hide();
+            openMoveModal({
+                action: activeSheetData.moveUrl,
+                username: activeSheetData.username,
+                protocol: activeSheetData.protocol,
+                server: activeSheetData.server,
+                serverId: activeSheetData.serverId,
+                ownerName: activeSheetData.ownerName,
+                expiredLabel: activeSheetData.expiredLabel,
+            });
+        });
+    })();
+
+    // =========================================================================
+    // TEMPLATE SNI / BUG HOST CRUD MODAL + LIVE ROUTING PREVIEW
+    // =========================================================================
+    (function initSniPresetCrudModal() {
+        const modalEl = document.getElementById('sniPresetModal');
+        const formEl = document.getElementById('sniPresetForm');
+        if (!modalEl || !formEl) return;
+
+        const storeUrl = @json(route('admin.vpn-accounts.sni-presets.store'));
+        const titleEl = document.getElementById('sniPresetModalTitle');
+        const submitLbl = document.getElementById('sniPresetSubmitLabel');
+        const methodEl = document.getElementById('sniPresetMethod');
+        const nameEl = document.getElementById('sniPresetName');
+        const tagEl = document.getElementById('sniPresetTag');
+        const typeEl = document.getElementById('sniPresetType');
+        const hostEl = document.getElementById('sniPresetHost');
+        const descEl = document.getElementById('sniPresetDesc');
+        const sortEl = document.getElementById('sniPresetSort');
+        const activeEl = document.getElementById('sniPresetActive');
+        const customFieldsWrap = document.getElementById('sniPresetCustomFields');
+        const activeWrap = document.getElementById('sniPresetActiveWrap');
+        const prevAddr = document.getElementById('sniPrevAddr');
+        const prevSni = document.getElementById('sniPrevSni');
+        const prevRemark = document.getElementById('sniPrevRemark');
+
+        let isSystemEditing = false;
+
+        function updatePreview() {
+            const sampleDomain = 'server.belajaridn.id';
+            const cleanHost = (hostEl?.value || '').trim().toLowerCase().replace(/^https?:\/\//i, '').split('/')[0].replace(/\.+$/, '');
+            const tag = (tagEl?.value || '').trim() || (nameEl?.value || '').trim().slice(0, 20);
+            const mode = isSystemEditing ? 'default' : (typeEl?.value || 'wildcard');
+
+            if (mode === 'default' || !cleanHost) {
+                if (prevAddr) prevAddr.textContent = sampleDomain;
+                if (prevSni) prevSni.textContent = sampleDomain;
+                if (prevRemark) prevRemark.textContent = 'username';
+            } else if (mode === 'wildcard') {
+                if (prevAddr) prevAddr.textContent = cleanHost;
+                if (prevSni) prevSni.textContent = cleanHost + '.' + sampleDomain;
+                if (prevRemark) prevRemark.textContent = 'username' + (tag ? ' (' + tag + ')' : '');
+            } else {
+                if (prevAddr) prevAddr.textContent = sampleDomain;
+                if (prevSni) prevSni.textContent = cleanHost;
+                if (prevRemark) prevRemark.textContent = 'username' + (tag ? ' (' + tag + ')' : '');
+            }
+        }
+
+        [nameEl, tagEl, typeEl, hostEl].forEach(function (el) {
+            el?.addEventListener('input', updatePreview);
+            el?.addEventListener('change', updatePreview);
+        });
+
+        document.getElementById('btnOpenCreateSniPreset')?.addEventListener('click', function () {
+            isSystemEditing = false;
+            formEl.action = storeUrl;
+            methodEl.value = 'POST';
+            titleEl.textContent = @json(__('Tambah Template SNI'));
+            submitLbl.textContent = @json(__('Simpan Template'));
+            nameEl.value = '';
+            tagEl.value = '';
+            typeEl.value = 'wildcard';
+            hostEl.value = '';
+            hostEl.required = true;
+            descEl.value = '';
+            sortEl.value = '70';
+            activeEl.checked = true;
+            customFieldsWrap?.classList.remove('d-none');
+            activeWrap?.classList.remove('d-none');
+            updatePreview();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-open-edit-sni-preset');
+            if (!btn) return;
+            isSystemEditing = btn.dataset.isSystem === '1';
+            formEl.action = btn.dataset.action || storeUrl;
+            methodEl.value = 'PUT';
+            titleEl.textContent = @json(__('Edit Template SNI'));
+            submitLbl.textContent = @json(__('Simpan Perubahan'));
+            nameEl.value = btn.dataset.name || '';
+            tagEl.value = btn.dataset.tag || '';
+            typeEl.value = btn.dataset.type === 'sni_only' ? 'sni_only' : 'wildcard';
+            hostEl.value = btn.dataset.host || '';
+            hostEl.required = !isSystemEditing;
+            descEl.value = btn.dataset.description || '';
+            sortEl.value = btn.dataset.sortOrder || '10';
+            activeEl.checked = btn.dataset.isActive === '1';
+            customFieldsWrap?.classList.toggle('d-none', isSystemEditing);
+            activeWrap?.classList.toggle('d-none', isSystemEditing);
+            updatePreview();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
     })();
 });
 </script>

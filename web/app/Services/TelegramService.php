@@ -756,6 +756,86 @@ class TelegramService
     }
 
     /**
+     * Notify VPN account owner via Telegram when Admin moves their account to another server
+     * (single-account move or mass server migration), clearly informing them that configuration changed.
+     */
+    public static function notifyVpnServerMoved(
+        \App\Models\VpnAccount $account,
+        ?string $sourceServerName,
+        string $targetServerName,
+        ?string $reason = null
+    ): bool {
+        $botToken = config('services.telegram.bot_token');
+        if (empty($botToken)) {
+            return false;
+        }
+
+        $account->loadMissing(['user', 'vpnServer']);
+        $user = $account->user;
+        if (!$user || empty($user->telegram_id)) {
+            return false;
+        }
+
+        $username = htmlspecialchars((string) $account->username);
+        $proto = strtoupper((string) $account->protocol);
+        $from = htmlspecialchars(trim((string) ($sourceServerName ?? '')) ?: 'Server Lama');
+        $to = htmlspecialchars($targetServerName);
+        $newDomain = htmlspecialchars((string) ($account->display_domain ?: '-'));
+        $tzAbbr = \App\Support\SystemTimezone::abbr();
+        $expStr = $account->expired_at ? $account->expired_at->format('d M Y, H:i') . ' ' . $tzAbbr : '-';
+        $subUrl = $account->subscription_url;
+        $reasonText = trim((string) ($reason ?? ''));
+
+        $text = "🔄 <b>Server Akun VPN Anda Dipindahkan</b>\n\n"
+              . "Username: <code>{$username}</code>\n"
+              . "Protokol: <b>{$proto}</b>\n"
+              . "Server Asal: {$from}\n"
+              . "Server Tujuan: <b>{$to}</b>\n"
+              . "Domain Baru: <code>{$newDomain}</code>\n"
+              . "Masa Aktif: <b>{$expStr}</b> (tetap utuh)\n";
+
+        if ($reasonText !== '') {
+            $text .= "Catatan: " . htmlspecialchars($reasonText) . "\n";
+        }
+
+        $text .= "\n⚠️ <b>Penting:</b> Konfigurasi/server akun VPN Anda telah berubah. "
+               . ($subUrl
+                    ? "Silakan <b>refresh Link Subscription</b> Anda atau salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b>.\n\nLink Subscription:\n<code>" . htmlspecialchars($subUrl) . "</code>"
+                    : "Silakan salin ulang konfigurasi terbaru di menu <b>Akun VPN Saya</b> agar koneksi tetap berjalan.");
+
+        $myVpnUrl = self::resolveBaseDomain() . '/my-vpn';
+        $openBtn = str_starts_with($myVpnUrl, 'https://')
+            ? ['text' => '📱 Buka Akun VPN Saya', 'web_app' => ['url' => $myVpnUrl]]
+            : ['text' => '📱 Buka Akun VPN Saya', 'url' => $myVpnUrl];
+
+        $keyboard = [
+            'inline_keyboard' => [
+                [$openBtn],
+            ],
+        ];
+
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                'chat_id' => $user->telegram_id,
+                'text' => $text,
+                'parse_mode' => 'HTML',
+                'reply_markup' => json_encode($keyboard),
+                'disable_web_page_preview' => true,
+            ]);
+
+            if (!$response->successful()) {
+                Log::warning("Telegram VPN server-moved alert failed for chat {$user->telegram_id}: " . $response->body());
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error("Gagal mengirim notifikasi pindah server VPN ke {$user->telegram_id}: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Notify customer via Telegram when Admin or System suspends or unsuspends their VPN account.
      */
     public static function notifyVpnStatusChanged(\App\Models\VpnAccount $account, string $action, ?string $reason = null, string $actorRole = 'admin'): bool

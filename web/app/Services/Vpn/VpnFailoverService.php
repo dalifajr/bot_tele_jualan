@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\VpnAccount;
 use App\Models\VpnServer;
+use App\Notifications\VpnServerMovedNotification;
 use App\Services\TelegramService;
 use App\Services\VpnService;
 use Illuminate\Support\Facades\DB;
@@ -292,6 +293,7 @@ class VpnFailoverService
         foreach ($accounts as $acc) {
             $days = $this->remainingDays($acc);
             $sniMode = (string) ($acc->config_payload['sni_mode'] ?? '3');
+            $vpsSniMode = \App\Support\VpnSniPresets::vpsCompatibleKey($sniMode);
             $res = $this->vpnService->createVpnAccount(
                 $acc->protocol,
                 $acc->username,
@@ -301,7 +303,7 @@ class VpnFailoverService
                 max(1, (int) ($acc->ip_limit ?? 1)),
                 $target,
                 "migrate-{$source->id}-to-{$target->id}-acct-{$acc->id}",
-                $sniMode,
+                $vpsSniMode,
                 'migrated_' . $source->code,
                 $acc->uuid ?: null
             );
@@ -312,7 +314,7 @@ class VpnFailoverService
 
             $detailData = is_array($res['data'] ?? null) ? $res['data'] : [];
             if ($alreadyExists && empty($detailData)) {
-                $fetch = $this->vpnService->driverFor($target)->getAccountDetail($acc->protocol, $acc->username, $sniMode);
+                $fetch = $this->vpnService->driverFor($target)->getAccountDetail($acc->protocol, $acc->username, $vpsSniMode);
                 if (!empty($fetch['success']) && is_array($fetch['data'] ?? null)) {
                     $detailData = $fetch['data'];
                     $res['success'] = true;
@@ -320,8 +322,8 @@ class VpnFailoverService
             }
 
             if ($this->isHealthy($res)) {
-                if ($acc->protocol !== 'ssh' && empty($detailData['sni_mode'])) {
-                    $detailData['sni_mode'] = $sniMode;
+                if ($acc->protocol !== 'ssh') {
+                    $detailData['sni_mode'] = \App\Support\VpnSniPresets::normalize($sniMode, true);
                 }
                 $acc->forceFill([
                     'origin_server_id' => $acc->origin_server_id ?: $source->id,
@@ -335,18 +337,10 @@ class VpnFailoverService
                 ])->save();
                 $migrated++;
 
-                if ($notifyCustomers && $acc->user && !empty($acc->user->telegram_id)) {
-                    try {
-                        $subUrl = $acc->subscription_url;
-                        $txt = "🔄 <b>Pemindahan Server VPN Selesai</b>\n"
-                            . "Akun <code>{$acc->username}</code> (" . strtoupper($acc->protocol) . ") telah dipindahkan ke server <b>" . e($target->name) . "</b> dengan sisa masa aktif tetap utuh.\n"
-                            . ($subUrl ? "Link Subscription (otomatis update): {$subUrl}\n" : '')
-                            . "Silakan cek detail terbaru di menu <b>Akun VPN Saya</b>.";
-                        if (TelegramService::sendMessage($acc->user->telegram_id, $txt)) {
-                            $notified++;
-                        }
-                    } catch (\Throwable $e) {
-                        Log::warning('VPN migration customer telegram notify failed: ' . $e->getMessage());
+                if ($notifyCustomers && $acc->user) {
+                    $sent = $this->dispatchCustomerMovedNotifications($acc, $source->name, $target->name, null, true);
+                    if ($sent['web'] || $sent['telegram']) {
+                        $notified++;
                     }
                 }
             } else {
@@ -379,6 +373,222 @@ class VpnFailoverService
         ];
     }
 
+    /**
+     * Move a single VPN account to a different target server while preserving UUID/password/quota/IP limit/remaining days,
+     * optionally removing it from the source server (best-effort) and notifying the owning customer on both Notification Hub & Telegram.
+     */
+    public function moveAccount(
+        VpnAccount $account,
+        VpnServer $target,
+        bool $deleteFromSource = true,
+        bool $notifyCustomer = true,
+        ?string $reason = null
+    ): array {
+        $account->loadMissing(['vpnServer', 'user']);
+        $source = $account->vpnServer;
+
+        if ($source && $source->id === $target->id) {
+            return ['success' => false, 'message' => __('Server tujuan harus berbeda dari server asal akun.')];
+        }
+
+        if (in_array($account->status, ['failed', 'provisioning'], true)) {
+            return ['success' => false, 'message' => __('Akun dengan status gagal/provisioning tidak dapat dipindahkan. Lakukan Retry terlebih dahulu.')];
+        }
+
+        if (!$target->isConfigured()) {
+            return ['success' => false, 'message' => __('Konfigurasi API server tujuan :name belum lengkap.', ['name' => $target->name])];
+        }
+
+        $targetHealth = $this->vpnService->healthCheck($target);
+        if (!$this->isHealthy($targetHealth)) {
+            return [
+                'success' => false,
+                'message' => __('Server tujuan :name sedang offline: :err', [
+                    'name' => $target->name,
+                    'err' => (string) ($targetHealth['message'] ?? 'Unreachable'),
+                ]),
+            ];
+        }
+
+        $days = $this->remainingDays($account);
+        $sniMode = (string) ($account->config_payload['sni_mode'] ?? \App\Support\VpnSniPresets::DEFAULT_KEY);
+        $vpsSniMode = \App\Support\VpnSniPresets::vpsCompatibleKey($sniMode);
+        $sourceName = $source?->name ?: ($account->server_ip ?: __('Server Lama'));
+        $sourceCode = $source?->code ?: 'unknown';
+
+        $res = $this->vpnService->createVpnAccount(
+            $account->protocol,
+            $account->username,
+            $account->password,
+            $days,
+            (int) ($account->quota_gb ?? 0),
+            max(1, (int) ($account->ip_limit ?? 1)),
+            $target,
+            "move-acct-{$account->id}-to-{$target->id}-" . time(),
+            $vpsSniMode,
+            'moved_' . $sourceCode,
+            $account->uuid ?: null
+        );
+
+        $alreadyExists = ($res['status'] ?? null) === 409
+            || str_contains(strtolower((string) ($res['message'] ?? '')), 'already exists')
+            || str_contains(strtolower((string) ($res['message'] ?? '')), 'sudah terdaftar');
+
+        $detailData = is_array($res['data'] ?? null) ? $res['data'] : [];
+        if ($alreadyExists && empty($detailData)) {
+            $fetch = $this->vpnService->driverFor($target)->getAccountDetail($account->protocol, $account->username, $vpsSniMode);
+            $fetchedData = is_array($fetch['data'] ?? null) ? $fetch['data'] : [];
+            $sameUuid = empty($account->uuid)
+                || empty($fetchedData['uuid'])
+                || strtolower((string) $fetchedData['uuid']) === strtolower((string) $account->uuid);
+
+            if (!empty($fetch['success']) && !empty($fetchedData) && $sameUuid) {
+                $detailData = $fetchedData;
+                $res['success'] = true;
+            } else {
+                return [
+                    'success' => false,
+                    'message' => __('Username :user sudah terdaftar milik akun lain di server tujuan :srv.', [
+                        'user' => $account->username,
+                        'srv' => $target->name,
+                    ]),
+                ];
+            }
+        }
+
+        if (!$this->isHealthy($res)) {
+            return [
+                'success' => false,
+                'message' => __('Gagal membuat akun di server tujuan :srv: :err', [
+                    'srv' => $target->name,
+                    'err' => (string) ($res['message'] ?? 'Unknown error'),
+                ]),
+            ];
+        }
+
+        // Preserve suspended state on target server if source account was suspended
+        $wasSuspended = $account->status === 'suspended';
+        if ($wasSuspended) {
+            try {
+                $this->vpnService->driverFor($target)->suspendAccount(
+                    $account->protocol,
+                    $account->username,
+                    $account->suspended_reason ?: 'moved_while_suspended',
+                    $account->isAdminSuspended()
+                );
+            } catch (\Throwable $e) {
+                Log::warning("Failed to mirror suspended state on target server for {$account->username}: " . $e->getMessage());
+            }
+        }
+
+        if ($account->protocol !== 'ssh') {
+            $detailData['sni_mode'] = \App\Support\VpnSniPresets::normalize($sniMode, true);
+        }
+
+        $account->forceFill([
+            'origin_server_id' => $account->origin_server_id ?: $source?->id,
+            'vpn_server_id' => $target->id,
+            'server_ip' => $detailData['domain'] ?? $target->ssh_host ?? parse_url((string) $target->base_url, PHP_URL_HOST) ?? $account->server_ip,
+            'uuid' => $detailData['uuid'] ?? $account->uuid,
+            'config_payload' => !empty($detailData) ? $detailData : $account->config_payload,
+            'config_link' => (string) ($detailData['formatted_text'] ?? $account->config_link),
+            'last_synced_at' => now(),
+            'last_error' => null,
+        ])->save();
+
+        // Best-effort cleanup on source server (never fails the move if source server is offline)
+        $sourceDeleted = false;
+        $sourceDeleteWarning = null;
+        if ($deleteFromSource && $source && $source->isConfigured()) {
+            try {
+                $delRes = $this->vpnService->driverFor($source)->deleteAccount($account->protocol, $account->username);
+                if (!empty($delRes['success']) || (int) ($delRes['status'] ?? 0) === 404) {
+                    $sourceDeleted = true;
+                } else {
+                    $sourceDeleteWarning = (string) ($delRes['message'] ?? 'Source cleanup skipped');
+                }
+            } catch (\Throwable $e) {
+                $sourceDeleteWarning = $e->getMessage();
+            }
+        }
+
+        $notified = ['web' => false, 'telegram' => false];
+        if ($notifyCustomer && $account->user) {
+            $notified = $this->dispatchCustomerMovedNotifications($account, $sourceName, $target->name, $reason, false);
+        }
+
+        $summaryParts = [
+            __('Akun :user (:proto) berhasil dipindahkan dari :from ke :to.', [
+                'user' => $account->username,
+                'proto' => strtoupper((string) $account->protocol),
+                'from' => $sourceName,
+                'to' => $target->name,
+            ]),
+        ];
+        if ($deleteFromSource) {
+            $summaryParts[] = $sourceDeleted
+                ? __('Akun lama di server asal telah dibersihkan.')
+                : __('Pembersihan di server asal dilewati (server asal tidak merespons).');
+        }
+        if ($notifyCustomer && $account->user) {
+            $channels = [];
+            if ($notified['web']) $channels[] = 'Notification Hub';
+            if ($notified['telegram']) $channels[] = 'Telegram';
+            if (!empty($channels)) {
+                $summaryParts[] = __('Pelanggan diberitahu via :ch.', ['ch' => implode(' & ', $channels)]);
+            }
+        }
+
+        return [
+            'success' => true,
+            'source_deleted' => $sourceDeleted,
+            'source_delete_warning' => $sourceDeleteWarning,
+            'notified' => $notified,
+            'message' => implode(' ', $summaryParts),
+        ];
+    }
+
+    /**
+     * Unified customer notification dispatcher for both single-account server moves and mass migrations.
+     *
+     * @return array{web: bool, telegram: bool}
+     */
+    private function dispatchCustomerMovedNotifications(
+        VpnAccount $account,
+        ?string $sourceServerName,
+        string $targetServerName,
+        ?string $reason = null,
+        bool $isMassMigration = false
+    ): array {
+        $webOk = false;
+        $tgOk = false;
+
+        if (!$account->user) {
+            return ['web' => false, 'telegram' => false];
+        }
+
+        try {
+            $account->user->notify(new VpnServerMovedNotification(
+                $account,
+                $sourceServerName,
+                $targetServerName,
+                $reason,
+                $isMassMigration
+            ));
+            $webOk = true;
+        } catch (\Throwable $e) {
+            Log::warning('VPN move Notification Hub notify failed: ' . $e->getMessage());
+        }
+
+        try {
+            $tgOk = TelegramService::notifyVpnServerMoved($account, $sourceServerName, $targetServerName, $reason);
+        } catch (\Throwable $e) {
+            Log::warning('VPN move Telegram notify failed: ' . $e->getMessage());
+        }
+
+        return ['web' => $webOk, 'telegram' => $tgOk];
+    }
+
     private function isHealthy(array $healthResult): bool
     {
         return !empty($healthResult['ok']) || !empty($healthResult['success']);
@@ -389,7 +599,7 @@ class VpnFailoverService
         if (!$account->expired_at) {
             return 30;
         }
-        $diff = (int) ceil(now()->diffInHours($account->expired_at, false) / 24);
+        $diff = (int) ceil(\App\Support\SystemTimezone::now()->diffInHours($account->expired_at, false) / 24);
         return max(1, min(365, $diff));
     }
 

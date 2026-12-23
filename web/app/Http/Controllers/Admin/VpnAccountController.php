@@ -12,10 +12,13 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\VpnAccount;
 use App\Models\VpnServer;
+use App\Models\VpnSniPreset;
 use App\Notifications\OrderCreatedNotification;
 use App\Services\TelegramService;
+use App\Services\Vpn\VpnFailoverService;
 use App\Services\VpnService;
 use App\Support\RespondsWithBackgroundTask;
+use App\Support\VpnSniPresets;
 use App\Support\VpnTrafficClassifier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -29,10 +32,11 @@ class VpnAccountController extends Controller
     {
         $vpnService = $vpnService ?? app(VpnService::class);
         $requestedTab = strtolower((string) $request->query('tab', 'accounts'));
-        $activeTab = in_array($requestedTab, ['accounts', 'servers', 'activity'], true) ? $requestedTab : 'accounts';
+        $activeTab = in_array($requestedTab, ['accounts', 'servers', 'activity', 'sni-templates'], true) ? $requestedTab : 'accounts';
         $activityCategories = VpnTrafficClassifier::categoryOptions();
         $activityInitialUser = trim((string) $request->query('activity_user', ''));
         $activityInitialServer = $request->filled('activity_server') ? (int) $request->query('activity_server') : null;
+        $sniPresets = collect(VpnSniPresets::all(true))->values();
 
         // Instant Blade Shell: do NOT block initial HTML render on external VPS REST/SSH sync.
         // Fresh traffic & remote statuses are hydrated asynchronously right after page paint via POST /admin/vpn-accounts/live-sync.
@@ -163,6 +167,7 @@ class VpnAccountController extends Controller
             'activityCategories',
             'activityInitialUser',
             'activityInitialServer',
+            'sniPresets',
             'accounts',
             'servers',
             'customers',
@@ -655,6 +660,259 @@ class VpnAccountController extends Controller
             'message' => (string) ($res['message'] ?? ($ok ? __('Xray sniffing berhasil diaktifkan.') : __('Gagal mengaktifkan Xray sniffing.'))),
             'data' => $res['data'] ?? null,
         ], $ok ? 200 : 422);
+    }
+
+    /**
+     * Move a single VPN account to another active server, clean up source (optional, best-effort),
+     * and notify the owning customer via both Notification Hub and Telegram.
+     */
+    public function moveServer(Request $request, $id, VpnFailoverService $failoverService)
+    {
+        $account = VpnAccount::with(['vpnServer', 'user'])->findOrFail($id);
+
+        $validated = $request->validate([
+            'target_server_id' => ['required', 'integer', 'exists:vpn_servers,id'],
+            'delete_from_source' => ['nullable', 'boolean'],
+            'notify_customer' => ['nullable', 'boolean'],
+            'reason' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $target = VpnServer::findOrFail((int) $validated['target_server_id']);
+        if ($account->vpn_server_id && (int) $account->vpn_server_id === (int) $target->id) {
+            return $this->bgError($request, __('Server tujuan tidak boleh sama dengan server asal akun.'), 422);
+        }
+
+        $deleteFromSource = $request->has('delete_from_source') ? $request->boolean('delete_from_source') : true;
+        $notifyCustomer = $request->has('notify_customer') ? $request->boolean('notify_customer') : true;
+        $reason = isset($validated['reason']) && trim((string) $validated['reason']) !== '' ? trim((string) $validated['reason']) : null;
+        $sourceName = $account->vpnServer?->name ?: ($account->server_ip ?: 'Server Lama');
+
+        $this->prepareBackgroundExecution(120);
+        $redirectUrl = route('admin.vpn-accounts.index', ['tab' => 'accounts']);
+        $bgTask = $this->backgroundTasks()->start(
+            (int) Auth::id(),
+            'admin_vpn_move_server',
+            __('Pindah Server :user → :dst', ['user' => $account->username, 'dst' => $target->name]),
+            __('Memindahkan akun VPN ke server tujuan & menyiapkan konfigurasi baru...'),
+            $redirectUrl,
+            __('Lihat Akun VPN')
+        );
+
+        $res = $failoverService->moveAccount($account, $target, $deleteFromSource, $notifyCustomer, $reason);
+        $ok = !empty($res['success']);
+        $msg = (string) ($res['message'] ?? ($ok ? __('Akun berhasil dipindahkan.') : __('Gagal memindahkan akun VPN.')));
+
+        $this->logAudit(
+            'admin_vpn_move_server',
+            $account,
+            "from={$sourceName}; to={$target->name}; delete_source=" . ($deleteFromSource ? '1' : '0')
+            . "; notified_web=" . (!empty($res['notified']['web']) ? '1' : '0')
+            . "; notified_tg=" . (!empty($res['notified']['telegram']) ? '1' : '0')
+            . "; success=" . ($ok ? '1' : '0')
+        );
+
+        if ($ok) {
+            $this->backgroundTasks()->complete($bgTask, $msg, $redirectUrl, __('Lihat Akun VPN'));
+            return $this->bgSuccess($request, $msg, $redirectUrl, $bgTask);
+        }
+
+        $this->backgroundTasks()->fail($bgTask, $msg);
+        return $this->bgError($request, $msg, 422, $redirectUrl, $bgTask);
+    }
+
+    /**
+     * Create a new custom SNI / Bug Host template (Admin only).
+     */
+    public function storeSniPreset(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'tag' => ['nullable', 'string', 'max:40'],
+            'type' => ['required', 'in:wildcard,sni_only'],
+            'host' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'sort_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $cleanHost = VpnSniPresets::sanitizeHost($validated['host']);
+        if (!$cleanHost || !preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/', $cleanHost)) {
+            return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+                ->with('error', __('Format Bug Host tidak valid. Gunakan nama domain valid seperti api24-normal-alisg.tiktokv.com.'));
+        }
+
+        $baseName = trim($validated['name']);
+        $tag = trim((string) ($validated['tag'] ?? ''));
+        if ($tag === '') {
+            $tag = \Illuminate\Support\Str::limit($baseName, 24, '');
+        }
+        $type = $validated['type'];
+        $displayName = str_contains($baseName, $cleanHost)
+            ? $baseName
+            : ($baseName . ' (' . $cleanHost . ($type === 'wildcard' ? ' — Wildcard' : '') . ')');
+        $shortLabel = str_contains($baseName, $cleanHost)
+            ? $baseName
+            : ($baseName . ' (' . $cleanHost . ')');
+
+        $slug = \Illuminate\Support\Str::slug($tag ?: $baseName, '_');
+        if ($slug === '' || in_array($slug, ['1', '2', '3', '4', '5', '6', '7'], true)) {
+            $slug = 'custom_' . substr(md5($cleanHost . microtime(true)), 0, 6);
+        }
+        $key = \Illuminate\Support\Str::limit($slug, 32, '');
+        $suffix = 2;
+        while (VpnSniPreset::where('key', $key)->exists()) {
+            $key = \Illuminate\Support\Str::limit($slug, 28, '') . '_' . $suffix;
+            $suffix++;
+        }
+
+        $preset = VpnSniPreset::create([
+            'key' => $key,
+            'name' => \Illuminate\Support\Str::limit($displayName, 80, ''),
+            'short_label' => \Illuminate\Support\Str::limit($shortLabel, 120, ''),
+            'tag' => \Illuminate\Support\Str::limit($tag, 40, ''),
+            'type' => $type,
+            'host' => $cleanHost,
+            'description' => isset($validated['description']) ? trim((string) $validated['description']) : null,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
+            'is_system' => false,
+            'sort_order' => (int) ($validated['sort_order'] ?? ((int) VpnSniPreset::max('sort_order') + 10)),
+        ]);
+
+        VpnSniPresets::forgetCache();
+
+        DB::table('audit_logs')->insert([
+            'action' => 'admin_vpn_sni_preset_created',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_sni_preset',
+            'entity_id' => $preset->id,
+            'detail' => AuditLog::maskSensitiveData("key={$preset->key}; type={$preset->type}; host={$preset->host}"),
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+            ->with('success', __('Template SNI :name berhasil ditambahkan.', ['name' => $preset->short_label]));
+    }
+
+    /**
+     * Update an existing SNI / Bug Host template (Admin only).
+     */
+    public function updateSniPreset(Request $request, $id)
+    {
+        $preset = VpnSniPreset::findOrFail($id);
+
+        $rules = [
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'tag' => ['nullable', 'string', 'max:40'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'sort_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+        ];
+
+        if (!$preset->is_system) {
+            $rules['type'] = ['required', 'in:wildcard,sni_only'];
+            $rules['host'] = ['required', 'string', 'max:180'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $update = [
+            'description' => isset($validated['description']) ? trim((string) $validated['description']) : null,
+            'sort_order' => (int) ($validated['sort_order'] ?? $preset->sort_order),
+        ];
+
+        if ($preset->is_system) {
+            $baseName = trim($validated['name']);
+            $update['name'] = $baseName;
+            $update['short_label'] = trim((string) ($validated['tag'] ?? '')) ?: $preset->short_label;
+            $update['is_active'] = true; // System default SNI always stays active
+        } else {
+            $cleanHost = VpnSniPresets::sanitizeHost($validated['host']);
+            if (!$cleanHost || !preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/', $cleanHost)) {
+                return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+                    ->with('error', __('Format Bug Host tidak valid. Gunakan nama domain valid seperti support.zoom.us.'));
+            }
+            $baseName = trim($validated['name']);
+            $tag = trim((string) ($validated['tag'] ?? '')) ?: \Illuminate\Support\Str::limit($baseName, 24, '');
+            $type = $validated['type'];
+            $displayName = str_contains($baseName, $cleanHost)
+                ? $baseName
+                : ($baseName . ' (' . $cleanHost . ($type === 'wildcard' ? ' — Wildcard' : '') . ')');
+            $shortLabel = str_contains($baseName, $cleanHost)
+                ? $baseName
+                : ($baseName . ' (' . $cleanHost . ')');
+
+            $update['name'] = \Illuminate\Support\Str::limit($displayName, 80, '');
+            $update['short_label'] = \Illuminate\Support\Str::limit($shortLabel, 120, '');
+            $update['tag'] = \Illuminate\Support\Str::limit($tag, 40, '');
+            $update['type'] = $type;
+            $update['host'] = $cleanHost;
+            $update['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $preset->is_active;
+        }
+
+        $preset->update($update);
+        VpnSniPresets::forgetCache();
+
+        DB::table('audit_logs')->insert([
+            'action' => 'admin_vpn_sni_preset_updated',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_sni_preset',
+            'entity_id' => $preset->id,
+            'detail' => AuditLog::maskSensitiveData("key={$preset->key}; type={$preset->type}; host=" . ($preset->host ?? 'default')),
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+            ->with('success', __('Template SNI :name berhasil diperbarui.', ['name' => $preset->short_label]));
+    }
+
+    /**
+     * Toggle active/inactive status of a non-system SNI template (Admin only).
+     */
+    public function toggleSniPreset($id)
+    {
+        $preset = VpnSniPreset::findOrFail($id);
+        if ($preset->is_system) {
+            return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+                ->with('error', __('Template sistem Default SNI tidak dapat dinonaktifkan.'));
+        }
+
+        $preset->update(['is_active' => !$preset->is_active]);
+        VpnSniPresets::forgetCache();
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+            ->with('success', $preset->is_active
+                ? __('Template SNI :name diaktifkan.', ['name' => $preset->short_label])
+                : __('Template SNI :name dinonaktifkan.', ['name' => $preset->short_label]));
+    }
+
+    /**
+     * Permanently delete a non-system SNI template (Admin only).
+     */
+    public function destroySniPreset($id)
+    {
+        $preset = VpnSniPreset::findOrFail($id);
+        if ($preset->is_system) {
+            return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+                ->with('error', __('Template sistem Default SNI tidak dapat dihapus.'));
+        }
+
+        $label = $preset->short_label;
+        $key = $preset->key;
+        $presetId = $preset->id;
+        $preset->delete();
+        VpnSniPresets::forgetCache();
+
+        DB::table('audit_logs')->insert([
+            'action' => 'admin_vpn_sni_preset_deleted',
+            'actor_id' => Auth::id(),
+            'entity_type' => 'vpn_sni_preset',
+            'entity_id' => $presetId,
+            'detail' => AuditLog::maskSensitiveData("key={$key}; label={$label}"),
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('admin.vpn-accounts.index', ['tab' => 'sni-templates'])
+            ->with('success', __('Template SNI :name berhasil dihapus.', ['name' => $label]));
     }
 
     /**
