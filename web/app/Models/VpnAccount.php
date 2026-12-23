@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SystemTimezone;
 use App\Traits\HasSystemTimezone;
 use Illuminate\Database\Eloquent\Model;
 
@@ -149,10 +150,11 @@ class VpnAccount extends Model
     /**
      * Expiry visual urgency level & badge styling (normal / warning <= 3d / critical <= 24h / expired).
      *
-     * @return array{level: string, hours_left: float|null, pill_class: string, text_class: string, label: string}
+     * @return array{level: string, hours_left: float|null, pill_class: string, text_class: string, label: string, tz_abbr: string, auto_suspend_at: \Carbon\Carbon|null}
      */
     public function getExpiryHighlight(): array
     {
+        $tzAbbr = SystemTimezone::abbr();
         if (!$this->expired_at) {
             return [
                 'level' => 'normal',
@@ -160,10 +162,15 @@ class VpnAccount extends Model
                 'pill_class' => '',
                 'text_class' => 'text-muted',
                 'label' => '-',
+                'tz_abbr' => $tzAbbr,
+                'auto_suspend_at' => null,
             ];
         }
 
-        $now = now();
+        $now = SystemTimezone::now();
+        $expInTz = $this->expired_at->copy()->timezone(SystemTimezone::active());
+        $autoSuspendAt = $expInTz->copy()->addSecond();
+
         if ($this->isExpiredGraceSuspended()) {
             $remDays = $this->getGraceDaysRemaining();
             return [
@@ -174,20 +181,25 @@ class VpnAccount extends Model
                 'label' => $remDays > 0
                     ? __('Masa Tenggang (Hapus dlm :d hari)', ['d' => $remDays])
                     : __('Masa Tenggang (Hapus Hari Ini)'),
+                'tz_abbr' => $tzAbbr,
+                'auto_suspend_at' => $autoSuspendAt,
             ];
         }
 
-        if ($this->expired_at->lte($now) || $this->status === 'expired') {
+        if ($expInTz->lte($now) || $this->status === 'expired') {
             return [
                 'level' => 'expired',
                 'hours_left' => 0.0,
                 'pill_class' => 'bg-danger text-white',
                 'text_class' => 'text-danger fw-bold',
                 'label' => __('Sudah Expired'),
+                'tz_abbr' => $tzAbbr,
+                'auto_suspend_at' => $autoSuspendAt,
             ];
         }
 
-        $hoursLeft = $now->diffInMinutes($this->expired_at) / 60;
+        $totalMinutes = max(0, (int) $now->diffInMinutes($expInTz));
+        $hoursLeft = $totalMinutes / 60;
         if ($hoursLeft <= 24) {
             $hrs = max(1, (int) ceil($hoursLeft));
             return [
@@ -196,17 +208,26 @@ class VpnAccount extends Model
                 'pill_class' => 'bg-danger-subtle text-danger border border-danger-subtle',
                 'text_class' => 'text-danger fw-bold',
                 'label' => __('Sisa :h jam', ['h' => $hrs]),
+                'tz_abbr' => $tzAbbr,
+                'auto_suspend_at' => $autoSuspendAt,
             ];
         }
 
         if ($hoursLeft <= 72) {
-            $days = max(1, (int) ceil($hoursLeft / 24));
+            $wholeDays = intdiv($totalMinutes, 1440);
+            $remHours = intdiv($totalMinutes % 1440, 60);
+            $label = $remHours > 0
+                ? __('Sisa :d hari :h jam', ['d' => $wholeDays, 'h' => $remHours])
+                : __('Sisa :d hari', ['d' => max(1, $wholeDays)]);
+
             return [
                 'level' => 'warning',
                 'hours_left' => $hoursLeft,
                 'pill_class' => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
                 'text_class' => 'text-warning-emphasis fw-bold',
-                'label' => __('Sisa :d hari', ['d' => $days]),
+                'label' => $label,
+                'tz_abbr' => $tzAbbr,
+                'auto_suspend_at' => $autoSuspendAt,
             ];
         }
 
@@ -215,7 +236,9 @@ class VpnAccount extends Model
             'hours_left' => $hoursLeft,
             'pill_class' => '',
             'text_class' => 'text-muted',
-            'label' => $this->expired_at->diffForHumans(),
+            'label' => $expInTz->diffForHumans($now),
+            'tz_abbr' => $tzAbbr,
+            'auto_suspend_at' => $autoSuspendAt,
         ];
     }
 
@@ -278,22 +301,25 @@ class VpnAccount extends Model
             return true;
         }
 
-        return $this->expired_at !== null && $this->expired_at->lte(now());
+        return $this->expired_at !== null && $this->expired_at->lte(SystemTimezone::now());
     }
 
     public function getGraceDeleteAt(): ?\Carbon\Carbon
     {
-        return $this->expired_at ? $this->expired_at->copy()->addDays(self::EXPIRE_GRACE_DAYS) : null;
+        return $this->expired_at
+            ? $this->expired_at->copy()->timezone(SystemTimezone::active())->addDays(self::EXPIRE_GRACE_DAYS)
+            : null;
     }
 
     public function getGraceDaysRemaining(): int
     {
         $deleteAt = $this->getGraceDeleteAt();
-        if (!$deleteAt || $deleteAt->lte(now())) {
+        $now = SystemTimezone::now();
+        if (!$deleteAt || $deleteAt->lte($now)) {
             return 0;
         }
 
-        return max(1, (int) ceil(now()->diffInMinutes($deleteAt) / 1440));
+        return max(1, (int) ceil($now->diffInMinutes($deleteAt) / 1440));
     }
 
     /**

@@ -603,15 +603,24 @@
                                     </div>
                                 </td>
                                 <td class="small">
+                                    @php
+                                        $expTitle = $acc->expired_at
+                                            ? __('Berlaku s/d :exp :tz • Auto-suspend: :susp :tz', [
+                                                'exp' => $acc->expired_at->format('d M Y, H:i'),
+                                                'susp' => $expHl['auto_suspend_at'] ? $expHl['auto_suspend_at']->format('d M Y, H:i') : '-',
+                                                'tz' => $expHl['tz_abbr'] ?? 'WIB',
+                                            ])
+                                            : '';
+                                    @endphp
                                     @if($expHl['level'] !== 'normal')
-                                        <div class="d-inline-block px-2 py-1 rounded-3 {{ $expHl['pill_class'] }}">
-                                            <div class="fw-bold" style="font-size: 0.78rem;">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
+                                        <div class="d-inline-block px-2 py-1 rounded-3 {{ $expHl['pill_class'] }}" title="{{ $expTitle }}">
+                                            <div class="fw-bold" style="font-size: 0.78rem;">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }} <span class="fw-normal opacity-75" style="font-size: 0.66rem;">{{ $acc->expired_at ? $acc->expired_at->format('H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '' }}</span></div>
                                             <div style="font-size: 0.68rem;"><i class="fas {{ $expHl['level'] === 'warning' ? 'fa-clock' : 'fa-exclamation-triangle' }} me-1"></i>{{ $expHl['label'] }}</div>
                                         </div>
                                     @else
-                                        <div class="fw-semibold text-body">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
+                                        <div class="fw-semibold text-body" title="{{ $expTitle }}">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
                                         @if($acc->expired_at)
-                                            <div class="text-muted" style="font-size: 0.72rem;">{{ $expHl['label'] }}</div>
+                                            <div class="text-muted" style="font-size: 0.72rem;">{{ $expHl['label'] }} · {{ $acc->expired_at->format('H:i') }} {{ $expHl['tz_abbr'] ?? 'WIB' }}</div>
                                         @endif
                                     @endif
                                 </td>
@@ -830,7 +839,7 @@
                                 </div>
                                 <div class="text-muted text-truncate" style="font-size: 0.74rem;">
                                     {{ $acc->user?->full_name ?: $acc->user?->username ?: '-' }} &bull;
-                                    <span class="{{ $expHl['level'] !== 'normal' ? $expHl['text_class'] : '' }}">Exp: {{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</span>
+                                    <span class="{{ $expHl['level'] !== 'normal' ? $expHl['text_class'] : '' }}">Exp: {{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}</span>
                                 </div>
                             </div>
                             <i class="fas fa-chevron-down m3-compact-chevron"></i>
@@ -840,6 +849,9 @@
                         <div class="m3-collapsible-body">
                             <div class="small mb-2.5 d-flex flex-column gap-1">
                                 <div><span class="text-muted">{{ __('Server:') }}</span> <strong>{{ $acc->vpnServer?->name ?: __('Default') }}</strong> <span class="font-monospace text-muted">({{ $acc->display_domain }})</span></div>
+                                @if($acc->expired_at && $expHl['auto_suspend_at'])
+                                    <div><span class="text-muted">{{ __('Auto-Suspend:') }}</span> <span class="fw-semibold">{{ $expHl['auto_suspend_at']->format('d M Y, H:i') }} {{ $expHl['tz_abbr'] ?? 'WIB' }}</span></div>
+                                @endif
                                 <div>
                                     <span class="text-muted">{{ __('Limit:') }}</span> {{ $quotaInfo['limited'] ? $acc->quota_gb . ' GB' : 'Unlimited' }} &bull; {{ max(1, (int) ($acc->ip_limit ?? 1)) }} IP
                                     @if($quotaInfo['limited'])

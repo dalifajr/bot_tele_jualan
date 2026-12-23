@@ -760,7 +760,7 @@ class CustomerVpnController extends Controller
                     'purchase_price' => $basePrice > 0 ? $basePrice : null,
                     'purchase_days' => $days,
                     'external_ref' => $orderRef,
-                    'expired_at' => now()->addDays($days),
+                    'expired_at' => \App\Support\SystemTimezone::now()->addDays($days)->endOfDay(),
                     'status' => 'provisioning',
                 ]);
             });

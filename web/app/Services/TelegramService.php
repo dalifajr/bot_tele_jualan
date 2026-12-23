@@ -707,8 +707,9 @@ class TelegramService
         $title = $isCritical
             ? '<b>Akun VPN Anda Segera Berakhir!</b>'
             : '<b>Pengingat Masa Aktif Akun VPN</b>';
-        $expStr = $account->expired_at ? $account->expired_at->format('d M Y, H:i') : '-';
-        $remaining = $account->expired_at ? $account->expired_at->diffForHumans() : '-';
+        $tzAbbr = \App\Support\SystemTimezone::abbr();
+        $expStr = $account->expired_at ? $account->expired_at->format('d M Y, H:i') . ' ' . $tzAbbr : '-';
+        $remaining = $account->expired_at ? $account->expired_at->diffForHumans(\App\Support\SystemTimezone::now()) : '-';
         $serverName = htmlspecialchars((string) ($account->vpnServer?->name ?: $account->display_domain ?: '-'));
         $username = htmlspecialchars((string) $account->username);
         $proto = strtoupper((string) $account->protocol);

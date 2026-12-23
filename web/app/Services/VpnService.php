@@ -9,12 +9,42 @@ use App\Models\VpnServer;
 use App\Services\Vpn\LegacySshVpnDriver;
 use App\Services\Vpn\VpnProviderInterface;
 use App\Services\Vpn\VpnXrayApiDriver;
+use App\Support\SystemTimezone;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class VpnService
 {
+    /**
+     * Parse a remote VPS expiry date (typically date-only "YYYY-MM-DD") in the active system timezone
+     * as inclusive end-of-day (23:59:59 WIB), preventing the +7h UTC->WIB next-day shift bug.
+     */
+    public static function parseRemoteExpiryDate(?string $rawDate): ?Carbon
+    {
+        $trimmed = trim((string) ($rawDate ?? ''));
+        if ($trimmed === '' || in_array(strtolower($trimmed), ['never', 'unknown', '-'], true)) {
+            return null;
+        }
+
+        $tz = SystemTimezone::active();
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed)) {
+            return Carbon::createFromFormat('Y-m-d', $trimmed, $tz)->endOfDay();
+        }
+
+        if (preg_match('/(Z|[+\-]\d{2}:?\d{2}|GMT|UTC)$/i', $trimmed)) {
+            return Carbon::parse($trimmed)->timezone($tz);
+        }
+
+        $parsed = Carbon::parse($trimmed, $tz);
+        if ($parsed->format('H:i:s') === '00:00:00') {
+            return $parsed->endOfDay();
+        }
+
+        return $parsed;
+    }
+
     public function resolveServer(?VpnServer $server = null, ?Product $product = null, bool $allowCheckoutFailover = false): ?VpnServer
     {
         if ($server && $server->isConfigured()) {
@@ -423,9 +453,8 @@ class VpnService
             if ($account->protocol !== 'ssh' && empty($data['sni_mode'])) {
                 $data['sni_mode'] = $resolvedSni;
             }
-            $expiredAt = !empty($data['expired_at'])
-                ? Carbon::parse($data['expired_at'])->endOfDay()
-                : now()->addDays(max(1, $days));
+            $expiredAt = self::parseRemoteExpiryDate($data['expired_at'] ?? null)
+                ?? SystemTimezone::now()->addDays(max(1, $days))->endOfDay();
 
             $account->forceFill([
                 'vpn_server_id' => $server->exists ? $server->id : $account->vpn_server_id,
@@ -487,11 +516,10 @@ class VpnService
         if (!empty($res['success'])) {
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
             $detail = is_array($data['detail'] ?? null) ? $data['detail'] : null;
-            $newExp = !empty($data['expired_at'])
-                ? Carbon::parse($data['expired_at'])->endOfDay()
-                : ($account->expired_at && $account->expired_at->isFuture()
-                    ? $account->expired_at->copy()->addDays($days)
-                    : now()->addDays($days));
+            $newExp = self::parseRemoteExpiryDate($data['expired_at'] ?? null)
+                ?? ($account->expired_at && $account->expired_at->isFuture()
+                    ? $account->expired_at->copy()->timezone(SystemTimezone::active())->addDays($days)->endOfDay()
+                    : SystemTimezone::now()->addDays($days)->endOfDay());
 
             $update = [
                 'expired_at' => $newExp,
@@ -577,14 +605,19 @@ class VpnService
 
             $newExp = $account->expired_at;
             if (!empty($data['expired_at'])) {
-                $newExp = Carbon::parse($data['expired_at'])->endOfDay();
+                $newExp = self::parseRemoteExpiryDate($data['expired_at']) ?? $account->expired_at;
             } elseif ($expiryMode === 'add' && $days > 0) {
-                $anchor = $account->expired_at && $account->expired_at->isFuture() ? $account->expired_at->copy() : now();
+                $anchor = $account->expired_at && $account->expired_at->isFuture()
+                    ? $account->expired_at->copy()->timezone(SystemTimezone::active())
+                    : SystemTimezone::now();
                 $newExp = $anchor->addDays($days)->endOfDay();
             } elseif ($expiryMode === 'reduce' && $days > 0) {
-                $newExp = ($account->expired_at ? $account->expired_at->copy()->subDays($days) : now())->endOfDay();
+                $anchor = $account->expired_at
+                    ? $account->expired_at->copy()->timezone(SystemTimezone::active())
+                    : SystemTimezone::now();
+                $newExp = $anchor->subDays($days)->endOfDay();
             } elseif ($expiryMode === 'set_date' && $targetDate) {
-                $newExp = Carbon::parse($targetDate)->endOfDay();
+                $newExp = self::parseRemoteExpiryDate($targetDate) ?? $account->expired_at;
             }
 
             $remoteStatus = (string) ($data['status'] ?? ($reactivate ? 'active' : $account->status));
@@ -658,11 +691,10 @@ class VpnService
         if (!empty($res['success'])) {
             $data = is_array($res['data'] ?? null) ? $res['data'] : [];
             $detail = is_array($data['detail'] ?? null) ? $data['detail'] : null;
-            $newExp = !empty($data['expired_at'])
-                ? Carbon::parse($data['expired_at'])->endOfDay()
-                : ($account->expired_at
-                    ? $account->expired_at->copy()->subDays($days)
-                    : now());
+            $newExp = self::parseRemoteExpiryDate($data['expired_at'] ?? null)
+                ?? ($account->expired_at
+                    ? $account->expired_at->copy()->timezone(SystemTimezone::active())->subDays($days)->endOfDay()
+                    : SystemTimezone::now()->endOfDay());
 
             $newStatus = $newExp->isPast() ? 'expired' : $account->status;
 
@@ -864,10 +896,11 @@ class VpnService
 
         if (!empty($data['expired_at'])) {
             try {
-                $remoteExp = Carbon::parse($data['expired_at'])->startOfDay();
-                $expectedFromNow = now()->addDays(max(1, $days))->startOfDay();
+                $tz = SystemTimezone::active();
+                $remoteExp = (self::parseRemoteExpiryDate($data['expired_at']) ?? Carbon::parse($data['expired_at'], $tz))->copy()->startOfDay();
+                $expectedFromNow = SystemTimezone::now()->addDays(max(1, $days))->startOfDay();
                 $expectedFromCreated = $account->created_at
-                    ? $account->created_at->copy()->addDays(max(1, $days))->startOfDay()
+                    ? $account->created_at->copy()->timezone($tz)->addDays(max(1, $days))->startOfDay()
                     : $expectedFromNow;
 
                 $matchesNow = abs($remoteExp->diffInDays($expectedFromNow, false)) <= 2;
@@ -923,7 +956,10 @@ class VpnService
             $update['ip_limit'] = max(1, (int) $data['ip_limit']);
         }
         if (!empty($data['expired_at'])) {
-            $update['expired_at'] = Carbon::parse($data['expired_at'])->endOfDay();
+            $parsedExp = self::parseRemoteExpiryDate($data['expired_at']);
+            if ($parsedExp) {
+                $update['expired_at'] = $parsedExp;
+            }
         }
 
         $this->applyRemoteStatusUpdate($account, $data, $update);
@@ -951,8 +987,11 @@ class VpnService
         if (preg_match('/^auto-expired:[^:]+(?::exp=([0-9-]+))?(?::grace_until=([0-9-]+))?/i', $raw, $m)) {
             if (!empty($m[2])) {
                 try {
-                    $until = Carbon::parse($m[2])->format('d M Y');
-                    return __('Kadaluarsa — Masa tenggang hingga :until (hapus otomatis setelah 3 hari)', ['until' => $until]);
+                    $until = (self::parseRemoteExpiryDate($m[2]) ?? Carbon::parse($m[2], SystemTimezone::active()))->format('d M Y');
+                    return __('Kadaluarsa — Masa tenggang hingga :until 23:59 :tz (hapus otomatis setelah 3 hari)', [
+                        'until' => $until,
+                        'tz' => SystemTimezone::abbr(),
+                    ]);
                 } catch (\Throwable $e) {
                     // Fallback below
                 }
@@ -1180,7 +1219,10 @@ class VpnService
             $extra = [];
             if (!empty($remote['expired_at'])) {
                 try {
-                    $extra['expired_at'] = Carbon::parse($remote['expired_at'])->endOfDay();
+                    $parsedExp = self::parseRemoteExpiryDate($remote['expired_at']);
+                    if ($parsedExp) {
+                        $extra['expired_at'] = $parsedExp;
+                    }
                 } catch (\Throwable $e) {
                     // Ignore malformed date
                 }

@@ -340,15 +340,24 @@
                             </div>
                         </td>
                         <td class="small">
+                            @php
+                                $myExpTitle = $acc->expired_at
+                                    ? __('Berlaku s/d :exp :tz • Auto-suspend: :susp :tz', [
+                                        'exp' => $acc->expired_at->format('d M Y, H:i'),
+                                        'susp' => $expHl['auto_suspend_at'] ? $expHl['auto_suspend_at']->format('d M Y, H:i') : '-',
+                                        'tz' => $expHl['tz_abbr'] ?? 'WIB',
+                                    ])
+                                    : '';
+                            @endphp
                             @if($expHl['level'] !== 'normal')
-                                <div class="d-inline-block px-2 py-1 rounded-3 {{ $expHl['pill_class'] }}">
-                                    <div class="fw-bold" style="font-size: 0.78rem;">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
+                                <div class="d-inline-block px-2 py-1 rounded-3 {{ $expHl['pill_class'] }}" title="{{ $myExpTitle }}">
+                                    <div class="fw-bold" style="font-size: 0.78rem;">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }} <span class="fw-normal opacity-75" style="font-size: 0.66rem;">{{ $acc->expired_at ? $acc->expired_at->format('H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '' }}</span></div>
                                     <div style="font-size: 0.68rem;"><i class="fas {{ $expHl['level'] === 'warning' ? 'fa-clock' : 'fa-exclamation-triangle' }} me-1"></i>{{ $expHl['label'] }}</div>
                                 </div>
                             @else
-                                <div class="fw-semibold text-body">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
+                                <div class="fw-semibold text-body" title="{{ $myExpTitle }}">{{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</div>
                                 @if($acc->expired_at)
-                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $expHl['label'] }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $expHl['label'] }} · {{ $acc->expired_at->format('H:i') }} {{ $expHl['tz_abbr'] ?? 'WIB' }}</div>
                                 @endif
                             @endif
                         </td>
@@ -575,7 +584,7 @@
                                 <span class="text-danger fw-semibold"><i class="fas {{ $systemSuspended ? 'fa-shield-exclamation' : 'fa-lock' }} me-1"></i>{{ $systemSuspended ? __('Disuspend Sistem') : __('Disuspend Admin') }}</span>
                             @else
                                 {{ $acc->display_domain }} &bull;
-                                <span class="{{ $expHl['level'] !== 'normal' ? $expHl['text_class'] : '' }}">Exp: {{ $acc->expired_at ? $acc->expired_at->format('d M Y') : '-' }}</span>
+                                <span class="{{ $expHl['level'] !== 'normal' ? $expHl['text_class'] : '' }}">Exp: {{ $acc->expired_at ? $acc->expired_at->format('d M Y, H:i') . ' ' . ($expHl['tz_abbr'] ?? 'WIB') : '-' }}</span>
                             @endif
                         </div>
                     </div>

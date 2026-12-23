@@ -960,7 +960,7 @@ class VpnAccountController extends Controller
             'purchase_price' => $paidPurchasePrice > 0 ? $paidPurchasePrice : null,
             'purchase_days' => (int) $validated['days'],
             'external_ref' => 'admin_manual_' . $admin->id,
-            'expired_at' => now()->addDays((int) $validated['days']),
+            'expired_at' => \App\Support\SystemTimezone::now()->addDays((int) $validated['days'])->endOfDay(),
             'status' => 'provisioning',
         ]);
 
@@ -1374,7 +1374,7 @@ class VpnAccountController extends Controller
                 ->where('username', $username)
                 ->first();
 
-            $expiredAt = !empty($remote['expired_at']) ? Carbon::parse($remote['expired_at'])->endOfDay() : null;
+            $expiredAt = VpnService::parseRemoteExpiryDate($remote['expired_at'] ?? null);
             $status = in_array($remote['status'] ?? 'active', ['active', 'suspended', 'expired'], true)
                 ? $remote['status']
                 : 'active';

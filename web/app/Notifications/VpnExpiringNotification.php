@@ -23,11 +23,12 @@ class VpnExpiringNotification extends Notification
     public function toArray($notifiable): array
     {
         $isCritical = $this->stage === '1d';
+        $tzAbbr = \App\Support\SystemTimezone::abbr();
         $expFormatted = $this->account->expired_at
-            ? $this->account->expired_at->format('d M Y, H:i')
+            ? $this->account->expired_at->format('d M Y, H:i') . ' ' . $tzAbbr
             : '-';
         $remaining = $this->account->expired_at
-            ? $this->account->expired_at->diffForHumans()
+            ? $this->account->expired_at->diffForHumans(\App\Support\SystemTimezone::now())
             : '';
 
         return [
